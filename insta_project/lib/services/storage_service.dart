@@ -1,0 +1,251 @@
+import 'dart:io';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:path/path.dart' as path;
+
+/// Firebase Storage işlemlerini yöneten servis sınıfı
+class StorageService {
+  final FirebaseStorage _storage = FirebaseStorage.instance;
+
+  // ==================== UPLOAD OPERATIONS ====================
+
+  /// Profil fotoğrafı yükle
+  /// [file] - Yüklenecek dosya
+  /// [userId] - Kullanıcı ID'si
+  /// Returns: Yüklenen dosyanın URL'i
+  Future<String> uploadProfileImage({
+    required File file,
+    required String userId,
+  }) async {
+    try {
+      final String fileName = 'profile_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final Reference storageRef = _storage
+          .ref()
+          .child('profile_images')
+          .child(userId)
+          .child(fileName);
+
+      // Metadata belirle
+      final SettableMetadata metadata = SettableMetadata(
+        contentType: _getContentType(file.path),
+        customMetadata: {
+          'userId': userId,
+          'uploadedAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      // Dosyayı yükle
+      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      
+      // Yükleme ilerlemesini izle (opsiyonel)
+      uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
+        final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        print('Yükleme ilerlemesi: ${progress.toStringAsFixed(2)}%');
+      });
+
+      // Yükleme tamamlanana kadar bekle
+      final TaskSnapshot snapshot = await uploadTask;
+      
+      // Download URL'ini al
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+      return downloadUrl;
+    } on FirebaseException catch (e) {
+      throw Exception('Profil fotoğrafı yüklenemedi: ${e.message}');
+    } catch (e) {
+      throw Exception('Profil fotoğrafı yüklenemedi: $e');
+    }
+  }
+
+  /// Post için medya dosyası yükle (fotoğraf veya video)
+  Future<String> uploadPostMedia({
+    required File file,
+    required String userId,
+    required String postId,
+  }) async {
+    try {
+      final String fileName = 'post_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final Reference storageRef = _storage
+          .ref()
+          .child('posts')
+          .child(userId)
+          .child(postId)
+          .child(fileName);
+
+      final SettableMetadata metadata = SettableMetadata(
+        contentType: _getContentType(file.path),
+        customMetadata: {
+          'userId': userId,
+          'postId': postId,
+          'uploadedAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      
+      // Yükleme ilerlemesini izle
+      uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
+        final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        print('Post yükleme: ${progress.toStringAsFixed(2)}%');
+      });
+
+      final TaskSnapshot snapshot = await uploadTask;
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+      
+      return downloadUrl;
+    } on FirebaseException catch (e) {
+      throw Exception('Post medyası yüklenemedi: ${e.message}');
+    } catch (e) {
+      throw Exception('Post medyası yüklenemedi: $e');
+    }
+  }
+
+  /// Story için medya dosyası yükle
+  Future<String> uploadStoryMedia({
+    required File file,
+    required String userId,
+    required String storyId,
+  }) async {
+    try {
+      final String fileName = 'story_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final Reference storageRef = _storage
+          .ref()
+          .child('stories')
+          .child(userId)
+          .child(storyId)
+          .child(fileName);
+
+      final SettableMetadata metadata = SettableMetadata(
+        contentType: _getContentType(file.path),
+        customMetadata: {
+          'userId': userId,
+          'storyId': storyId,
+          'uploadedAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      final TaskSnapshot snapshot = await uploadTask;
+      final String downloadUrl = await snapshot.ref.getDownloadURL();
+      
+      return downloadUrl;
+    } on FirebaseException catch (e) {
+      throw Exception('Story yüklenemedi: ${e.message}');
+    } catch (e) {
+      throw Exception('Story yüklenemedi: $e');
+    }
+  }
+
+  // ==================== DELETE OPERATIONS ====================
+
+  /// URL'den dosya sil
+  Future<void> deleteFileByUrl(String fileUrl) async {
+    try {
+      final Reference ref = _storage.refFromURL(fileUrl);
+      await ref.delete();
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found') {
+        print('Dosya zaten silinmiş: $fileUrl');
+      } else {
+        throw Exception('Dosya silinemedi: ${e.message}');
+      }
+    } catch (e) {
+      throw Exception('Dosya silinemedi: $e');
+    }
+  }
+
+  /// Post'a ait tüm dosyaları sil
+  Future<void> deletePostMedia(String userId, String postId) async {
+    try {
+      final Reference postRef = _storage
+          .ref()
+          .child('posts')
+          .child(userId)
+          .child(postId);
+      
+      final ListResult result = await postRef.listAll();
+      
+      // Tüm dosyaları sil
+      for (Reference ref in result.items) {
+        await ref.delete();
+      }
+      
+      print('Post medyaları silindi: $postId');
+    } on FirebaseException catch (e) {
+      throw Exception('Post medyaları silinemedi: ${e.message}');
+    }
+  }
+
+  /// Story'e ait tüm dosyaları sil
+  Future<void> deleteStoryMedia(String userId, String storyId) async {
+    try {
+      final Reference storyRef = _storage
+          .ref()
+          .child('stories')
+          .child(userId)
+          .child(storyId);
+      
+      final ListResult result = await storyRef.listAll();
+      
+      for (Reference ref in result.items) {
+        await ref.delete();
+      }
+      
+      print('Story medyaları silindi: $storyId');
+    } on FirebaseException catch (e) {
+      throw Exception('Story medyaları silinemedi: ${e.message}');
+    }
+  }
+
+  // ==================== HELPER METHODS ====================
+
+  /// Dosya uzantısına göre content type belirle
+  String _getContentType(String filePath) {
+    final String extension = path.extension(filePath).toLowerCase();
+    
+    switch (extension) {
+      case '.jpg':
+      case '.jpeg':
+        return 'image/jpeg';
+      case '.png':
+        return 'image/png';
+      case '.gif':
+        return 'image/gif';
+      case '.webp':
+        return 'image/webp';
+      case '.mp4':
+        return 'video/mp4';
+      case '.mov':
+        return 'video/quicktime';
+      case '.avi':
+        return 'video/x-msvideo';
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  /// Dosya boyutunu kontrol et (MB cinsinden)
+  bool isFileSizeValid(File file, int maxSizeMB) {
+    final int fileSizeInBytes = file.lengthSync();
+    final double fileSizeInMB = fileSizeInBytes / (1024 * 1024);
+    return fileSizeInMB <= maxSizeMB;
+  }
+
+  /// Dosya tipini kontrol et (image veya video)
+  String getMediaType(String filePath) {
+    final String extension = path.extension(filePath).toLowerCase();
+    
+    if (['.jpg', '.jpeg', '.png', '.gif', '.webp'].contains(extension)) {
+      return 'image';
+    } else if (['.mp4', '.mov', '.avi'].contains(extension)) {
+      return 'video';
+    } else {
+      return 'unknown';
+    }
+  }
+
+  /// Yükleme ilerlemesini stream olarak al
+  Stream<double> getUploadProgress(UploadTask uploadTask) {
+    return uploadTask.snapshotEvents.map((snapshot) {
+      return (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+    });
+  }
+}

@@ -1,0 +1,12 @@
+GÜN-1 21.02 
+1- Firebase kurumları yapıldı ve login işlemi ile test edildi firebase çalışıyor.
+2- Geciçi bir login sayfası eklendi firebaseteki Authentication test edildi çalışıyor.
+3- Firebasete şimdilik gerekli olan Authentication, Firestore Database ve Storge özelikleri aktif edidi.
+4- Proje mevcut haliyle başarılı bir şekilde firebase yüklendi.
+
+sonraki gün için yapılacakları, firebase diğer özeliklerini test edilmesi için taslak arayüz vb. şeylerin sayfaların oluşturulması gerekli.
+Buna göre bu sayfalar en kapa ve basit haliyle oluşturulacak.
+
+-------------------------------------------------------------------------------------------
+
+
