@@ -1,4 +1,12 @@
+// ============================================================
+// Güncelleyen: Bilal
+// Tema Sistemi (Dark/Light Mode) Entegrasyonu
+// ============================================================
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:insta_project/providers/theme_provider.dart';
+import 'package:insta_project/widgets/theme_toggle_button.dart';
 import 'package:insta_project/services/auth_service.dart';
 
 /// Şifre sıfırlama ekranı
@@ -54,85 +62,120 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: themeProvider.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: themeProvider.backgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back_ios, color: themeProvider.primaryColor, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: _emailSent ? _buildSuccessView() : _buildFormView(),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: ThemeToggleButton(),
           ),
-        ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 28.0),
+                child: _emailSent ? _buildSuccessView() : _buildFormView(),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildFormView() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    
     return Form(
       key: _formKey,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // Lock Icon
-          Icon(
-            Icons.lock_reset,
-            size: 80,
-            color: Colors.purple[400],
+          Container(
+            width: 90,
+            height: 90,
+            decoration: BoxDecoration(
+              color: themeProvider.primaryColor,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.lock_reset,
+              size: 45,
+              color: themeProvider.buttonTextColor,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
           
           // Title
           Text(
             'Şifreni Sıfırla',
             style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Colors.grey[800],
+              fontSize: 32,
+              fontWeight: FontWeight.w900,
+              color: themeProvider.primaryColor,
+              letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           
           // Description
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              'Email adresini gir, sana şifre sıfırlama bağlantısı gönderelim.',
+              'Email adresini gir, sana şifre sıfırlama\nbağlantısı gönderelim.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
+                fontSize: 15,
+                color: themeProvider.secondaryColor,
+                height: 1.5,
               ),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 40),
           
           // Email Field
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
+            style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
             decoration: InputDecoration(
               labelText: 'Email',
+              labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
               hintText: 'example@email.com',
-              prefixIcon: const Icon(Icons.email),
+              hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+              prefixIcon: Icon(Icons.email_outlined, color: themeProvider.iconColor, size: 22),
+              filled: true,
+              fillColor: themeProvider.textFieldColor,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.grey[300]!),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.purple[400]!),
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
               ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
@@ -144,30 +187,34 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
           
           // Send Button
           SizedBox(
             width: double.infinity,
-            height: 50,
+            height: 56,
             child: ElevatedButton(
               onPressed: _isLoading ? null : _sendResetEmail,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.purple[400],
-                foregroundColor: Colors.white,
+                backgroundColor: themeProvider.buttonColor,
+                foregroundColor: themeProvider.buttonTextColor,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 elevation: 0,
+                shadowColor: themeProvider.primaryColor.withOpacity(0.2),
+              ).copyWith(
+                elevation: MaterialStateProperty.all(0),
+                shadowColor: MaterialStateProperty.all(themeProvider.primaryColor.withOpacity(0.2)),
               ),
               child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
+                  ? SizedBox(
+                      height: 24,
+                      width: 24,
                       child: CircularProgressIndicator(
-                        strokeWidth: 2,
+                        strokeWidth: 2.5,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Colors.white,
+                          themeProvider.buttonTextColor,
                         ),
                       ),
                     )
@@ -175,12 +222,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       'Sıfırlama Bağlantısı Gönder',
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
                       ),
                     ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           
           // Back to Login
           TextButton(
@@ -188,8 +236,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             child: Text(
               'Giriş ekranına dön',
               style: TextStyle(
-                color: Colors.purple[400],
-                fontWeight: FontWeight.w500,
+                color: themeProvider.primaryColor,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
               ),
             ),
           ),
@@ -199,6 +248,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Widget _buildSuccessView() {
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -207,24 +258,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           width: 100,
           height: 100,
           decoration: BoxDecoration(
-            color: Colors.green[50],
+            color: themeProvider.buttonColor,
             shape: BoxShape.circle,
           ),
           child: Icon(
-            Icons.check_circle,
+            Icons.check_circle_outline,
             size: 60,
-            color: Colors.green[400],
+            color: themeProvider.buttonTextColor,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 28),
         
         // Success Title
         Text(
           'Email Gönderildi!',
           style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Colors.grey[800],
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+            color: themeProvider.primaryColor,
+            letterSpacing: -0.5,
           ),
         ),
         const SizedBox(height: 16),
@@ -237,59 +289,60 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey[600],
+              color: themeProvider.secondaryColor,
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(
           _emailController.text,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.purple[400],
+            fontWeight: FontWeight.w600,
+            color: themeProvider.primaryColor,
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 36),
         
         // Info Box
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.blue[50],
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.blue[200]!),
+            color: themeProvider.surfaceColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: themeProvider.borderColor),
           ),
           child: Row(
             children: [
-              Icon(Icons.info_outline, color: Colors.blue[700]),
-              const SizedBox(width: 12),
+              Icon(Icons.info_outline, color: themeProvider.iconColor, size: 24),
+              const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   'Emaili göremediysen spam klasörünü kontrol et.',
                   style: TextStyle(
-                    color: Colors.blue[900],
-                    fontSize: 13,
+                    color: themeProvider.secondaryColor,
+                    fontSize: 14,
+                    height: 1.4,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 36),
         
         // Back to Login Button
         SizedBox(
           width: double.infinity,
-          height: 50,
+          height: 56,
           child: ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.purple[400],
-              foregroundColor: Colors.white,
+              backgroundColor: themeProvider.buttonColor,
+              foregroundColor: themeProvider.buttonTextColor,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
               elevation: 0,
             ),
@@ -297,12 +350,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               'Giriş Ekranına Dön',
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         
         // Resend Link
         TextButton(
@@ -315,8 +369,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Text(
             'Farklı email ile dene',
             style: TextStyle(
-              color: Colors.purple[400],
-              fontWeight: FontWeight.w500,
+              color: themeProvider.primaryColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
             ),
           ),
         ),

@@ -1,4 +1,16 @@
+// ============================================================
+// Güncelleyen: Bilal
+// Admin/Developer Rol Sistemi Entegrasyonu
+// ============================================================
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// Kullanıcı rolleri
+enum UserRole {
+  user,      // Normal kullanıcı
+  admin,     // Admin (tüm yetkiler)
+  developer  // Developer (admin + geliştirme araçları)
+}
 
 /// Kullanıcı veri modeli
 class UserModel {
@@ -13,6 +25,8 @@ class UserModel {
   final int postCount;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final UserRole role;
+  final bool isVerified;
 
   UserModel({
     required this.uid,
@@ -26,6 +40,8 @@ class UserModel {
     this.postCount = 0,
     this.createdAt,
     this.updatedAt,
+    this.role = UserRole.user,
+    this.isVerified = false,
   });
 
   /// Firestore document'ten UserModel oluştur
@@ -44,7 +60,23 @@ class UserModel {
       postCount: data['postCount'] ?? 0,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
+      role: _parseRole(data['role']),
+      isVerified: data['isVerified'] ?? false,
     );
+  }
+
+  /// Role string'ini enum'a çevir
+  static UserRole _parseRole(dynamic roleData) {
+    if (roleData == null) return UserRole.user;
+    final roleStr = roleData.toString().toLowerCase();
+    switch (roleStr) {
+      case 'admin':
+        return UserRole.admin;
+      case 'developer':
+        return UserRole.developer;
+      default:
+        return UserRole.user;
+    }
   }
 
   /// JSON'dan UserModel oluştur
@@ -65,6 +97,8 @@ class UserModel {
       updatedAt: json['updatedAt'] != null 
           ? DateTime.parse(json['updatedAt'])
           : null,
+      role: _parseRole(json['role']),
+      isVerified: json['isVerified'] ?? false,
     );
   }
 
@@ -82,6 +116,8 @@ class UserModel {
       'postCount': postCount,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'role': role.name,
+      'isVerified': isVerified,
     };
   }
 
@@ -98,8 +134,16 @@ class UserModel {
       'following': following,
       'postCount': postCount,
       'updatedAt': FieldValue.serverTimestamp(),
+      'role': role.name,
+      'isVerified': isVerified,
     };
   }
+
+  /// Admin mi kontrol et
+  bool get isAdmin => role == UserRole.admin || role == UserRole.developer;
+  
+  /// Developer mi kontrol et
+  bool get isDeveloper => role == UserRole.developer;
 
   /// UserModel kopyası oluştur (güncelleme için)
   UserModel copyWith({
@@ -114,6 +158,8 @@ class UserModel {
     int? postCount,
     DateTime? createdAt,
     DateTime? updatedAt,
+    UserRole? role,
+    bool? isVerified,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -127,6 +173,8 @@ class UserModel {
       postCount: postCount ?? this.postCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      role: role ?? this.role,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 

@@ -1,5 +1,13 @@
+// ============================================================
+// Güncelleyen: Bilal
+// Tema Sistemi (Dark/Light Mode) Entegrasyonu
+// ============================================================
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:insta_project/services/auth_service.dart';
+import 'package:insta_project/providers/theme_provider.dart';
+import 'package:insta_project/widgets/theme_toggle_button.dart';
 import 'signup_screen.dart';
 import 'forgot_password_screen.dart';
 
@@ -36,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      // AuthGate otomatik olarak MainShell'e yönlendirecek
+      // Başarılı giriş - AuthGate otomatik olarak ana uygulamaya yönlendirir
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -55,55 +63,108 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+      backgroundColor: themeProvider.backgroundColor,
+      body: Stack(
+        children: [
+          SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
+            padding: const EdgeInsets.symmetric(horizontal: 28.0),
             child: Form(
               key: _formKey,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Logo
-                  Icon(
-                    Icons.camera_alt,
-                    size: 80,
-                    color: Colors.purple[400],
+                  const SizedBox(height: 40),
+                  
+                  // Logo with animation
+                  TweenAnimationBuilder<double>(
+                    duration: const Duration(milliseconds: 800),
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    builder: (context, value, child) {
+                      return Transform.scale(
+                        scale: value,
+                        child: Opacity(
+                          opacity: value,
+                          child: Container(
+                            width: 90,
+                            height: 90,
+                            decoration: BoxDecoration(
+                              color: themeProvider.primaryColor,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: themeProvider.primaryColor.withOpacity(0.3),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ],
+                            ),
+                            child: Icon(
+                              Icons.camera_alt,
+                              size: 45,
+                              color: themeProvider.buttonTextColor,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   
                   // App Name
                   Text(
                     'Instagram Clone',
                     style: TextStyle(
                       fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[800],
+                      fontWeight: FontWeight.w900,
+                      color: themeProvider.primaryColor,
+                      letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 48),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Hesabına giriş yap',
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: themeProvider.secondaryColor,
+                    ),
+                  ),
+                  const SizedBox(height: 40),
                   
                   // Email Field
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: 'Email',
+                      labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'example@email.com',
-                      prefixIcon: const Icon(Icons.email),
+                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+                      prefixIcon: Icon(Icons.email_outlined, color: themeProvider.iconColor, size: 22),
+                      filled: true,
+                      fillColor: themeProvider.textFieldColor,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.purple[400]!),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
                       ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -115,21 +176,25 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   
                   // Password Field
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
+                    style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: 'Şifre',
+                      labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'En az 6 karakter',
-                      prefixIcon: const Icon(Icons.lock),
+                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+                      prefixIcon: Icon(Icons.lock_outline, color: themeProvider.iconColor, size: 22),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
-                              ? Icons.visibility_off
-                              : Icons.visibility,
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          color: themeProvider.iconColor,
                         ),
                         onPressed: () {
                           setState(() {
@@ -137,17 +202,25 @@ class _LoginScreenState extends State<LoginScreen> {
                           });
                         },
                       ),
+                      filled: true,
+                      fillColor: themeProvider.textFieldColor,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.purple[400]!),
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
                       ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
@@ -159,30 +232,39 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
                   
                   // Login Button
-                  SizedBox(
+                  Container(
                     width: double.infinity,
-                    height: 50,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: themeProvider.primaryColor.withOpacity(0.2),
+                          blurRadius: 12,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _login,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple[400],
-                        foregroundColor: Colors.white,
+                        backgroundColor: themeProvider.buttonColor,
+                        foregroundColor: themeProvider.buttonTextColor,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         elevation: 0,
                       ),
                       child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
+                          ? SizedBox(
+                              height: 24,
+                              width: 24,
                               child: CircularProgressIndicator(
-                                strokeWidth: 2,
+                                strokeWidth: 2.5,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                                  themeProvider.buttonTextColor,
                                 ),
                               ),
                             )
@@ -190,12 +272,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Giriş Yap',
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.3,
                               ),
                             ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   
                   // Forgot Password
                   TextButton(
@@ -209,8 +292,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       'Şifreni mi unuttun?',
                       style: TextStyle(
-                        color: Colors.purple[400],
-                        fontWeight: FontWeight.w500,
+                        color: themeProvider.primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -219,18 +303,29 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Divider
                   Row(
                     children: [
-                      Expanded(child: Divider(color: Colors.grey[300])),
+                      Expanded(
+                        child: Divider(
+                          color: themeProvider.borderColor,
+                          thickness: 1,
+                        ),
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
                           'VEYA',
                           style: TextStyle(
-                            color: Colors.grey[600],
-                            fontWeight: FontWeight.w500,
+                            color: themeProvider.secondaryColor,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
                           ),
                         ),
                       ),
-                      Expanded(child: Divider(color: Colors.grey[300])),
+                      Expanded(
+                        child: Divider(
+                          color: themeProvider.borderColor,
+                          thickness: 1,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 32),
@@ -241,7 +336,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       Text(
                         'Hesabın yok mu? ',
-                        style: TextStyle(color: Colors.grey[600]),
+                        style: TextStyle(
+                          color: themeProvider.secondaryColor,
+                          fontSize: 15,
+                        ),
                       ),
                       GestureDetector(
                         onTap: () {
@@ -254,18 +352,28 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           'Kayıt Ol',
                           style: TextStyle(
-                            color: Colors.purple[400],
-                            fontWeight: FontWeight.bold,
+                            color: themeProvider.primaryColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
                           ),
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
           ),
         ),
+          ),
+          // Theme Toggle Button - Sağ üst köşe
+          Positioned(
+            top: 16,
+            right: 16,
+            child: const ThemeToggleButton(),
+          ),
+        ],
       ),
     );
   }

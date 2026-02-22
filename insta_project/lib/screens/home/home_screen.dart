@@ -1,13 +1,46 @@
+// ============================================================
+// Güncelleyen: Bilal
+// Admin Panel Entegrasyonu Eklendi
+// ============================================================
+
 import 'package:flutter/material.dart';
 import 'package:insta_project/services/auth_service.dart';
+import 'package:insta_project/services/admin_service.dart';
+// ============= AUTH TEST MODU - LoginScreen import (ANA PROJEYE DÖNÜNCE SİL) =============
+import '../auth/login_screen.dart';
+import '../admin/admin_panel_screen.dart';
+// ============= AUTH TEST MODU BİTİŞ =============
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final AuthService _authService = AuthService();
+  final AdminService _adminService = AdminService();
+  bool _isAdmin = false;
+  bool _isCheckingAdmin = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAdminStatus();
+  }
+
+  Future<void> _checkAdminStatus() async {
+    final isAdmin = await _adminService.isAdmin();
+    setState(() {
+      _isAdmin = isAdmin;
+      _isCheckingAdmin = false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
-    final user = authService.currentUser;
+    final user = _authService.currentUser;
 
     return Scaffold(
       appBar: AppBar(
@@ -15,11 +48,33 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: Colors.purple[400],
         foregroundColor: Colors.white,
         actions: [
+          // Admin Panel Butonu
+          if (_isAdmin && !_isCheckingAdmin)
+            IconButton(
+              icon: const Icon(Icons.admin_panel_settings),
+              tooltip: 'Admin Panel',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => const AdminPanelScreen(),
+                  ),
+                );
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              await authService.signOut();
-              // AuthGate otomatik olarak login ekranına yönlendirecek
+              await _authService.signOut();
+              // ============= AUTH TEST MODU BAŞLANGIÇ (ANA PROJEYE DÖNÜNCE SİL) =============
+              // Test için manuel navigation - Ana projede AuthGate otomatik halleder
+              if (context.mounted) {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (context) => const LoginScreen(),
+                  ),
+                );
+              }
+              // ============= AUTH TEST MODU BİTİŞ =============
             },
           ),
         ],
@@ -85,6 +140,80 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              // Admin durumu göstergesi
+              if (_isAdmin && !_isCheckingAdmin) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.orange[400]!, Colors.red[400]!],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.orange.withOpacity(0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.admin_panel_settings,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Admin Hesabı',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Tüm yetkilere erişiminiz var',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.9),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AdminPanelScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.settings),
+                  label: const Text('Admin Panel\'e Git'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange[600],
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

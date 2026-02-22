@@ -1,7 +1,16 @@
-import 'package:flutter/material.dart';
+// ============================================================
+// Güncelleyen: Bilal
+// Theme Provider & AuthGate Entegrasyonu
+// ============================================================
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'providers/theme_provider.dart';
 import 'core/theme/app_theme.dart';
-// import 'core/auth/auth_gate.dart'; // Authentication geçici olarak devre dışı
+import 'widgets/welcome_dialog.dart';
+// ============= AUTH DEVRE DIŞI - Direkt Ana Sayfaya Geçiş =============
+// import 'core/auth/auth_gate.dart';
+// ============= AUTH DEVRE DIŞI BİTİŞ =============
 import 'features/activity/presentation/pages/activity_page.dart';
 import 'features/feed/presentation/pages/home_page.dart';
 import 'features/profile/presentation/pages/profile_page.dart';
@@ -14,11 +23,19 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      // home: const AuthGate(), // Auth geçici kapalı
-      home: const MainShell(), // Direkt ana ekrana gidiyor
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, _) {
+        return MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeProvider.themeMode,
+          // ============= AUTH DEVRE DIŞI - Direkt Ana Sayfa =============
+          home: const MainShell(), // Login ekranı bypass - direkt ana sayfaya
+          // home: const AuthGate(), // Auth aktif etmek için bu satırı kullan
+          // ============= AUTH DEVRE DIŞI BİTİŞ =============
+        );
+      },
     );
   }
 }
@@ -41,6 +58,15 @@ class _MainShellState extends State<MainShell> {
     ActivityPage(),
     ProfilePage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Tek seferlik hoş geldin popup'ını göster
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WelcomeDialog.showIfNeeded(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

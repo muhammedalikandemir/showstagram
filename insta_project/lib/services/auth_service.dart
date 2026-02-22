@@ -1,3 +1,8 @@
+// ============================================================
+// Güncelleyen: Bilal
+// Hardcoded Admin Email Sistemi Entegrasyonu
+// ============================================================
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
@@ -6,6 +11,17 @@ import '../models/user_model.dart';
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Hardcoded admin email listesi (sadece burada değiştirilebilir)
+  static const List<String> _adminEmails = [
+    'bilalizzettin05@gmail.com',
+    // Yeni admin email'leri buraya ekleyin
+  ];
+
+  /// Email'in admin listesinde olup olmadığını kontrol et
+  static bool isAdminEmail(String email) {
+    return _adminEmails.contains(email.toLowerCase());
+  }
 
   // Mevcut kullanıcıyı al
   User? get currentUser => _auth.currentUser;
@@ -91,6 +107,9 @@ class AuthService {
   }) async {
     final userRef = _firestore.collection('users').doc(userId);
     
+    // Email hardcoded admin listesinde mi kontrol et
+    final bool isAdminUser = isAdminEmail(email);
+    
     await userRef.set({
       'uid': userId,
       'email': email,
@@ -101,6 +120,8 @@ class AuthService {
       'followers': 0,
       'following': 0,
       'postCount': 0,
+      'role': isAdminUser ? 'developer' : 'user',
+      'isVerified': isAdminUser,  // Admin kullanıcılar otomatik doğrulanır
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
