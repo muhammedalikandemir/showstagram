@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
+// import 'core/auth/auth_gate.dart'; // Authentication geçici olarak devre dışı
 import 'features/activity/presentation/pages/activity_page.dart';
 import 'features/feed/presentation/pages/home_page.dart';
 import 'features/profile/presentation/pages/profile_page.dart';
@@ -16,7 +17,8 @@ class App extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const MainShell(),
+      // home: const AuthGate(), // Auth geçici kapalı
+      home: const MainShell(), // Direkt ana ekrana gidiyor
     );
   }
 }

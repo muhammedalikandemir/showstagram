@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:insta_project/services/auth_service.dart';
-import '../auth/login_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -20,13 +19,7 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await authService.signOut();
-              if (context.mounted) {
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(
-                    builder: (context) => const LoginScreen(),
-                  ),
-                );
-              }
+              // AuthGate otomatik olarak login ekranına yönlendirecek
             },
           ),
         ],

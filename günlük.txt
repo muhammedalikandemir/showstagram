@@ -7,6 +7,20 @@ GÜN-1 21.02
 sonraki gün için yapılacakları, firebase diğer özeliklerini test edilmesi için taslak arayüz vb. şeylerin sayfaların oluşturulması gerekli.
 Buna göre bu sayfalar en kapa ve basit haliyle oluşturulacak.
 
+-Bilal
+-------------------------------------------------------------------------------------------
+
+GÜN-2 22.02
+1- FlutterFire CLI yüklendi ve Firebase yapılandırması tekrar tamamlandı.
+2- Authentication sistemi entegre edildi ve temel ve küçük hatalar mevut kullanıcı oluşturduktan sonra giriş ssayfasına gitmemesi gibi.
+3- Şifre sıfırlama özelliği eklendi bağlantı mail gidiyor ve sekron.
+4- Şuan için Authentication sistemi prototip halinde ve arayüz tamamlanarak ince işlerin bitmesi bekleniyor.
+
+- Authentication sistemi tamamlama
+- Post yükleme ve görüntüleme özelliğini entegre et
+- Provider ile state management'ı aktif et
+
+-Bilal
 -------------------------------------------------------------------------------------------
 
 

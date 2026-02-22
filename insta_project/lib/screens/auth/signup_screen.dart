@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:insta_project/services/auth_service.dart';
-import '../home/home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -41,12 +40,7 @@ class _SignupScreenState extends State<SignupScreen> {
         username: _usernameController.text.trim().toLowerCase(),
         displayName: _displayNameController.text.trim(),
       );
-
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-      }
+      // AuthGate otomatik olarak MainShell'e yönlendirecek
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
