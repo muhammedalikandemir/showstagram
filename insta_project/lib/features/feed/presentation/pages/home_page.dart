@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../../../core/data/mock_data.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../services/database_service.dart';
+import '../../../../models/post_model.dart';
+import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import 'post_detail_page.dart';
@@ -12,16 +15,29 @@ import '../widgets/story_bubble.dart';
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+  static final DatabaseService _databaseService = DatabaseService();
+  static final FirebaseAuth _auth = FirebaseAuth.instance;
+
   @override
   Widget build(BuildContext context) {
-    final stories = MockData.homeStories;
-    final posts = MockData.homePosts;
     final textTheme = Theme.of(context).textTheme;
-    void openUserProfile(String username, {String? avatarAsset}) {
+    final currentUser = _auth.currentUser;
+
+    void openUserProfile(
+      String username, {
+      String? userId,
+      String? avatarAsset,
+      String? avatarUrl,
+    }) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>
-              UserProfilePage(username: username, avatarAsset: avatarAsset),
+              UserProfilePage(
+                username: username,
+                userId: userId,
+                avatarAsset: avatarAsset,
+                avatarUrl: avatarUrl,
+              ),
         ),
       );
     }
@@ -33,6 +49,9 @@ class HomePage extends StatelessWidget {
       required int commentCount,
       required String timeAgo,
       required List<String> imagePaths,
+      List<String> imageUrls = const [],
+      String? postId,
+      String? currentUserId,
       String? location,
     }) {
       Navigator.of(context).push(
@@ -44,10 +63,22 @@ class HomePage extends StatelessWidget {
             commentCount: commentCount,
             timeAgo: timeAgo,
             imagePaths: imagePaths,
+            imageUrls: imageUrls,
+            postId: postId,
+            currentUserId: currentUserId,
             location: location,
           ),
         ),
       );
+    }
+
+    String formatTimeAgo(DateTime? createdAt) {
+      if (createdAt == null) return 'now';
+      final diff = DateTime.now().difference(createdAt);
+      if (diff.inMinutes < 1) return 'now';
+      if (diff.inHours < 1) return '${diff.inMinutes}m';
+      if (diff.inDays < 1) return '${diff.inHours}h';
+      return '${diff.inDays}d';
     }
 
     return SafeArea(
@@ -87,50 +118,181 @@ class HomePage extends StatelessWidget {
                 height: storyHeight,
                 child: Semantics(
                   label: 'Stories list',
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSizes.md2,
-                    ),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: stories.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(width: AppSizes.sm + AppSizes.sm2),
-                    itemBuilder: (context, index) => StoryBubble(
-                      username: stories[index].username,
-                      imageAsset: stories[index].imageAsset,
-                      onTap: () => openUserProfile(
-                        stories[index].username,
-                        avatarAsset: stories[index].imageAsset,
-                      ),
-                    ),
-                  ),
+                  child: currentUser == null
+                      ? const Center(
+                          child: Text('Storyleri görmek için giriş yapın'),
+                        )
+                      : StreamBuilder<List<String>>(
+                          stream: _databaseService.getFollowing(currentUser.uid),
+                          builder: (context, followingSnapshot) {
+                            if (followingSnapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              );
+                            }
+
+                            final followingIds = followingSnapshot.data ?? <String>[];
+                            if (followingIds.isEmpty) {
+                              return const Center(
+                                child: Text('Henüz kimseyi takip etmiyorsun'),
+                              );
+                            }
+
+                            return FutureBuilder<List<UserModel>>(
+                              future: _databaseService.getUsersByIds(followingIds),
+                              builder: (context, usersSnapshot) {
+                                if (usersSnapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return const Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    ),
+                                  );
+                                }
+
+                                final followedUsers = usersSnapshot.data ?? <UserModel>[];
+                                if (followedUsers.isEmpty) {
+                                  return const Center(
+                                    child: Text('Takip edilen kullanıcı bulunamadı'),
+                                  );
+                                }
+
+                                return ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSizes.md2,
+                                  ),
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: followedUsers.length,
+                                  separatorBuilder: (context, index) =>
+                                      const SizedBox(width: AppSizes.sm + AppSizes.sm2),
+                                  itemBuilder: (context, index) {
+                                    final user = followedUsers[index];
+                                    final profileName = user.username.isNotEmpty
+                                        ? user.username
+                                        : user.displayName;
+                                    final avatarUrl = user.photoUrl.isNotEmpty
+                                        ? user.photoUrl
+                                        : null;
+
+                                    return StoryBubble(
+                                      username: profileName,
+                                      imageUrl: avatarUrl,
+                                      onTap: () => openUserProfile(
+                                        profileName,
+                                        userId: user.uid,
+                                        avatarUrl: avatarUrl,
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        ),
                 ),
               ),
               const Divider(height: 20),
-              ...posts.map(
-                (post) => PostCard(
-                  username: post.username,
-                  caption: post.caption,
-                  likeCount: post.likeCount,
-                  commentCount: post.commentCount,
-                  timeAgo: post.timeAgo,
-                  location: post.location,
-                  imagePaths: post.imagePaths,
-                  onOpenUserProfile: () => openUserProfile(
-                    post.username,
-                    avatarAsset: post.avatarAsset,
+              if (currentUser == null)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                  child: Center(
+                    child: Text('Feed görmek için giriş yapın'),
                   ),
-                  onOpenPost: () => openPostDetail(
-                    username: post.username,
-                    caption: post.caption,
-                    likeCount: post.likeCount,
-                    commentCount: post.commentCount,
-                    timeAgo: post.timeAgo,
-                    location: post.location,
-                    imagePaths: post.imagePaths,
-                  ),
+                )
+              else
+                StreamBuilder<List<PostModel>>(
+                  stream: _databaseService.getFeedPosts(currentUser.uid),
+                  builder: (context, feedSnapshot) {
+                    if (feedSnapshot.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final feedPosts = feedSnapshot.data ?? <PostModel>[];
+                    if (feedPosts.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                        child: Center(
+                          child: Text(
+                            'Feed boş. Takip ettiğin hesapların postları burada görünecek.',
+                          ),
+                        ),
+                      );
+                    }
+
+                    final userIds = feedPosts.map((post) => post.userId).toSet().toList();
+                    return FutureBuilder<List<UserModel>>(
+                      future: _databaseService.getUsersByIds(userIds),
+                      builder: (context, usersSnapshot) {
+                        if (usersSnapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+
+                        final userMap = <String, UserModel>{
+                          for (final user in (usersSnapshot.data ?? <UserModel>[]))
+                            user.uid: user,
+                        };
+
+                        return Column(
+                          children: feedPosts.map((post) {
+                            final author = userMap[post.userId];
+                            final username = (author?.username.isNotEmpty ?? false)
+                                ? author!.username
+                                : (author?.displayName.isNotEmpty ?? false)
+                                    ? author!.displayName
+                                    : 'user';
+                            final avatarUrl = (author?.photoUrl.isNotEmpty ?? false)
+                                ? author!.photoUrl
+                                : null;
+                            final imageUrls = post.imageUrl.isNotEmpty
+                                ? <String>[post.imageUrl]
+                                : const <String>[];
+
+                            return PostCard(
+                              postId: post.postId,
+                              currentUserId: currentUser.uid,
+                              username: username,
+                              caption: post.caption,
+                              likeCount: post.likes,
+                              commentCount: post.commentCount,
+                              timeAgo: formatTimeAgo(post.createdAt),
+                              imagePaths: const [],
+                              imageUrls: imageUrls,
+                              onOpenUserProfile: () => openUserProfile(
+                                username,
+                                userId: post.userId,
+                                avatarUrl: avatarUrl,
+                              ),
+                              onOpenPost: () => openPostDetail(
+                                username: username,
+                                caption: post.caption,
+                                likeCount: post.likes,
+                                commentCount: post.commentCount,
+                                timeAgo: formatTimeAgo(post.createdAt),
+                                imagePaths: const [],
+                                imageUrls: imageUrls,
+                                postId: post.postId,
+                                currentUserId: currentUser.uid,
+                              ),
+                            );
+                          }).toList(),
+                        );
+                      },
+                    );
+                  },
                 ),
-              ),
             ],
           );
         },

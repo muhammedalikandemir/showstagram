@@ -1,0 +1,251 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../../../../core/constants/app_colors.dart';
+import '../../../../models/user_model.dart';
+import '../../../../services/database_service.dart';
+
+class CommentsBottomSheet extends StatefulWidget {
+  const CommentsBottomSheet({
+    super.key,
+    required this.postId,
+    required this.currentUserId,
+    required this.initialCount,
+    this.onCountChanged,
+  });
+
+  final String postId;
+  final String currentUserId;
+  final int initialCount;
+  final ValueChanged<int>? onCountChanged;
+
+  @override
+  State<CommentsBottomSheet> createState() => _CommentsBottomSheetState();
+}
+
+class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
+  final DatabaseService _databaseService = DatabaseService();
+  final TextEditingController _commentController = TextEditingController();
+  bool _isCommentSending = false;
+  int _count = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _count = widget.initialCount;
+  }
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 12,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 12,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Comments',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  '$_count',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: _databaseService.getComments(widget.postId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text(
+                        'Yorumlar yüklenemedi: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }
+
+                  final comments = snapshot.data ?? <Map<String, dynamic>>[];
+                  _syncCount(comments.length);
+                  if (comments.isEmpty) {
+                    return const Center(child: Text('Henüz yorum yok'));
+                  }
+
+                  final userIds = comments
+                      .map((c) => (c['userId'] ?? '').toString())
+                      .where((id) => id.isNotEmpty)
+                      .toSet()
+                      .toList();
+
+                  return FutureBuilder<List<UserModel>>(
+                    future: _databaseService.getUsersByIds(userIds),
+                    builder: (context, usersSnapshot) {
+                      final userMap = <String, UserModel>{
+                        for (final user in (usersSnapshot.data ?? <UserModel>[]))
+                          user.uid: user,
+                      };
+
+                      return ListView.separated(
+                        itemCount: comments.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final comment = comments[index];
+                          final commenterId =
+                              (comment['userId'] ?? '').toString();
+                          final commenter = userMap[commenterId];
+                          final commenterName =
+                              (commenter?.username.isNotEmpty ?? false)
+                                  ? commenter!.username
+                                  : (commenter?.displayName.isNotEmpty ?? false)
+                                      ? commenter!.displayName
+                                      : 'user';
+                          final text = (comment['text'] ?? '').toString();
+                          final timeText = _formatCommentTime(comment['createdAt']);
+
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const CircleAvatar(radius: 14),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    RichText(
+                                      text: TextSpan(
+                                        style: Theme.of(context).textTheme.bodyMedium,
+                                        children: [
+                                          TextSpan(
+                                            text: commenterName,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          TextSpan(text: ' $text'),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      timeText,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(color: AppColors.mutedText),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _commentController,
+                    enabled: !_isCommentSending,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      hintText: 'Yorum yaz...',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  onPressed: _isCommentSending ? null : _submitComment,
+                  icon: _isCommentSending
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.send),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _syncCount(int newCount) {
+    if (_count == newCount) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _count = newCount);
+      widget.onCountChanged?.call(newCount);
+    });
+  }
+
+  String _formatCommentTime(dynamic createdAt) {
+    if (createdAt is! Timestamp) return '';
+    final diff = DateTime.now().difference(createdAt.toDate());
+    if (diff.inMinutes < 1) return 'now';
+    if (diff.inHours < 1) return '${diff.inMinutes}m';
+    if (diff.inDays < 1) return '${diff.inHours}h';
+    return '${diff.inDays}d';
+  }
+
+  Future<void> _submitComment() async {
+    final text = _commentController.text.trim();
+    if (text.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isCommentSending = true);
+
+    try {
+      await _databaseService.addComment(
+        postId: widget.postId,
+        userId: widget.currentUserId,
+        text: text,
+      );
+      if (!mounted) return;
+      _commentController.clear();
+      setState(() => _isCommentSending = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isCommentSending = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Yorum gönderilemedi: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+}

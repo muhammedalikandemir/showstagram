@@ -6,6 +6,8 @@ import '../models/post_model.dart';
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  static const int _whereInBatchSize = 30;
+
   // ==================== USER OPERATIONS ====================
 
   /// Kullanıcı bilgilerini getir
@@ -30,6 +32,25 @@ class DatabaseService {
         .map((doc) => doc.exists ? UserModel.fromDocument(doc) : null);
   }
 
+  /// Kullanıcı adından kullanıcıyı getir (tek kayıt)
+  Future<UserModel?> getUserByUsername(String username) async {
+    final normalized = username.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .where('username', isEqualTo: normalized)
+          .limit(1)
+          .get();
+
+      if (snapshot.docs.isEmpty) return null;
+      return UserModel.fromDocument(snapshot.docs.first);
+    } catch (e) {
+      throw Exception('Kullanıcı alınamadı: $e');
+    }
+  }
+
   /// Kullanıcı profilini güncelle
   Future<void> updateUser(String userId, Map<String, dynamic> data) async {
     try {
@@ -51,6 +72,159 @@ class DatabaseService {
         .map((snapshot) => snapshot.docs
             .map((doc) => UserModel.fromDocument(doc))
             .toList());
+  }
+
+  /// Kullanıcı adının müsait olup olmadığını kontrol et
+  Future<bool> isUsernameAvailable(
+    String username, {
+    String? excludingUserId,
+  }) async {
+    final normalized = username.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .where('username', isEqualTo: normalized)
+          .limit(1)
+          .get();
+
+      if (snapshot.docs.isEmpty) return true;
+
+      final existingUserId = snapshot.docs.first.id;
+      return excludingUserId != null && existingUserId == excludingUserId;
+    } catch (e) {
+      throw Exception('Kullanıcı adı kontrol edilemedi: $e');
+    }
+  }
+
+  /// ID listesine göre kullanıcıları getir
+  Future<List<UserModel>> getUsersByIds(List<String> userIds) async {
+    if (userIds.isEmpty) return <UserModel>[];
+
+    try {
+      final Map<String, UserModel> usersById = {};
+
+      for (int i = 0; i < userIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > userIds.length
+            ? userIds.length
+            : (i + _whereInBatchSize);
+        final batchIds = userIds.sublist(i, end);
+
+        final snapshot = await _firestore
+            .collection('users')
+            .where(FieldPath.documentId, whereIn: batchIds)
+            .get();
+
+        for (final doc in snapshot.docs) {
+          usersById[doc.id] = UserModel.fromDocument(doc);
+        }
+      }
+
+      return userIds
+          .where((id) => usersById.containsKey(id))
+          .map((id) => usersById[id]!)
+          .toList();
+    } catch (e) {
+      throw Exception('Kullanıcı listesi alınamadı: $e');
+    }
+  }
+
+  // ==================== STORY OPERATIONS ====================
+
+  /// Yeni story oluştur
+  Future<String> createStory({
+    required String userId,
+    required String mediaUrl,
+    required String mediaType, // image | video
+    String caption = '',
+  }) async {
+    try {
+      final storyRef = _firestore.collection('stories').doc();
+      final now = DateTime.now();
+      final expiresAt = now.add(const Duration(hours: 24));
+
+      await storyRef.set({
+        'storyId': storyRef.id,
+        'userId': userId,
+        'mediaUrl': mediaUrl,
+        'mediaType': mediaType,
+        'caption': caption,
+        'viewCount': 0,
+        'isHighlight': false,
+        'createdAt': FieldValue.serverTimestamp(),
+        'expiresAt': Timestamp.fromDate(expiresAt),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      return storyRef.id;
+    } catch (e) {
+      throw Exception('Story oluşturulamadı: $e');
+    }
+  }
+
+  /// Kullanıcının süresi dolmamış story'lerini getir (stream)
+  Stream<List<Map<String, dynamic>>> getActiveStories(String userId) {
+    return _firestore
+        .collection('stories')
+        .where('userId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) {
+          final now = DateTime.now();
+          final stories = snapshot.docs
+              .map((doc) => <String, dynamic>{...doc.data()})
+              .where((story) {
+                final expiresAt = story['expiresAt'];
+                if (expiresAt is Timestamp) {
+                  return expiresAt.toDate().isAfter(now);
+                }
+                return false;
+              })
+              .toList();
+
+          stories.sort((a, b) {
+            final aTs = a['expiresAt'] as Timestamp?;
+            final bTs = b['expiresAt'] as Timestamp?;
+            final aDate = aTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = bTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return aDate.compareTo(bDate);
+          });
+
+          return stories;
+        });
+  }
+
+  /// Kullanıcının süresi dolmamış story'lerini bir kere getir
+  Future<List<Map<String, dynamic>>> getActiveStoriesOnce(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('stories')
+          .where('userId', isEqualTo: userId)
+          .get();
+      final now = DateTime.now();
+      final stories = snapshot.docs
+          .map((doc) => <String, dynamic>{...doc.data()})
+          .where((story) {
+            final expiresAt = story['expiresAt'];
+            if (expiresAt is Timestamp) {
+              return expiresAt.toDate().isAfter(now);
+            }
+            return false;
+          })
+          .toList();
+
+      stories.sort((a, b) {
+        final aTs = a['expiresAt'] as Timestamp?;
+        final bTs = b['expiresAt'] as Timestamp?;
+        final aDate = aTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = bTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return aDate.compareTo(bDate);
+      });
+
+      return stories;
+    } catch (e) {
+      throw Exception('Storyler alınamadı: $e');
+    }
   }
 
   // ==================== POST OPERATIONS ====================
@@ -123,15 +297,58 @@ class DatabaseService {
   }
 
   /// Feed için post'ları getir (takip edilen kullanıcıların postları)
-  Stream<List<PostModel>> getFeedPosts(String userId) {
-    return _firestore
-        .collection('posts')
-        .orderBy('createdAt', descending: true)
-        .limit(20)
-        .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => PostModel.fromDocument(doc))
-            .toList());
+  Stream<List<PostModel>> getFeedPosts(String userId) async* {
+    if (userId.isEmpty) {
+      yield <PostModel>[];
+      return;
+    }
+
+    await for (final followsSnapshot in _firestore
+        .collection('follows')
+        .where('followerId', isEqualTo: userId)
+        .snapshots()) {
+      try {
+        final followedUserIds = followsSnapshot.docs
+            .map((doc) => doc.data()['followingId'] as String)
+            .toList();
+
+        final feedUserIds = <String>{userId, ...followedUserIds}.toList();
+
+        if (feedUserIds.isEmpty) {
+          yield <PostModel>[];
+          continue;
+        }
+
+        final List<PostModel> allPosts = <PostModel>[];
+        for (int i = 0; i < feedUserIds.length; i += _whereInBatchSize) {
+          final end = (i + _whereInBatchSize) > feedUserIds.length
+              ? feedUserIds.length
+              : (i + _whereInBatchSize);
+          final batchIds = feedUserIds.sublist(i, end);
+
+          final postsSnapshot = await _firestore
+              .collection('posts')
+              .where('userId', whereIn: batchIds)
+              .orderBy('createdAt', descending: true)
+              .limit(20)
+              .get();
+
+          allPosts.addAll(
+            postsSnapshot.docs.map((doc) => PostModel.fromDocument(doc)),
+          );
+        }
+
+        allPosts.sort((a, b) {
+          final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return bDate.compareTo(aDate);
+        });
+
+        yield allPosts.take(20).toList();
+      } catch (_) {
+        yield <PostModel>[];
+      }
+    }
   }
 
   /// Kullanıcının postlarını getir
@@ -139,11 +356,31 @@ class DatabaseService {
     return _firestore
         .collection('posts')
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => PostModel.fromDocument(doc))
-            .toList());
+        .map((snapshot) {
+          final posts = snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .toList();
+          posts.sort((a, b) {
+            final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return bDate.compareTo(aDate);
+          });
+          return posts;
+        });
+  }
+
+  /// Keşfet için aday postları getir
+  Stream<List<PostModel>> getExplorePosts({int limit = 200}) {
+    return _firestore
+        .collection('posts')
+        .limit(limit)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .toList(),
+        );
   }
 
   /// Pagination ile post yükleme
@@ -251,11 +488,18 @@ class DatabaseService {
     return _firestore
         .collection('comments')
         .where('postId', isEqualTo: postId)
-        .orderBy('createdAt', descending: false)
         .snapshots()
-        .map((snapshot) => snapshot.docs
-            .map((doc) => doc.data())
-            .toList());
+        .map((snapshot) {
+          final comments = snapshot.docs.map((doc) => doc.data()).toList();
+          comments.sort((a, b) {
+            final aTs = a['createdAt'] as Timestamp?;
+            final bTs = b['createdAt'] as Timestamp?;
+            final aDate = aTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = bTs?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return aDate.compareTo(bDate);
+          });
+          return comments;
+        });
   }
 
   /// Yorumu sil
@@ -277,25 +521,44 @@ class DatabaseService {
   /// Kullanıcıyı takip et
   Future<void> followUser(String followerId, String followingId) async {
     try {
+      if (followerId.isEmpty || followingId.isEmpty) {
+        throw Exception('Takip işlemi için kullanıcı bilgisi eksik');
+      }
+      if (followerId == followingId) return;
+
       final followRef = _firestore
           .collection('follows')
           .doc('${followerId}_$followingId');
-      
-      await followRef.set({
-        'followerId': followerId,
-        'followingId': followingId,
-        'createdAt': FieldValue.serverTimestamp(),
+      final followerRef = _firestore.collection('users').doc(followerId);
+      final followingRef = _firestore.collection('users').doc(followingId);
+
+      await _firestore.runTransaction((transaction) async {
+        final followSnap = await transaction.get(followRef);
+        final followerSnap = await transaction.get(followerRef);
+        final followingSnap = await transaction.get(followingRef);
+
+        if (!followerSnap.exists || !followingSnap.exists) {
+          throw Exception('Takip işlemi başarısız: kullanıcı profili bulunamadı');
+        }
+
+        // Zaten takip ediliyorsa sayaçları tekrar artırma.
+        if (followSnap.exists) return;
+
+        transaction.set(followRef, {
+          'followerId': followerId,
+          'followingId': followingId,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        transaction.update(followerRef, {
+          'following': FieldValue.increment(1),
+        });
+        transaction.update(followingRef, {
+          'followers': FieldValue.increment(1),
+        });
       });
 
-      // Takip eden kullanıcının following sayısını artır
-      await _firestore.collection('users').doc(followerId).update({
-        'following': FieldValue.increment(1),
-      });
-
-      // Takip edilen kullanıcının follower sayısını artır
-      await _firestore.collection('users').doc(followingId).update({
-        'followers': FieldValue.increment(1),
-      });
+      await _syncFollowCounters(followerId);
+      await _syncFollowCounters(followingId);
     } catch (e) {
       throw Exception('Takip işlemi başarısız: $e');
     }
@@ -304,23 +567,64 @@ class DatabaseService {
   /// Kullanıcıyı takipten çıkar
   Future<void> unfollowUser(String followerId, String followingId) async {
     try {
-      await _firestore
+      if (followerId.isEmpty || followingId.isEmpty) {
+        throw Exception('Takipten çıkma işlemi için kullanıcı bilgisi eksik');
+      }
+      if (followerId == followingId) return;
+
+      final followRef = _firestore
           .collection('follows')
-          .doc('${followerId}_$followingId')
-          .delete();
+          .doc('${followerId}_$followingId');
+      final followerRef = _firestore.collection('users').doc(followerId);
+      final followingRef = _firestore.collection('users').doc(followingId);
 
-      // Takip eden kullanıcının following sayısını azalt
-      await _firestore.collection('users').doc(followerId).update({
-        'following': FieldValue.increment(-1),
+      await _firestore.runTransaction((transaction) async {
+        final followSnap = await transaction.get(followRef);
+        final followerSnap = await transaction.get(followerRef);
+        final followingSnap = await transaction.get(followingRef);
+
+        if (!followerSnap.exists || !followingSnap.exists) {
+          throw Exception(
+            'Takipten çıkma işlemi başarısız: kullanıcı profili bulunamadı',
+          );
+        }
+
+        // Zaten takip yoksa sayaç düşürme.
+        if (!followSnap.exists) return;
+
+        transaction.delete(followRef);
+        transaction.update(followerRef, {
+          'following': FieldValue.increment(-1),
+        });
+        transaction.update(followingRef, {
+          'followers': FieldValue.increment(-1),
+        });
       });
 
-      // Takip edilen kullanıcının follower sayısını azalt
-      await _firestore.collection('users').doc(followingId).update({
-        'followers': FieldValue.increment(-1),
-      });
+      await _syncFollowCounters(followerId);
+      await _syncFollowCounters(followingId);
     } catch (e) {
       throw Exception('Takipten çıkma işlemi başarısız: $e');
     }
+  }
+
+  Future<void> _syncFollowCounters(String userId) async {
+    if (userId.isEmpty) return;
+
+    final followersSnapshot = await _firestore
+        .collection('follows')
+        .where('followingId', isEqualTo: userId)
+        .get();
+    final followingSnapshot = await _firestore
+        .collection('follows')
+        .where('followerId', isEqualTo: userId)
+        .get();
+
+    await _firestore.collection('users').doc(userId).set({
+      'followers': followersSnapshot.size,
+      'following': followingSnapshot.size,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 
   /// Kullanıcının takip edilip edilmediğini kontrol et
@@ -343,6 +647,15 @@ class DatabaseService {
             .toList());
   }
 
+  /// Kullanıcının takipçi sayısını getir
+  Stream<int> getFollowersCount(String userId) {
+    return _firestore
+        .collection('follows')
+        .where('followingId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) => snapshot.size);
+  }
+
   /// Takip edilen listesini getir
   Stream<List<String>> getFollowing(String userId) {
     return _firestore
@@ -352,5 +665,14 @@ class DatabaseService {
         .map((snapshot) => snapshot.docs
             .map((doc) => doc.data()['followingId'] as String)
             .toList());
+  }
+
+  /// Kullanıcının takip edilen sayısını getir
+  Stream<int> getFollowingCount(String userId) {
+    return _firestore
+        .collection('follows')
+        .where('followerId', isEqualTo: userId)
+        .snapshots()
+        .map((snapshot) => snapshot.size);
   }
 }

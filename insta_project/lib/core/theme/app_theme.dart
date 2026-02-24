@@ -90,7 +90,6 @@ class AppTheme {
         primary: AppColors.activeIndicator,
         surface: AppColors.darkSurface,
         onSurface: AppColors.darkTextPrimary,
-        background: AppColors.darkBackground,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.darkBackground,

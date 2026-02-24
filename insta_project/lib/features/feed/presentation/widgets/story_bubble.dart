@@ -5,11 +5,13 @@ class StoryBubble extends StatefulWidget {
     super.key,
     required this.username,
     this.imageAsset,
+    this.imageUrl,
     this.onTap,
   });
 
   final String username;
   final String? imageAsset;
+  final String? imageUrl;
   final VoidCallback? onTap;
 
   @override
@@ -21,6 +23,11 @@ class _StoryBubbleState extends State<StoryBubble> {
 
   @override
   Widget build(BuildContext context) {
+    final ImageProvider? avatarImage = (widget.imageUrl != null &&
+            widget.imageUrl!.isNotEmpty)
+        ? NetworkImage(widget.imageUrl!)
+        : (widget.imageAsset != null ? AssetImage(widget.imageAsset!) : null);
+
     return Semantics(
       button: true,
       label: '${widget.username} story',
@@ -53,9 +60,7 @@ class _StoryBubbleState extends State<StoryBubble> {
                     backgroundColor: Colors.white,
                     child: CircleAvatar(
                       radius: 27,
-                      backgroundImage: widget.imageAsset != null
-                          ? AssetImage(widget.imageAsset!)
-                          : null,
+                      backgroundImage: avatarImage,
                     ),
                   ),
                 ),

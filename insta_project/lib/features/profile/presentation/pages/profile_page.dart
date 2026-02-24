@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:insta_project/features/feed/presentation/pages/post_detail_page.dart';
 
-import '../../../../core/data/mock_data.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
+import '../../../../models/post_model.dart';
+import '../../../../models/user_model.dart';
+import '../../../../services/database_service.dart';
+import '../../../../services/storage_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
-import '../../../../shared/widgets/asset_image_grid.dart';
+import 'create_post_page.dart';
+import 'edit_profile_page.dart';
+import 'follow_list_page.dart';
+import 'story_viewer_page.dart';
+import 'user_profile_page.dart';
 import '../widgets/profile_stat.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -17,6 +27,37 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  final DatabaseService _databaseService = DatabaseService();
+  final StorageService _storageService = StorageService();
+  final ImagePicker _imagePicker = ImagePicker();
+  bool _isStoryUploading = false;
+
+  Future<void> _openFollowList({
+    required String profileUserId,
+    required FollowListType type,
+  }) async {
+    final selectedUser = await Navigator.of(context).push<FollowListSelection>(
+      MaterialPageRoute(
+        builder: (_) => FollowListPage(
+          userId: profileUserId,
+          type: type,
+        ),
+      ),
+    );
+
+    if (!mounted || selectedUser == null) return;
+    if (selectedUser.userId == profileUserId) return;
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: selectedUser.username,
+          userId: selectedUser.userId,
+          avatarUrl: selectedUser.avatarUrl,
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -33,11 +74,163 @@ class _ProfilePageState extends State<ProfilePage>
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final highlights = MockData.profileHighlights;
+    final currentUser = FirebaseAuth.instance.currentUser;
 
     return SafeArea(
       child: AdaptivePageContainer(
         builder: (context, viewportWidth) {
+          if (currentUser == null) {
+            return const Center(
+              child: Text('Profili görmek için giriş yapın'),
+            );
+          }
+
+          return StreamBuilder<UserModel?>(
+            stream: _databaseService.getUserStream(currentUser.uid),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              final user = snapshot.data;
+              final username = (user?.username.isNotEmpty ?? false)
+                  ? user!.username
+                  : (currentUser.email?.split('@').first ?? 'profile');
+              final displayName = (user?.displayName.isNotEmpty ?? false)
+                  ? user!.displayName
+                  : username;
+              final bio = (user?.bio.isNotEmpty ?? false)
+                  ? user!.bio
+                  : 'Bio henüz eklenmedi';
+              final avatarImage = (user?.photoUrl.isNotEmpty ?? false)
+                  ? NetworkImage(user!.photoUrl)
+                  : null;
+
+          Future<void> createStoryFromCamera({
+            required ImageSource source,
+            required bool isVideo,
+          }) async {
+            if (_isStoryUploading) return;
+            final messenger = ScaffoldMessenger.of(context);
+
+            XFile? mediaFile;
+            if (isVideo) {
+              mediaFile = await _imagePicker.pickVideo(source: source);
+            } else {
+              mediaFile = await _imagePicker.pickImage(source: source);
+            }
+
+            if (mediaFile == null) return;
+
+            if (!mounted) return;
+            setState(() => _isStoryUploading = true);
+
+            try {
+              final String draftStoryId = DateTime.now().millisecondsSinceEpoch.toString();
+              final String mediaUrl = await _storageService.uploadStoryMedia(
+                file: mediaFile,
+                userId: currentUser.uid,
+                storyId: draftStoryId,
+              );
+
+              await _databaseService.createStory(
+                userId: currentUser.uid,
+                mediaUrl: mediaUrl,
+                mediaType: isVideo ? 'video' : 'image',
+              );
+
+              if (!mounted) return;
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Story paylaşıldı'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            } catch (e) {
+              if (!mounted) return;
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(e.toString()),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            } finally {
+              if (mounted) {
+                setState(() => _isStoryUploading = false);
+              }
+            }
+          }
+
+          void openStoryCaptureMenu() {
+            showModalBottomSheet<void>(
+              context: context,
+              builder: (context) {
+                return SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.photo_camera),
+                        title: const Text('Fotoğraf Story'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          createStoryFromCamera(
+                            source: ImageSource.camera,
+                            isVideo: false,
+                          );
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.videocam),
+                        title: const Text('Video Story'),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          createStoryFromCamera(
+                            source: ImageSource.camera,
+                            isVideo: true,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          }
+
+          Future<void> openOwnStoryIfExists() async {
+            final navigator = Navigator.of(context);
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              final stories = await _databaseService.getActiveStoriesOnce(
+                currentUser.uid,
+              );
+              if (!mounted) return;
+
+              if (stories.isNotEmpty) {
+                await navigator.push(
+                  MaterialPageRoute(
+                    builder: (_) => StoryViewerPage(
+                      username: username,
+                      stories: stories,
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              openStoryCaptureMenu();
+            } catch (e) {
+              if (!mounted) return;
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(e.toString()),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
+          }
+
           return Column(
             children: [
               Padding(
@@ -50,12 +243,20 @@ class _ProfilePageState extends State<ProfilePage>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('alikandemir', style: textTheme.titleLarge),
+                    Text(username, style: textTheme.titleLarge),
                     Row(
                       children: [
                         IconButton(
                           tooltip: 'Create',
-                          onPressed: () {},
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => CreatePostPage(
+                                  userId: currentUser.uid,
+                                ),
+                              ),
+                            );
+                          },
                           icon: const Icon(Icons.add_box_outlined),
                         ),
                         IconButton(
@@ -79,16 +280,113 @@ class _ProfilePageState extends State<ProfilePage>
                   children: [
                     Semantics(
                       label: 'Your profile picture',
-                      child: CircleAvatar(radius: AppSizes.avatarLg),
+                      child: StreamBuilder<List<Map<String, dynamic>>>(
+                        stream: _databaseService.getActiveStories(currentUser.uid),
+                        builder: (context, storySnapshot) {
+                          final hasActiveStory =
+                              (storySnapshot.data?.isNotEmpty ?? false);
+
+                          return Stack(
+                            children: [
+                              GestureDetector(
+                                onTap: _isStoryUploading ? null : openOwnStoryIfExists,
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: hasActiveStory
+                                          ? Colors.black
+                                          : Colors.transparent,
+                                      width: 3,
+                                    ),
+                                  ),
+                                  child: CircleAvatar(
+                                    radius: AppSizes.avatarLg,
+                                    backgroundImage: avatarImage,
+                                    child: avatarImage == null
+                                        ? const Icon(Icons.person, size: 28)
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: GestureDetector(
+                                  onTap: _isStoryUploading ? null : openStoryCaptureMenu,
+                                  child: Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: Colors.white, width: 2),
+                                    ),
+                                    child: _isStoryUploading
+                                        ? const Padding(
+                                            padding: EdgeInsets.all(4),
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.add,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                     SizedBox(width: AppSizes.lg),
                     Expanded(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          ProfileStat(count: '12', label: 'Posts'),
-                          ProfileStat(count: '540', label: 'Followers'),
-                          ProfileStat(count: '320', label: 'Following'),
+                          ProfileStat(
+                            count: (user?.postCount ?? 0).toString(),
+                            label: 'Posts',
+                          ),
+                          InkWell(
+                            onTap: () => _openFollowList(
+                              profileUserId: currentUser.uid,
+                              type: FollowListType.followers,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: ProfileStat(
+                                count: (user?.followers ?? 0).toString(),
+                                label: 'Followers',
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => _openFollowList(
+                              profileUserId: currentUser.uid,
+                              type: FollowListType.following,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: ProfileStat(
+                                count: (user?.following ?? 0).toString(),
+                                label: 'Following',
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -103,7 +401,7 @@ class _ProfilePageState extends State<ProfilePage>
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Ali K. Demir\nFlutter Developer',
+                    '$displayName\n$bio',
                     style: textTheme.titleMedium,
                   ),
                 ),
@@ -119,7 +417,19 @@ class _ProfilePageState extends State<ProfilePage>
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => EditProfilePage(
+                                userId: currentUser.uid,
+                                initialUsername: username,
+                                initialDisplayName: displayName,
+                                initialBio: user?.bio ?? '',
+                                initialPhotoUrl: user?.photoUrl ?? '',
+                              ),
+                            ),
+                          );
+                        },
                         child: const Text('Edit Profile'),
                       ),
                     ),
@@ -142,30 +452,6 @@ class _ProfilePageState extends State<ProfilePage>
                   ],
                 ),
               ),
-              SizedBox(
-                height: 96,
-                child: Semantics(
-                  label: 'Story highlights',
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSizes.md,
-                      vertical: AppSizes.sm2,
-                    ),
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (int i = 0; i < highlights.length; i++) ...[
-                        _HighlightItem(
-                          title: highlights[i].title,
-                          imageAsset: highlights[i].imageAsset,
-                          isAdd: highlights[i].isAdd,
-                        ),
-                        if (i < highlights.length - 1)
-                          const SizedBox(width: 12),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
               TabBar(
                 controller: _tabController,
                 tabs: const [
@@ -177,66 +463,102 @@ class _ProfilePageState extends State<ProfilePage>
               Expanded(
                 child: TabBarView(
                   controller: _tabController,
-                  children: [_buildGrid(24), _buildGrid(12), _buildGrid(8)],
+                  children: [
+                    _buildUserPostsGrid(
+                      userId: currentUser.uid,
+                      username: username,
+                      currentUserId: currentUser.uid,
+                    ),
+                    const Center(child: Text('Video postlar yakında')),
+                    const Center(child: Text('Etiketlenen içerikler yakında')),
+                  ],
                 ),
               ),
             ],
+          );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _buildGrid(int count) {
-    return AssetImageGrid(
-      imagePaths: MockData.profileGridImages,
-      itemCount: count,
-      semanticLabelBuilder: (index) => 'Profile post ${index + 1}',
-      errorBuilder: (context, index) => Container(
-        color: AppColors.imagePlaceholder,
-        alignment: Alignment.center,
-        child: Text(
-          '${index + 1}',
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(color: Colors.white),
-        ),
-      ),
-    );
-  }
-}
+  Widget _buildUserPostsGrid({
+    required String userId,
+    required String username,
+    required String currentUserId,
+  }) {
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-class _HighlightItem extends StatelessWidget {
-  const _HighlightItem({
-    required this.title,
-    this.isAdd = false,
-    this.imageAsset,
-  });
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Postlar yüklenemedi: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
 
-  final String title;
-  final bool isAdd;
-  final String? imageAsset;
+        final posts = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty)
+            .toList();
 
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: '$title highlight',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: AppSizes.avatarMd,
-            backgroundColor: AppColors.imagePlaceholder,
-            backgroundImage: imageAsset != null
-                ? AssetImage(imageAsset!)
-                : null,
-            child: isAdd ? const Icon(Icons.add) : null,
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('Henüz paylaşım yok'),
+          );
+        }
+
+        return GridView.builder(
+          itemCount: posts.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
           ),
-          const SizedBox(height: AppSizes.sm2),
-          Text(title, style: Theme.of(context).textTheme.bodySmall),
-        ],
-      ),
+          itemBuilder: (context, index) {
+            final post = posts[index];
+            final shareDate = post.createdAt != null
+                ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                : 'Tarih bilinmiyor';
+
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailPage(
+                      username: username,
+                      caption: post.caption,
+                      likeCount: post.likes,
+                      commentCount: post.commentCount,
+                      timeAgo: shareDate,
+                      imagePaths: const [],
+                      imageUrls: <String>[post.imageUrl],
+                      postId: post.postId,
+                      currentUserId: currentUserId,
+                    ),
+                  ),
+                );
+              },
+              child: Image.network(
+                post.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Colors.grey.shade300,
+                    child: const Icon(Icons.broken_image_outlined),
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

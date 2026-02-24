@@ -204,8 +204,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 elevation: 0,
                 shadowColor: themeProvider.primaryColor.withOpacity(0.2),
               ).copyWith(
-                elevation: MaterialStateProperty.all(0),
-                shadowColor: MaterialStateProperty.all(themeProvider.primaryColor.withOpacity(0.2)),
+                elevation: WidgetStateProperty.all(0),
+                shadowColor: WidgetStateProperty.all(themeProvider.primaryColor.withOpacity(0.2)),
               ),
               child: _isLoading
                   ? SizedBox(

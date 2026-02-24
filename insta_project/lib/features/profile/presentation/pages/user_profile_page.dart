@@ -1,92 +1,322 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
-import '../../../../core/data/mock_data.dart';
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
+import '../../../../models/post_model.dart';
+import '../../../../models/user_model.dart';
+import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
-import '../../../../shared/widgets/asset_image_grid.dart';
+import '../../../feed/presentation/pages/post_detail_page.dart';
+import 'follow_list_page.dart';
+import '../widgets/profile_stat.dart';
 
-class UserProfilePage extends StatelessWidget {
-  const UserProfilePage({super.key, required this.username, this.avatarAsset});
+class UserProfilePage extends StatefulWidget {
+  const UserProfilePage({
+    super.key,
+    required this.username,
+    this.userId,
+    this.avatarAsset,
+    this.avatarUrl,
+  });
 
   final String username;
+  final String? userId;
   final String? avatarAsset;
+  final String? avatarUrl;
+
+  @override
+  State<UserProfilePage> createState() => _UserProfilePageState();
+}
+
+class _UserProfilePageState extends State<UserProfilePage> {
+  final DatabaseService _databaseService = DatabaseService();
+
+  Future<void> _openFollowList({
+    required String profileUserId,
+    required FollowListType type,
+  }) async {
+    final selectedUser = await Navigator.of(context).push<FollowListSelection>(
+      MaterialPageRoute(
+        builder: (_) => FollowListPage(
+          userId: profileUserId,
+          type: type,
+        ),
+      ),
+    );
+
+    if (!mounted || selectedUser == null) return;
+    if (selectedUser.userId == profileUserId) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: selectedUser.username,
+          userId: selectedUser.userId,
+          avatarUrl: selectedUser.avatarUrl,
+        ),
+      ),
+    );
+  }
+
+  Future<UserModel?> _loadUser() async {
+    if (widget.userId != null && widget.userId!.isNotEmpty) {
+      return _databaseService.getUser(widget.userId!);
+    }
+    return _databaseService.getUserByUsername(widget.username);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(username)),
-      body: AdaptivePageContainer(
-        builder: (context, viewportWidth) {
-          return ListView(
-            padding: const EdgeInsets.all(AppSizes.md),
-            children: [
-              Row(
-                children: [
-                  Semantics(
-                    label: '$username profile picture',
-                    child: CircleAvatar(
-                      radius: AppSizes.avatarLg,
-                      backgroundColor: AppColors.imagePlaceholder,
-                      backgroundImage: avatarAsset != null
-                          ? AssetImage(avatarAsset!)
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: AppSizes.lg),
-                  const Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _MiniStat(label: 'Posts', count: '18'),
-                        _MiniStat(label: 'Followers', count: '1.2K'),
-                        _MiniStat(label: 'Following', count: '310'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSizes.md),
-              Text('@$username', style: textTheme.titleMedium),
-              const SizedBox(height: AppSizes.sm),
-              Text(
-                'Frontend UI enthusiast. Building an Instagram clone with Flutter.',
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSizes.md),
-              AssetImageGrid(
-                imagePaths: MockData.profileGridImages,
-                itemCount: 12,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                semanticLabelBuilder: (index) => '$username post ${index + 1}',
-                errorBuilder: (context, index) =>
-                    Container(color: AppColors.imagePlaceholder),
-              ),
-            ],
+    return FutureBuilder<UserModel?>(
+      future: _loadUser(),
+      builder: (context, userSnapshot) {
+        if (userSnapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
-        },
-      ),
+        }
+
+        final user = userSnapshot.data;
+        if (user == null) {
+          return Scaffold(
+            appBar: AppBar(title: Text(widget.username)),
+            body: const Center(
+              child: Text('Kullanıcı bulunamadı'),
+            ),
+          );
+        }
+
+        return StreamBuilder<UserModel?>(
+          stream: _databaseService.getUserStream(user.uid),
+          builder: (context, liveSnapshot) {
+            final liveUser = liveSnapshot.data ?? user;
+            final profileUsername = liveUser.username.isNotEmpty
+                ? liveUser.username
+                : widget.username;
+            final profileName = liveUser.displayName.isNotEmpty
+                ? liveUser.displayName
+                : profileUsername;
+            final profileBio = liveUser.bio;
+            final hasPhoto = liveUser.photoUrl.isNotEmpty ||
+                (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty);
+
+            final ImageProvider? avatarImage = liveUser.photoUrl.isNotEmpty
+                ? NetworkImage(liveUser.photoUrl)
+                : (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
+                    ? NetworkImage(widget.avatarUrl!)
+                    : (widget.avatarAsset != null
+                        ? AssetImage(widget.avatarAsset!)
+                        : null);
+
+            return Scaffold(
+              appBar: AppBar(title: Text(profileUsername)),
+              body: SafeArea(
+                child: AdaptivePageContainer(
+                  builder: (context, viewportWidth) {
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSizes.md,
+                            AppSizes.md,
+                            AppSizes.md,
+                            AppSizes.sm,
+                          ),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: AppSizes.avatarLg,
+                                backgroundImage: avatarImage,
+                                child: !hasPhoto
+                                    ? const Icon(Icons.person, size: 28)
+                                    : null,
+                              ),
+                              const SizedBox(width: AppSizes.lg),
+                              Expanded(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                  children: [
+                                    ProfileStat(
+                                      count: liveUser.postCount.toString(),
+                                      label: 'Posts',
+                                    ),
+                                    StreamBuilder<int>(
+                                      stream: _databaseService
+                                          .getFollowersCount(liveUser.uid),
+                                      builder: (context, followerSnapshot) {
+                                        final followerCount =
+                                            followerSnapshot.data ??
+                                                liveUser.followers;
+                                        return InkWell(
+                                          onTap: () => _openFollowList(
+                                            profileUserId: liveUser.uid,
+                                            type: FollowListType.followers,
+                                          ),
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 4,
+                                            ),
+                                            child: ProfileStat(
+                                              count: followerCount.toString(),
+                                              label: 'Followers',
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    StreamBuilder<int>(
+                                      stream: _databaseService
+                                          .getFollowingCount(liveUser.uid),
+                                      builder: (context, followingSnapshot) {
+                                        final followingCount =
+                                            followingSnapshot.data ??
+                                                liveUser.following;
+                                        return InkWell(
+                                          onTap: () => _openFollowList(
+                                            profileUserId: liveUser.uid,
+                                            type: FollowListType.following,
+                                          ),
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 4,
+                                            ),
+                                            child: ProfileStat(
+                                              count: followingCount.toString(),
+                                              label: 'Following',
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              profileBio.isNotEmpty
+                                  ? '$profileName\n$profileBio'
+                                  : profileName,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSizes.md),
+                        Expanded(
+                          child: _UserPostsGrid(
+                            databaseService: _databaseService,
+                            userId: liveUser.uid,
+                            username: profileUsername,
+                            currentUserId: FirebaseAuth.instance.currentUser?.uid,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }
 
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.count});
+class _UserPostsGrid extends StatelessWidget {
+  const _UserPostsGrid({
+    required this.databaseService,
+    required this.userId,
+    required this.username,
+    this.currentUserId,
+  });
 
-  final String label;
-  final String count;
+  final DatabaseService databaseService;
+  final String userId;
+  final String username;
+  final String? currentUserId;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        Text(count, style: textTheme.titleMedium),
-        Text(label, style: textTheme.bodySmall),
-      ],
+    return StreamBuilder<List<PostModel>>(
+      stream: databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Postlar yüklenemedi: ${snapshot.error}'),
+          );
+        }
+
+        final posts = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty)
+            .toList();
+
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('Henüz paylaşım yok'),
+          );
+        }
+
+        return GridView.builder(
+          itemCount: posts.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final post = posts[index];
+            final shareDate = post.createdAt != null
+                ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                : 'Tarih bilinmiyor';
+
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailPage(
+                      username: username,
+                      caption: post.caption,
+                      likeCount: post.likes,
+                      commentCount: post.commentCount,
+                      timeAgo: shareDate,
+                      imagePaths: const [],
+                      imageUrls: <String>[post.imageUrl],
+                      postId: post.postId,
+                      currentUserId: currentUserId,
+                    ),
+                  ),
+                );
+              },
+              child: Image.network(
+                post.imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Colors.grey.shade300,
+                    alignment: Alignment.center,
+                    child: const Icon(Icons.broken_image_outlined),
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

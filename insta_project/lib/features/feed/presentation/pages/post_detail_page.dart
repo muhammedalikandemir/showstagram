@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../widgets/comments_bottom_sheet.dart';
 
 class PostDetailPage extends StatefulWidget {
   const PostDetailPage({
@@ -14,6 +17,9 @@ class PostDetailPage extends StatefulWidget {
     required this.commentCount,
     required this.timeAgo,
     required this.imagePaths,
+    this.imageUrls = const [],
+    this.postId,
+    this.currentUserId,
     this.location,
   });
 
@@ -23,6 +29,9 @@ class PostDetailPage extends StatefulWidget {
   final int commentCount;
   final String timeAgo;
   final List<String> imagePaths;
+  final List<String> imageUrls;
+  final String? postId;
+  final String? currentUserId;
   final String? location;
 
   @override
@@ -30,10 +39,39 @@ class PostDetailPage extends StatefulWidget {
 }
 
 class _PostDetailPageState extends State<PostDetailPage> {
+  final DatabaseService _databaseService = DatabaseService();
   int _currentPage = 0;
+  bool? _isLikedOverride;
+  bool _isLikeUpdating = false;
+  late int _displayLikeCount;
+  late int _displayCommentCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayLikeCount = widget.likeCount;
+    _displayCommentCount = widget.commentCount;
+  }
+
+  @override
+  void didUpdateWidget(covariant PostDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isLikeUpdating &&
+        _isLikedOverride == null &&
+        oldWidget.likeCount != widget.likeCount) {
+      _displayLikeCount = widget.likeCount;
+    }
+    if (oldWidget.commentCount != widget.commentCount) {
+      _displayCommentCount = widget.commentCount;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final rawImages = widget.imageUrls.isNotEmpty
+        ? widget.imageUrls
+        : widget.imagePaths;
+    final displayImages = rawImages.isEmpty ? const <String>[''] : rawImages;
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -51,14 +89,31 @@ class _PostDetailPageState extends State<PostDetailPage> {
                 child: Stack(
                   children: [
                     PageView.builder(
-                      itemCount: widget.imagePaths.length,
+                      itemCount: displayImages.length,
                       onPageChanged: (index) =>
                           setState(() => _currentPage = index),
                       itemBuilder: (context, index) {
+                        final imagePath = displayImages[index];
+                        final isNetworkImage = imagePath.startsWith('http://') ||
+                            imagePath.startsWith('https://');
+
+                        if (isNetworkImage) {
+                          return Image.network(
+                            imagePath,
+                            semanticLabel:
+                                'Post image ${index + 1} of ${displayImages.length}',
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(color: AppColors.imagePlaceholder);
+                            },
+                          );
+                        }
+
                         return Image.asset(
-                          widget.imagePaths[index],
+                          imagePath,
                           semanticLabel:
-                              'Post image ${index + 1} of ${widget.imagePaths.length}',
+                              'Post image ${index + 1} of ${displayImages.length}',
                           fit: BoxFit.cover,
                           width: double.infinity,
                           errorBuilder: (context, error, stackTrace) {
@@ -80,7 +135,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '${_currentPage + 1}/${widget.imagePaths.length}',
+                          '${_currentPage + 1}/${displayImages.length}',
                           style: textTheme.bodySmall?.copyWith(
                             color: Colors.white,
                           ),
@@ -97,20 +152,30 @@ class _PostDetailPageState extends State<PostDetailPage> {
                   children: [
                     if (widget.location != null)
                       Text(widget.location!, style: textTheme.bodySmall),
-                    const SizedBox(height: AppSizes.sm),
-                    Text(
-                      '${widget.likeCount} likes',
-                      style: textTheme.titleMedium,
+                    const SizedBox(height: AppSizes.sm2),
+                    _buildActionRow(),
+                    const SizedBox(height: AppSizes.sm2),
+                    Text('$_displayLikeCount likes', style: textTheme.titleMedium),
+                    const SizedBox(height: AppSizes.sm2),
+                    RichText(
+                      text: TextSpan(
+                        style: textTheme.bodyMedium,
+                        children: [
+                          TextSpan(
+                            text: widget.username,
+                            style: textTheme.titleMedium,
+                          ),
+                          TextSpan(text: ' ${widget.caption}'),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: AppSizes.xs),
-                    Text(
-                      '${widget.username} ${widget.caption}',
-                      style: textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: AppSizes.xs),
-                    Text(
-                      'View all ${widget.commentCount} comments',
-                      style: textTheme.bodySmall,
+                    GestureDetector(
+                      onTap: _openCommentsSheet,
+                      child: Text(
+                        'View all $_displayCommentCount comments',
+                        style: textTheme.bodySmall,
+                      ),
                     ),
                     const SizedBox(height: AppSizes.xs),
                     Text(
@@ -127,5 +192,153 @@ class _PostDetailPageState extends State<PostDetailPage> {
         },
       ),
     );
+  }
+
+  Widget _buildLikeButton() {
+    final hasLikeBackend = widget.postId != null &&
+        widget.postId!.isNotEmpty &&
+        widget.currentUserId != null &&
+        widget.currentUserId!.isNotEmpty;
+
+    if (!hasLikeBackend) {
+      final isLiked = _isLikedOverride ?? false;
+      return IconButton(
+        onPressed: _isLikeUpdating
+            ? null
+            : () => _toggleLikeWithBackend(currentLiked: isLiked),
+        icon: Icon(
+          isLiked ? Icons.favorite : Icons.favorite_border,
+          color: isLiked ? Colors.red : null,
+        ),
+      );
+    }
+
+    return StreamBuilder<bool>(
+      stream: _databaseService.isPostLiked(widget.postId!, widget.currentUserId!),
+      builder: (context, snapshot) {
+        final streamIsLiked = snapshot.data ?? false;
+        final effectiveIsLiked = _isLikedOverride ?? streamIsLiked;
+        return IconButton(
+          onPressed: _isLikeUpdating
+              ? null
+              : () => _toggleLikeWithBackend(currentLiked: effectiveIsLiked),
+          icon: Icon(
+            effectiveIsLiked ? Icons.favorite : Icons.favorite_border,
+            color: effectiveIsLiked ? Colors.red : null,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildActionRow() {
+    return Row(
+      children: [
+        _buildLikeButton(),
+        IconButton(
+          tooltip: 'Open comments',
+          onPressed: _openCommentsSheet,
+          icon: const Icon(Icons.chat_bubble_outline),
+        ),
+        IconButton(
+          tooltip: 'Share post',
+          onPressed: _sharePost,
+          icon: const Icon(Icons.send_outlined),
+        ),
+        const Spacer(),
+        const Icon(Icons.bookmark_border),
+      ],
+    );
+  }
+
+  Future<void> _openCommentsSheet() async {
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null || postId.isEmpty || currentUserId == null || currentUserId.isEmpty) {
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.78,
+        child: CommentsBottomSheet(
+          postId: postId,
+          currentUserId: currentUserId,
+          initialCount: _displayCommentCount,
+          onCountChanged: (value) {
+            if (!mounted) return;
+            setState(() => _displayCommentCount = value);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _sharePost() async {
+    final images = widget.imageUrls.isNotEmpty ? widget.imageUrls : widget.imagePaths;
+    final firstImage = images.isNotEmpty ? images.first : '';
+    final hasNetworkImage = firstImage.startsWith('http://') || firstImage.startsWith('https://');
+
+    final buffer = StringBuffer()
+      ..writeln('Check out this post by @${widget.username}')
+      ..writeln(widget.caption);
+
+    if (hasNetworkImage) {
+      buffer.writeln(firstImage);
+    }
+
+    await Share.share(
+      buffer.toString().trim(),
+      subject: 'Post by @${widget.username}',
+    );
+  }
+
+  Future<void> _toggleLikeWithBackend({required bool currentLiked}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final targetLiked = !currentLiked;
+    final hasLikeBackend = widget.postId != null &&
+        widget.postId!.isNotEmpty &&
+        widget.currentUserId != null &&
+        widget.currentUserId!.isNotEmpty;
+
+    setState(() {
+      _isLikedOverride = targetLiked;
+      _displayLikeCount += targetLiked ? 1 : -1;
+      _isLikeUpdating = true;
+    });
+
+    if (!hasLikeBackend) {
+      if (!mounted) return;
+      setState(() => _isLikeUpdating = false);
+      return;
+    }
+
+    try {
+      if (targetLiked) {
+        await _databaseService.likePost(widget.postId!, widget.currentUserId!);
+      } else {
+        await _databaseService.unlikePost(widget.postId!, widget.currentUserId!);
+      }
+      if (!mounted) return;
+      setState(() {
+        _isLikeUpdating = false;
+        _isLikedOverride = targetLiked;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _displayLikeCount += targetLiked ? -1 : 1;
+        _isLikeUpdating = false;
+        _isLikedOverride = currentLiked;
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Beğeni işlemi başarısız: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 }

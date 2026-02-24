@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 
 /// Firebase Storage işlemlerini yöneten servis sınıfı
@@ -57,12 +59,17 @@ class StorageService {
 
   /// Post için medya dosyası yükle (fotoğraf veya video)
   Future<String> uploadPostMedia({
-    required File file,
+    required XFile file,
     required String userId,
     required String postId,
   }) async {
     try {
-      final String fileName = 'post_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final mimeType = file.mimeType;
+      final extension = path.extension(file.path).isNotEmpty
+          ? path.extension(file.path)
+          : _extensionFromMimeType(mimeType);
+      final String fileName =
+          'post_${DateTime.now().millisecondsSinceEpoch}$extension';
       final Reference storageRef = _storage
           .ref()
           .child('posts')
@@ -71,7 +78,7 @@ class StorageService {
           .child(fileName);
 
       final SettableMetadata metadata = SettableMetadata(
-        contentType: _getContentType(file.path),
+        contentType: mimeType ?? _getContentType(file.path),
         customMetadata: {
           'userId': userId,
           'postId': postId,
@@ -79,7 +86,13 @@ class StorageService {
         },
       );
 
-      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      final UploadTask uploadTask;
+      if (kIsWeb) {
+        final bytes = await file.readAsBytes();
+        uploadTask = storageRef.putData(bytes, metadata);
+      } else {
+        uploadTask = storageRef.putFile(File(file.path), metadata);
+      }
       
       // Yükleme ilerlemesini izle
       uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
@@ -100,12 +113,17 @@ class StorageService {
 
   /// Story için medya dosyası yükle
   Future<String> uploadStoryMedia({
-    required File file,
+    required XFile file,
     required String userId,
     required String storyId,
   }) async {
     try {
-      final String fileName = 'story_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final mimeType = file.mimeType;
+      final extension = path.extension(file.path).isNotEmpty
+          ? path.extension(file.path)
+          : _extensionFromMimeType(mimeType);
+      final String fileName =
+          'story_${DateTime.now().millisecondsSinceEpoch}$extension';
       final Reference storageRef = _storage
           .ref()
           .child('stories')
@@ -114,7 +132,7 @@ class StorageService {
           .child(fileName);
 
       final SettableMetadata metadata = SettableMetadata(
-        contentType: _getContentType(file.path),
+        contentType: mimeType ?? _getContentType(file.path),
         customMetadata: {
           'userId': userId,
           'storyId': storyId,
@@ -122,7 +140,13 @@ class StorageService {
         },
       );
 
-      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      final UploadTask uploadTask;
+      if (kIsWeb) {
+        final bytes = await file.readAsBytes();
+        uploadTask = storageRef.putData(bytes, metadata);
+      } else {
+        uploadTask = storageRef.putFile(File(file.path), metadata);
+      }
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();
       
@@ -131,6 +155,23 @@ class StorageService {
       throw Exception('Story yüklenemedi: ${e.message}');
     } catch (e) {
       throw Exception('Story yüklenemedi: $e');
+    }
+  }
+
+  String _extensionFromMimeType(String? mimeType) {
+    switch (mimeType) {
+      case 'image/jpeg':
+        return '.jpg';
+      case 'image/png':
+        return '.png';
+      case 'image/webp':
+        return '.webp';
+      case 'video/mp4':
+        return '.mp4';
+      case 'video/webm':
+        return '.webm';
+      default:
+        return '';
     }
   }
 

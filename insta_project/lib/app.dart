@@ -8,9 +8,7 @@ import 'package:provider/provider.dart';
 import 'providers/theme_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'widgets/welcome_dialog.dart';
-// ============= AUTH DEVRE DIŞI - Direkt Ana Sayfaya Geçiş =============
-// import 'core/auth/auth_gate.dart';
-// ============= AUTH DEVRE DIŞI BİTİŞ =============
+import 'core/auth/auth_gate.dart';
 import 'features/activity/presentation/pages/activity_page.dart';
 import 'features/feed/presentation/pages/home_page.dart';
 import 'features/profile/presentation/pages/profile_page.dart';
@@ -30,10 +28,7 @@ class App extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeProvider.themeMode,
-          // ============= AUTH DEVRE DIŞI - Direkt Ana Sayfa =============
-          home: const MainShell(), // Login ekranı bypass - direkt ana sayfaya
-          // home: const AuthGate(), // Auth aktif etmek için bu satırı kullan
-          // ============= AUTH DEVRE DIŞI BİTİŞ =============
+          home: const AuthGate(),
         );
       },
     );

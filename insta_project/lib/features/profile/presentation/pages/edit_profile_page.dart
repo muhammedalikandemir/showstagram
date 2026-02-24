@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+
+import '../../../../services/database_service.dart';
+import '../../../../services/storage_service.dart';
+
+class EditProfilePage extends StatefulWidget {
+  const EditProfilePage({
+    super.key,
+    required this.userId,
+    required this.initialUsername,
+    required this.initialDisplayName,
+    required this.initialBio,
+    required this.initialPhotoUrl,
+  });
+
+  final String userId;
+  final String initialUsername;
+  final String initialDisplayName;
+  final String initialBio;
+  final String initialPhotoUrl;
+
+  @override
+  State<EditProfilePage> createState() => _EditProfilePageState();
+}
+
+class _EditProfilePageState extends State<EditProfilePage> {
+  final _formKey = GlobalKey<FormState>();
+  final DatabaseService _databaseService = DatabaseService();
+  final StorageService _storageService = StorageService();
+  final ImagePicker _imagePicker = ImagePicker();
+
+  late final TextEditingController _usernameController;
+  late final TextEditingController _displayNameController;
+  late final TextEditingController _bioController;
+
+  File? _selectedProfileImage;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _usernameController = TextEditingController(text: widget.initialUsername);
+    _displayNameController = TextEditingController(text: widget.initialDisplayName);
+    _bioController = TextEditingController(text: widget.initialBio);
+  }
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _displayNameController.dispose();
+    _bioController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickProfileImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(source: source);
+      if (picked == null) return;
+
+      setState(() {
+        _selectedProfileImage = File(picked.path);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fotoğraf seçilemedi: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveProfile() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final username = _usernameController.text.trim().toLowerCase();
+      final displayName = _displayNameController.text.trim();
+      final bio = _bioController.text.trim();
+      String? photoUrl;
+
+      final isAvailable = await _databaseService.isUsernameAvailable(
+        username,
+        excludingUserId: widget.userId,
+      );
+
+      if (!isAvailable) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Bu kullanıcı adı zaten kullanılıyor'),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      if (_selectedProfileImage != null) {
+        photoUrl = await _storageService.uploadProfileImage(
+          file: _selectedProfileImage!,
+          userId: widget.userId,
+        );
+      }
+
+      final updateData = <String, dynamic>{
+        'username': username,
+        'displayName': displayName,
+        'bio': bio,
+      };
+
+      if (photoUrl != null && photoUrl.isNotEmpty) {
+        updateData['photoUrl'] = photoUrl;
+      }
+
+      await _databaseService.updateUser(widget.userId, updateData);
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil güncellendi'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Edit Profile'),
+        actions: [
+          TextButton(
+            onPressed: _isSaving ? null : _saveProfile,
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text(
+              'Profil Fotoğrafı',
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 38,
+                  backgroundImage: _selectedProfileImage != null
+                      ? FileImage(_selectedProfileImage!)
+                      : widget.initialPhotoUrl.isNotEmpty
+                          ? NetworkImage(widget.initialPhotoUrl)
+                          : null,
+                  child: (_selectedProfileImage == null &&
+                          widget.initialPhotoUrl.isEmpty)
+                      ? const Icon(Icons.person, size: 30)
+                      : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _isSaving
+                              ? null
+                              : () => _pickProfileImage(ImageSource.camera),
+                          icon: const Icon(Icons.photo_camera),
+                          label: const Text('Kameradan Çek'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _isSaving
+                              ? null
+                              : () => _pickProfileImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library),
+                          label: const Text('Galeriden Seç'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _usernameController,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'Kullanıcı adı',
+                hintText: 'kullaniciadi',
+              ),
+              validator: (value) {
+                final text = value?.trim() ?? '';
+                if (text.isEmpty) return 'Kullanıcı adı gerekli';
+                if (text.length < 3) return 'En az 3 karakter olmalı';
+                if (text.contains(' ')) return 'Boşluk içeremez';
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _displayNameController,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(
+                labelText: 'İsim',
+                hintText: 'Ad Soyad',
+              ),
+              validator: (value) {
+                if ((value?.trim().isEmpty ?? true)) {
+                  return 'İsim gerekli';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _bioController,
+              maxLines: 3,
+              maxLength: 160,
+              decoration: const InputDecoration(
+                labelText: 'Bio',
+                hintText: 'Kendinden bahset',
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _saveProfile,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Değişiklikleri Kaydet'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

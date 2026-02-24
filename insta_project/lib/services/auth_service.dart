@@ -5,7 +5,6 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../models/user_model.dart';
 
 /// Authentication işlemlerini yöneten servis sınıfı
 class AuthService {
