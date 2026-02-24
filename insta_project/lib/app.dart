@@ -6,9 +6,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/terms_provider.dart';
 import 'core/theme/app_theme.dart';
-import 'widgets/welcome_dialog.dart';
 import 'core/auth/auth_gate.dart';
+import 'screens/terms/terms_of_service_screen.dart';
 import 'features/activity/presentation/pages/activity_page.dart';
 import 'features/feed/presentation/pages/home_page.dart';
 import 'features/profile/presentation/pages/profile_page.dart';
@@ -28,8 +29,36 @@ class App extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeProvider.themeMode,
-          home: const AuthGate(),
+          home: const _TermsGate(),
         );
+      },
+    );
+  }
+}
+
+/// Kullanım şartları kabul durumuna göre yönlendiren gate widget.
+/// - TermsProvider henüz yüklenmediğinde yükleniyor ekranı gösterir.
+/// - Kabul edilmediyse TermsOfServiceScreen gösterir.
+/// - Kabul edildiyse AuthGate'ı gösterir.
+class _TermsGate extends StatelessWidget {
+  const _TermsGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<TermsProvider>(
+      builder: (context, terms, _) {
+        // SharedPreferences henüz okunmadı
+        if (!terms.initialized) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        // Şartlar kabul edilmemiş → Şartlar ekranı
+        if (!terms.accepted) {
+          return const TermsOfServiceScreen();
+        }
+        // Şartlar kabul edildi → normal auth akışı
+        return const AuthGate();
       },
     );
   }
@@ -57,10 +86,6 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
-    // Tek seferlik hoş geldin popup'ını göster
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      WelcomeDialog.showIfNeeded(context);
-    });
   }
 
   @override

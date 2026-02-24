@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class Avatar extends StatelessWidget {
@@ -14,8 +15,12 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundImage: imageUrl != null ? NetworkImage(imageUrl!) : null,
-      child: imageUrl == null ? const Icon(Icons.person) : null,
+      backgroundImage: (imageUrl != null && imageUrl!.isNotEmpty)
+          ? CachedNetworkImageProvider(imageUrl!)
+          : null,
+      child: (imageUrl == null || imageUrl!.isEmpty)
+          ? const Icon(Icons.person)
+          : null,
     );
   }
 }

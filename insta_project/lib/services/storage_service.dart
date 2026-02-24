@@ -41,7 +41,7 @@ class StorageService {
       // Yükleme ilerlemesini izle (opsiyonel)
       uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
         final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        print('Yükleme ilerlemesi: ${progress.toStringAsFixed(2)}%');
+        debugPrint('Yükleme ilerlemesi: ${progress.toStringAsFixed(2)}%');
       });
 
       // Yükleme tamamlanana kadar bekle
@@ -97,7 +97,7 @@ class StorageService {
       // Yükleme ilerlemesini izle
       uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
         final progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-        print('Post yükleme: ${progress.toStringAsFixed(2)}%');
+        debugPrint('Post yükleme: ${progress.toStringAsFixed(2)}%');
       });
 
       final TaskSnapshot snapshot = await uploadTask;
@@ -184,7 +184,7 @@ class StorageService {
       await ref.delete();
     } on FirebaseException catch (e) {
       if (e.code == 'object-not-found') {
-        print('Dosya zaten silinmiş: $fileUrl');
+        debugPrint('Dosya zaten silinmiş: $fileUrl');
       } else {
         throw Exception('Dosya silinemedi: ${e.message}');
       }
@@ -208,8 +208,7 @@ class StorageService {
       for (Reference ref in result.items) {
         await ref.delete();
       }
-      
-      print('Post medyaları silindi: $postId');
+      debugPrint('Post medyaları silindi: $postId');
     } on FirebaseException catch (e) {
       throw Exception('Post medyaları silinemedi: ${e.message}');
     }
@@ -229,8 +228,7 @@ class StorageService {
       for (Reference ref in result.items) {
         await ref.delete();
       }
-      
-      print('Story medyaları silindi: $storyId');
+      debugPrint('Story medyaları silindi: $storyId');
     } on FirebaseException catch (e) {
       throw Exception('Story medyaları silinemedi: ${e.message}');
     }

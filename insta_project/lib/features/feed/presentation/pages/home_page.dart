@@ -270,6 +270,7 @@ class HomePage extends StatelessWidget {
                               timeAgo: formatTimeAgo(post.createdAt),
                               imagePaths: const [],
                               imageUrls: imageUrls,
+                              avatarUrl: avatarUrl,
                               onOpenUserProfile: () => openUserProfile(
                                 username,
                                 userId: post.userId,

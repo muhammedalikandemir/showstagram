@@ -12,21 +12,22 @@ class AdminService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  /// Mevcut kullanıcının rolünü Firestore'dan tek seferde çeker.
+  Future<String?> _getCurrentUserRole() async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return null;
+    final userDoc = await _firestore
+        .collection('users')
+        .doc(currentUser.uid)
+        .get();
+    if (!userDoc.exists) return null;
+    return userDoc.data()?['role']?.toString().toLowerCase();
+  }
+
   /// Kullanıcının admin olup olmadığını kontrol et
   Future<bool> isAdmin() async {
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return false;
-
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-
-      if (!userDoc.exists) return false;
-
-      final userData = userDoc.data();
-      final role = userData?['role']?.toString().toLowerCase();
+      final role = await _getCurrentUserRole();
       return role == 'admin' || role == 'developer';
     } catch (e) {
       return false;
@@ -36,18 +37,7 @@ class AdminService {
   /// Kullanıcının developer olup olmadığını kontrol et
   Future<bool> isDeveloper() async {
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return false;
-
-      final userDoc = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .get();
-
-      if (!userDoc.exists) return false;
-
-      final userData = userDoc.data();
-      final role = userData?['role']?.toString().toLowerCase();
+      final role = await _getCurrentUserRole();
       return role == 'developer';
     } catch (e) {
       return false;

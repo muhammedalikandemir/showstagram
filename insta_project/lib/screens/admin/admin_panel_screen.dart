@@ -23,7 +23,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   List<UserModel> _users = [];
   Map<String, dynamic>? _stats;
   bool _isLoading = true;
-  String _searchQuery = '';
 
   @override
   void initState() {
@@ -195,7 +194,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
+                            color: Colors.black.withValues(alpha: 0.05),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -301,7 +300,6 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                         ),
                       ),
                       onChanged: (value) {
-                        setState(() => _searchQuery = value);
                         if (value.length >= 2) {
                           _searchUsers(value);
                         } else if (value.isEmpty) {
@@ -341,10 +339,10 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: color.withOpacity(0.3),
+          color: color.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -387,7 +385,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -396,7 +394,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       child: ExpansionTile(
         leading: CircleAvatar(
           radius: 24,
-          backgroundColor: themeProvider.primaryColor.withOpacity(0.1),
+          backgroundColor: themeProvider.primaryColor.withValues(alpha: 0.1),
           backgroundImage: user.photoUrl.isNotEmpty
               ? NetworkImage(user.photoUrl)
               : null,
@@ -532,9 +530,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withOpacity(0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

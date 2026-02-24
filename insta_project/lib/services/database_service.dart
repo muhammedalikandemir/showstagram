@@ -265,32 +265,35 @@ class DatabaseService {
   /// Post'u sil
   Future<void> deletePost(String postId, String userId) async {
     try {
-      await _firestore.collection('posts').doc(postId).delete();
-      
-      // Kullanıcının post sayısını azalt
-      await _firestore.collection('users').doc(userId).update({
+      // Bağımlı dökümanları paralel olarak çek
+      final results = await Future.wait([
+        _firestore.collection('likes').where('postId', isEqualTo: postId).get(),
+        _firestore.collection('comments').where('postId', isEqualTo: postId).get(),
+      ]);
+      final likesSnapshot = results[0];
+      final commentsSnapshot = results[1];
+
+      // WriteBatch ile toplu sil (max 499/batch — Firestore 500 limit)
+      const int batchLimit = 499;
+      final allRelated = [...likesSnapshot.docs, ...commentsSnapshot.docs];
+      for (int i = 0; i < allRelated.length; i += batchLimit) {
+        final batch = _firestore.batch();
+        final end = (i + batchLimit) > allRelated.length
+            ? allRelated.length
+            : i + batchLimit;
+        for (final doc in allRelated.sublist(i, end)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+
+      // Post sil ve kullanıcı sayacını batch ile güncelle
+      final mainBatch = _firestore.batch();
+      mainBatch.delete(_firestore.collection('posts').doc(postId));
+      mainBatch.update(_firestore.collection('users').doc(userId), {
         'postCount': FieldValue.increment(-1),
       });
-
-      // İlgili like'ları sil
-      final likesSnapshot = await _firestore
-          .collection('likes')
-          .where('postId', isEqualTo: postId)
-          .get();
-      
-      for (var doc in likesSnapshot.docs) {
-        await doc.reference.delete();
-      }
-
-      // İlgili yorumları sil
-      final commentsSnapshot = await _firestore
-          .collection('comments')
-          .where('postId', isEqualTo: postId)
-          .get();
-      
-      for (var doc in commentsSnapshot.docs) {
-        await doc.reference.delete();
-      }
+      await mainBatch.commit();
     } catch (e) {
       throw Exception('Post silinemedi: $e');
     }

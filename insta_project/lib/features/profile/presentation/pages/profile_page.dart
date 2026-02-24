@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
@@ -545,15 +546,21 @@ class _ProfilePageState extends State<ProfilePage>
                   ),
                 );
               },
-              child: Image.network(
-                post.imageUrl,
+              child: CachedNetworkImage(
+                imageUrl: post.imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade300,
-                    child: const Icon(Icons.broken_image_outlined),
-                  );
-                },
+                width: double.infinity,
+                height: double.infinity,
+                placeholder: (context, url) => Container(
+                  color: Colors.grey.shade200,
+                  alignment: Alignment.center,
+                  child: const CircularProgressIndicator(strokeWidth: 1.5),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  color: Colors.grey.shade300,
+                  alignment: Alignment.center,
+                  child: const Icon(Icons.broken_image_outlined),
+                ),
               ),
             );
           },

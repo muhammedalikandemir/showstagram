@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class StoryBubble extends StatefulWidget {
@@ -25,7 +26,7 @@ class _StoryBubbleState extends State<StoryBubble> {
   Widget build(BuildContext context) {
     final ImageProvider? avatarImage = (widget.imageUrl != null &&
             widget.imageUrl!.isNotEmpty)
-        ? NetworkImage(widget.imageUrl!)
+        ? CachedNetworkImageProvider(widget.imageUrl!)
         : (widget.imageAsset != null ? AssetImage(widget.imageAsset!) : null);
 
     return Semantics(

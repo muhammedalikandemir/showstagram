@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -21,6 +22,7 @@ class PostCard extends StatefulWidget {
     this.onOpenPost,
     this.onOpenUserProfile,
     this.location,
+    this.avatarUrl,
   });
 
   final String username;
@@ -35,6 +37,7 @@ class PostCard extends StatefulWidget {
   final String? currentUserId;
   final VoidCallback? onOpenPost;
   final VoidCallback? onOpenUserProfile;
+  final String? avatarUrl;
 
   @override
   State<PostCard> createState() => _PostCardState();
@@ -93,7 +96,14 @@ class _PostCardState extends State<PostCard> {
           onTap: widget.onOpenUserProfile,
           leading: Semantics(
             label: '${widget.username} profile photo',
-            child: const CircleAvatar(),
+            child: CircleAvatar(
+              backgroundImage: (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
+                  ? CachedNetworkImageProvider(widget.avatarUrl!)
+                  : null,
+              child: (widget.avatarUrl == null || widget.avatarUrl!.isEmpty)
+                  ? const Icon(Icons.person)
+                  : null,
+            ),
           ),
           title: Text(widget.username, style: textTheme.titleMedium),
           subtitle: widget.location != null
@@ -332,22 +342,31 @@ class _PostCardState extends State<PostCard> {
         imagePath.startsWith('https://');
 
     if (isNetworkImage) {
-      return Image.network(
-        imagePath,
-        semanticLabel: '${widget.username} post image ${index + 1} of $pageCount',
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-        errorBuilder: (context, error, stackTrace) => Container(
-          color: index.isEven
-              ? AppColors.imagePlaceholder
-              : AppColors.imagePlaceholderDark,
-          alignment: Alignment.center,
-          child: Text(
-            'Image ${index + 1}',
-            style: textTheme.titleLarge?.copyWith(
-              fontSize: 24,
-              color: AppColors.textSecondary,
+      return Semantics(
+        label: '${widget.username} post image ${index + 1} of $pageCount',
+        child: CachedNetworkImage(
+          imageUrl: imagePath,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          placeholder: (context, url) => Container(
+            color: index.isEven
+                ? AppColors.imagePlaceholder
+                : AppColors.imagePlaceholderDark,
+            alignment: Alignment.center,
+            child: const CircularProgressIndicator(),
+          ),
+          errorWidget: (context, url, error) => Container(
+            color: index.isEven
+                ? AppColors.imagePlaceholder
+                : AppColors.imagePlaceholderDark,
+            alignment: Alignment.center,
+            child: Text(
+              'Image ${index + 1}',
+              style: textTheme.titleLarge?.copyWith(
+                fontSize: 24,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
         ),

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -98,15 +99,21 @@ class _PostDetailPageState extends State<PostDetailPage> {
                             imagePath.startsWith('https://');
 
                         if (isNetworkImage) {
-                          return Image.network(
-                            imagePath,
-                            semanticLabel:
-                                'Post image ${index + 1} of ${displayImages.length}',
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(color: AppColors.imagePlaceholder);
-                            },
+                          return Semantics(
+                            label: 'Post image ${index + 1} of ${displayImages.length}',
+                            child: CachedNetworkImage(
+                              imageUrl: imagePath,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: double.infinity,
+                              placeholder: (context, url) => Container(
+                                color: AppColors.imagePlaceholder,
+                                alignment: Alignment.center,
+                                child: const CircularProgressIndicator(),
+                              ),
+                              errorWidget: (context, url, error) =>
+                                  Container(color: AppColors.imagePlaceholder),
+                            ),
                           );
                         }
 

@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
             backgroundColor: Colors.red,
           ),
         );
@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: themeProvider.primaryColor.withOpacity(0.3),
+                                  color: themeProvider.primaryColor.withValues(alpha: 0.3),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -144,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Email',
                       labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'example@email.com',
-                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withValues(alpha: 0.5)),
                       prefixIcon: Icon(Icons.email_outlined, color: themeProvider.iconColor, size: 22),
                       filled: true,
                       fillColor: themeProvider.textFieldColor,
@@ -187,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Şifre',
                       labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'En az 6 karakter',
-                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+                      hintStyle: TextStyle(color: themeProvider.secondaryColor.withValues(alpha: 0.5)),
                       prefixIcon: Icon(Icons.lock_outline, color: themeProvider.iconColor, size: 22),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -241,7 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     decoration: BoxDecoration(
                       boxShadow: [
                         BoxShadow(
-                          color: themeProvider.primaryColor.withOpacity(0.2),
+                          color: themeProvider.primaryColor.withValues(alpha: 0.2),
                           blurRadius: 12,
                           offset: const Offset(0, 6),
                         ),

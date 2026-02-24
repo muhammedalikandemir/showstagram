@@ -155,7 +155,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               labelText: 'Email',
               labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
               hintText: 'example@email.com',
-              hintStyle: TextStyle(color: themeProvider.secondaryColor.withOpacity(0.5)),
+              hintStyle: TextStyle(color: themeProvider.secondaryColor.withValues(alpha: 0.5)),
               prefixIcon: Icon(Icons.email_outlined, color: themeProvider.iconColor, size: 22),
               filled: true,
               fillColor: themeProvider.textFieldColor,
@@ -202,10 +202,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 elevation: 0,
-                shadowColor: themeProvider.primaryColor.withOpacity(0.2),
+                shadowColor: themeProvider.primaryColor.withValues(alpha: 0.2),
               ).copyWith(
                 elevation: WidgetStateProperty.all(0),
-                shadowColor: WidgetStateProperty.all(themeProvider.primaryColor.withOpacity(0.2)),
+                shadowColor: WidgetStateProperty.all(themeProvider.primaryColor.withValues(alpha: 0.2)),
               ),
               child: _isLoading
                   ? SizedBox(
