@@ -22,4 +22,19 @@ GÜN-2 22.02
 -Bilal
 -------------------------------------------------------------------------------------------
 
+GÜN-3 24.02
+1- Kullanım Koşulları ve Şartları Eklendi.
+2- Genel çoğu küçük ölçekli optimizasyon çalışmaları yapıldı.
+3- Fotoğrafların yüklenmeme problem sadece chromeda mevcut 
+    buda tahminen firebase ayarlarıyla ilgili gereken değişikler yapıldı. ve bu problem ÇÖZÜLDÜ.
+4-IOS emulatoru kuruldu ancak test edilemedi.
+
+- Ayarlar ve Profil sayfası sağ üst 3 çizgi sayfası ve işlevleri yapılacak.(tema değiştirme, engellenen hesaplar, Kaydedilenler vb.)
+- Hesaptan çıkma vb. hesap ayaları yapılacak.
+- Uygulamadaki tüm bulutsal sekron ayarlamaları yapılacak örn beğenme takip etme vb.
+- Bildirim
+- ÖNCEKİ GÜN YAPILACAKLAARI...
+
+-Bilal
+-------------------------------------------------------------------------------------------
 
