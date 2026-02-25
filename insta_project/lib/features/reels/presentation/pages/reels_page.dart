@@ -158,6 +158,61 @@ class _ReelsPageState extends State<ReelsPage> {
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (currentUserId != null)
+                              StreamBuilder<bool>(
+                                stream: _databaseService.isPostLiked(
+                                  reel.postId,
+                                  currentUserId,
+                                ),
+                                builder: (context, likedSnapshot) {
+                                  final isLiked = likedSnapshot.data ?? false;
+                                  return IconButton(
+                                    onPressed: () async {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      try {
+                                        if (isLiked) {
+                                          await _databaseService.unlikePost(
+                                            reel.postId,
+                                            currentUserId,
+                                          );
+                                        } else {
+                                          await _databaseService.likePost(
+                                            reel.postId,
+                                            currentUserId,
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        messenger.showSnackBar(
+                                          SnackBar(content: Text(e.toString())),
+                                        );
+                                      }
+                                    },
+                                    icon: Icon(
+                                      isLiked
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      color: isLiked ? Colors.redAccent : Colors.white,
+                                    ),
+                                  );
+                                },
+                              )
+                            else
+                              const Icon(Icons.favorite_border, color: Colors.white),
+                            StreamBuilder<int>(
+                              stream: _databaseService.getPostLikeCount(reel.postId),
+                              builder: (context, likeSnapshot) {
+                                final likeCount = likeSnapshot.data ?? reel.likes;
+                                return Text(
+                                  '$likeCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 8),
                             IconButton(
                               onPressed: currentUserId == null
                                   ? null

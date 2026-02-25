@@ -512,6 +512,19 @@ class DatabaseService {
         .map((doc) => doc.exists);
   }
 
+  /// Post'un güncel beğeni sayısını dinle
+  Stream<int> getPostLikeCount(String postId) {
+    return _firestore
+        .collection('posts')
+        .doc(postId)
+        .snapshots()
+        .map((doc) {
+          if (!doc.exists) return 0;
+          final data = doc.data() ?? <String, dynamic>{};
+          return (data['likes'] ?? 0) as int;
+        });
+  }
+
   // ==================== COMMENT OPERATIONS ====================
 
   /// Yorum ekle
