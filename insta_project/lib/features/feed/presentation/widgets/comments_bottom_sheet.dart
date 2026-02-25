@@ -125,42 +125,51 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                       : 'user';
                           final text = (comment['text'] ?? '').toString();
                           final timeText = _formatCommentTime(comment['createdAt']);
+                          final commentId =
+                              (comment['commentId'] ?? '').toString();
+                          final canDelete = commenterId == widget.currentUserId;
 
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const CircleAvatar(radius: 14),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    RichText(
-                                      text: TextSpan(
-                                        style: Theme.of(context).textTheme.bodyMedium,
-                                        children: [
-                                          TextSpan(
-                                            text: commenterName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onLongPress: canDelete && commentId.isNotEmpty
+                                ? () => _onCommentLongPress(commentId)
+                                : null,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const CircleAvatar(radius: 14),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      RichText(
+                                        text: TextSpan(
+                                          style: Theme.of(context).textTheme.bodyMedium,
+                                          children: [
+                                            TextSpan(
+                                              text: commenterName,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
                                             ),
-                                          ),
-                                          TextSpan(text: ' $text'),
-                                        ],
+                                            TextSpan(text: ' $text'),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      timeText,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(color: AppColors.mutedText),
-                                    ),
-                                  ],
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        timeText,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(color: AppColors.mutedText),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           );
                         },
                       );
@@ -243,6 +252,42 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Yorum gönderilemedi: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _onCommentLongPress(String commentId) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: const Text(
+                'Yorumu Sil',
+                style: TextStyle(color: Colors.red),
+              ),
+              onTap: () => Navigator.of(context).pop('delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted || action != 'delete') return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _databaseService.deleteComment(commentId, widget.postId);
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Yorum silinemedi: $e'),
           backgroundColor: Colors.red,
         ),
       );
