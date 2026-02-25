@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -44,12 +46,17 @@ class _StoryViewerPageState extends State<StoryViewerPage> {
               onPageChanged: (index) => setState(() => _currentIndex = index),
               itemBuilder: (context, index) {
                 final story = widget.stories[index];
-                final mediaUrl = (story['mediaUrl'] ?? '').toString();
+                final mediaUrl  = (story['mediaUrl']  ?? '').toString();
                 final mediaType = (story['mediaType'] ?? 'image').toString();
+                final storyId   = (story['id']        ?? '').toString();
+                final currentUserId =
+                    FirebaseAuth.instance.currentUser?.uid ?? '';
 
                 return _StoryMediaView(
                   mediaUrl: mediaUrl,
                   mediaType: mediaType,
+                  storyId: storyId,
+                  currentUserId: currentUserId,
                 );
               },
             ),
@@ -86,10 +93,14 @@ class _StoryMediaView extends StatefulWidget {
   const _StoryMediaView({
     required this.mediaUrl,
     required this.mediaType,
+    required this.storyId,
+    required this.currentUserId,
   });
 
   final String mediaUrl;
   final String mediaType;
+  final String storyId;
+  final String currentUserId;
 
   @override
   State<_StoryMediaView> createState() => _StoryMediaViewState();
@@ -113,6 +124,26 @@ class _StoryMediaViewState extends State<_StoryMediaView> {
           _videoController?.play();
           _videoController?.setLooping(true);
         });
+    }
+    // Görüntülenme sayacını güncelle (hata fırlasa bile sessizce geç)
+    _recordView();
+  }
+
+  /// Story görüntülendiğinde viewCount'u artır ve viewedBy'a ekle.
+  Future<void> _recordView() async {
+    final storyId = widget.storyId;
+    final uid = widget.currentUserId;
+    if (storyId.isEmpty || uid.isEmpty) return;
+    try {
+      await FirebaseFirestore.instance
+          .collection('stories')
+          .doc(storyId)
+          .update({
+        'viewCount': FieldValue.increment(1),
+        'viewedBy': FieldValue.arrayUnion([uid]),
+      });
+    } catch (_) {
+      // Sessizce geç — görüntüleme takibi kritik değil
     }
   }
 

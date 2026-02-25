@@ -89,7 +89,7 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
             },
             child: ListView.separated(
               itemCount: users.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, i) {
                 final user = users[i];
                 return ListTile(

@@ -99,8 +99,8 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
                   child: CachedNetworkImage(
                     imageUrl: post.imageUrl,
                     fit: BoxFit.cover,
-                    placeholder: (_, __) => Container(color: Colors.grey.shade200),
-                    errorWidget: (_, __, ___) =>
+                    placeholder: (_, _) => Container(color: Colors.grey.shade200),
+                    errorWidget: (_, _, _) =>
                         const Icon(Icons.broken_image, color: Colors.grey),
                   ),
                 );

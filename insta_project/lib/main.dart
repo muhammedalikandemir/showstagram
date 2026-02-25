@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/theme_provider.dart';
 import 'providers/terms_provider.dart';
+import 'services/notification_service.dart';
 import 'app.dart';
 
 void main() async {
@@ -16,6 +17,10 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // FCM push bildirimlerini başlat
+  await NotificationService.instance.initialize();
+
   runApp(
     MultiProvider(
       providers: [

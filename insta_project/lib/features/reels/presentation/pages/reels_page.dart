@@ -25,12 +25,41 @@ class _ReelsPageState extends State<ReelsPage> {
   late final PageController _pageController;
   bool _isMuted = false;
 
+  // Pagination state
+  List<PostModel> _reels = [];
+  bool _loading = false;
+  bool _hasMore = true;
+
   static final DatabaseService _databaseService = DatabaseService();
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: widget.initialIndex);
+    if (widget.initialReels != null) {
+      _reels = List.from(widget.initialReels!);
+    } else {
+      _loadReels();
+    }
+  }
+
+  Future<void> _loadReels() async {
+    if (_loading || !_hasMore) return;
+    setState(() => _loading = true);
+    try {
+      final posts = await _databaseService.getReelPosts(limit: 10);
+      if (!mounted) return;
+      setState(() {
+        final existingIds = _reels.map((p) => p.postId).toSet();
+        for (final p in posts) {
+          if (!existingIds.contains(p.postId)) _reels.add(p);
+        }
+        _hasMore = posts.length >= 10;
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -45,28 +74,10 @@ class _ReelsPageState extends State<ReelsPage> {
       backgroundColor: Colors.black,
       body: SafeArea(
         child: widget.initialReels != null
-            ? _buildReelsView(widget.initialReels!)
-            : StreamBuilder<List<PostModel>>(
-                stream: _databaseService.getReelPosts(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Text(
-                        'Reels yüklenemedi: ${snapshot.error}',
-                        style: const TextStyle(color: Colors.white),
-                        textAlign: TextAlign.center,
-                      ),
-                    );
-                  }
-
-                  final reels = snapshot.data ?? <PostModel>[];
-                  return _buildReelsView(reels);
-                },
-              ),
+            ? _buildReelsView(_reels)
+            : _reels.isEmpty && _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _buildReelsView(_reels),
       ),
     );
   }
@@ -84,8 +95,19 @@ class _ReelsPageState extends State<ReelsPage> {
     return PageView.builder(
       controller: _pageController,
       scrollDirection: Axis.vertical,
-      itemCount: reels.length,
+      itemCount: reels.length + (_loading ? 1 : 0),
+      onPageChanged: (index) {
+        // Sona yaklaşınca yeni reels yükle
+        if (index >= reels.length - 2 && _hasMore && !_loading) {
+          _loadReels();
+        }
+      },
       itemBuilder: (context, index) {
+        if (index >= reels.length) {
+          return const Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          );
+        }
         final reel = reels[index];
         final currentUserId = FirebaseAuth.instance.currentUser?.uid;
         return Stack(

@@ -3,6 +3,9 @@
 // Theme Provider & AuthGate Entegrasyonu
 // ============================================================
 
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/theme_provider.dart';
@@ -15,6 +18,7 @@ import 'features/feed/presentation/pages/home_page.dart';
 import 'features/profile/presentation/pages/profile_page.dart';
 import 'features/reels/presentation/pages/reels_page.dart';
 import 'features/search/presentation/pages/search_page.dart';
+import 'services/database_service.dart';
 import 'shared/widgets/bottom_nav_bar.dart';
 
 class App extends StatelessWidget {
@@ -74,6 +78,10 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
   int _previousIndex = 0;
+  int _dmUnreadCount = 0;
+
+  final _db = DatabaseService();
+  StreamSubscription<int>? _dmCountSub;
 
   final List<Widget> _pages = const [
     HomePage(),
@@ -86,6 +94,21 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _subscribeDmCount();
+  }
+
+  void _subscribeDmCount() {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return;
+    _dmCountSub = _db.getUnreadDmCount(uid).listen((count) {
+      if (mounted) setState(() => _dmUnreadCount = count);
+    });
+  }
+
+  @override
+  void dispose() {
+    _dmCountSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -117,6 +140,7 @@ class _MainShellState extends State<MainShell> {
       ),
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,
+        dmUnreadCount: _dmUnreadCount,
         onTap: (index) => setState(() {
           _previousIndex = _currentIndex;
           _currentIndex = index;

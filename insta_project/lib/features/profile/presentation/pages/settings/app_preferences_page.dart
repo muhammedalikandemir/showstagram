@@ -86,15 +86,21 @@ class _AppPreferencesPageState extends State<AppPreferencesPage> {
                         ),
                       ),
                     ),
-                    for (final lang in _languages)
-                      RadioListTile<String>(
-                        title: Text(lang['label']!),
-                        value: lang['code']!,
-                        groupValue: _selectedLang,
-                        onChanged: (val) {
-                          if (val != null) _saveLang(val);
-                        },
+                    RadioGroup<String>(
+                      groupValue: _selectedLang,
+                      onChanged: (val) {
+                        if (val != null) _saveLang(val);
+                      },
+                      child: Column(
+                        children: [
+                          for (final lang in _languages)
+                            RadioListTile<String>(
+                              title: Text(lang['label']!),
+                              value: lang['code']!,
+                            ),
+                        ],
                       ),
+                    ),
                     const Padding(
                       padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
                       child: Text(
