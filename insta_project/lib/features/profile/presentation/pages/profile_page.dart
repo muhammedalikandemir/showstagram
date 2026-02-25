@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -407,6 +408,19 @@ class _ProfilePageState extends State<ProfilePage>
                   ),
                 ),
               ),
+              if (kDebugMode)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'DEBUG authUid=${currentUser.uid} | docUid=${user?.uid ?? "-"}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: Colors.orange.shade700,
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.md,

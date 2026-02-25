@@ -107,14 +107,35 @@ class _EditProfilePageState extends State<EditProfilePage> {
         );
       }
 
-      final updateData = <String, dynamic>{
-        'username': username,
-        'displayName': displayName,
-        'bio': bio,
-      };
+      final updateData = <String, dynamic>{};
+
+      final initialUsername = widget.initialUsername.trim().toLowerCase();
+      final initialDisplayName = widget.initialDisplayName.trim();
+      final initialBio = widget.initialBio.trim();
+
+      if (username != initialUsername) {
+        updateData['username'] = username;
+      }
+      if (displayName != initialDisplayName) {
+        updateData['displayName'] = displayName;
+      }
+      if (bio != initialBio) {
+        updateData['bio'] = bio;
+      }
 
       if (photoUrl != null && photoUrl.isNotEmpty) {
         updateData['photoUrl'] = photoUrl;
+      }
+
+      if (updateData.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Değişiklik bulunamadı'),
+          ),
+        );
+        Navigator.of(context).pop(false);
+        return;
       }
 
       await _databaseService.updateUser(widget.userId, updateData);
