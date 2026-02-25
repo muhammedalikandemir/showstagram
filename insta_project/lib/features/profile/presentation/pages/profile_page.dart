@@ -93,9 +93,19 @@ class _ProfilePageState extends State<ProfilePage>
                 onTap: () => go(const CommentedPostsPage()),
               ),
               ListTile(
-                leading: const Icon(Icons.tune),
-                title: const Text('Uygulama Tercihleri'),
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('Görünüm & Dil'),
                 onTap: () => go(const AppPreferencesPage()),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: const Text('Çıkış Yap',
+                    style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmSignOut(context);
+                },
               ),
               const SizedBox(height: 8),
             ],
@@ -103,6 +113,30 @@ class _ProfilePageState extends State<ProfilePage>
         );
       },
     );
+  }
+
+  Future<void> _confirmSignOut(BuildContext ctx) async {
+    final confirm = await showDialog<bool>(
+      context: ctx,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Çıkış Yap'),
+        content: const Text('Hesabınızdan çıkış yapmak istiyor musunuz?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('İptal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Çıkış Yap',
+                style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await FirebaseAuth.instance.signOut();
+    }
   }
 
   Future<void> _openFollowList({
