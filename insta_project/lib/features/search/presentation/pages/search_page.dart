@@ -326,6 +326,7 @@ class _SearchPageState extends State<SearchPage> {
                               imageUrls: <String>[post.imageUrl],
                               postId: post.postId,
                               currentUserId: currentUser.uid,
+                              postOwnerId: post.userId,
                             ),
                           ),
                         );

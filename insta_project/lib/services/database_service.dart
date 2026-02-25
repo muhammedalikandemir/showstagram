@@ -306,6 +306,40 @@ class DatabaseService {
     }
   }
 
+  /// Post açıklamasını güncelle
+  Future<void> updatePostCaption({
+    required String postId,
+    required String userId,
+    required String caption,
+  }) async {
+    final trimmedCaption = caption.trim();
+    if (postId.isEmpty || userId.isEmpty) {
+      throw Exception('Post güncelleme için gerekli bilgiler eksik');
+    }
+
+    try {
+      final postRef = _firestore.collection('posts').doc(postId);
+      final postDoc = await postRef.get();
+
+      if (!postDoc.exists) {
+        throw Exception('Post bulunamadı');
+      }
+
+      final postData = postDoc.data() ?? <String, dynamic>{};
+      final ownerId = (postData['userId'] ?? '').toString();
+      if (ownerId != userId) {
+        throw Exception('Bu postu düzenleme yetkin yok');
+      }
+
+      await postRef.update({
+        'caption': trimmedCaption,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Post güncellenemedi: $e');
+    }
+  }
+
   /// Feed için post'ları getir (takip edilen kullanıcıların postları)
   Stream<List<PostModel>> getFeedPosts(String userId) async* {
     if (userId.isEmpty) {

@@ -542,6 +542,7 @@ class _ProfilePageState extends State<ProfilePage>
                       imageUrls: <String>[post.imageUrl],
                       postId: post.postId,
                       currentUserId: currentUserId,
+                      postOwnerId: userId,
                     ),
                   ),
                 );

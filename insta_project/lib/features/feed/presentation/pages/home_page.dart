@@ -53,6 +53,7 @@ class HomePage extends StatelessWidget {
       List<String> imageUrls = const [],
       String? postId,
       String? currentUserId,
+      String? postOwnerId,
       String? location,
     }) {
       Navigator.of(context).push(
@@ -67,6 +68,7 @@ class HomePage extends StatelessWidget {
             imageUrls: imageUrls,
             postId: postId,
             currentUserId: currentUserId,
+            postOwnerId: postOwnerId,
             location: location,
           ),
         ),
@@ -270,6 +272,7 @@ class HomePage extends StatelessWidget {
                             return PostCard(
                               postId: post.postId,
                               currentUserId: currentUser.uid,
+                              postOwnerId: post.userId,
                               username: username,
                               caption: post.caption,
                               likeCount: post.likes,
@@ -293,6 +296,7 @@ class HomePage extends StatelessWidget {
                                 imageUrls: imageUrls,
                                 postId: post.postId,
                                 currentUserId: currentUser.uid,
+                                postOwnerId: post.userId,
                               ),
                             );
                           }).toList(),

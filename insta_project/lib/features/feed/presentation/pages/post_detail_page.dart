@@ -21,6 +21,7 @@ class PostDetailPage extends StatefulWidget {
     this.imageUrls = const [],
     this.postId,
     this.currentUserId,
+    this.postOwnerId,
     this.location,
   });
 
@@ -33,6 +34,7 @@ class PostDetailPage extends StatefulWidget {
   final List<String> imageUrls;
   final String? postId;
   final String? currentUserId;
+  final String? postOwnerId;
   final String? location;
 
   @override
@@ -44,14 +46,17 @@ class _PostDetailPageState extends State<PostDetailPage> {
   int _currentPage = 0;
   bool? _isLikedOverride;
   bool _isLikeUpdating = false;
+  bool _isPostActionLoading = false;
   late int _displayLikeCount;
   late int _displayCommentCount;
+  late String _displayCaption;
 
   @override
   void initState() {
     super.initState();
     _displayLikeCount = widget.likeCount;
     _displayCommentCount = widget.commentCount;
+    _displayCaption = widget.caption;
   }
 
   @override
@@ -65,6 +70,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (oldWidget.commentCount != widget.commentCount) {
       _displayCommentCount = widget.commentCount;
     }
+    if (oldWidget.caption != widget.caption) {
+      _displayCaption = widget.caption;
+    }
   }
 
   @override
@@ -74,9 +82,39 @@ class _PostDetailPageState extends State<PostDetailPage> {
         : widget.imagePaths;
     final displayImages = rawImages.isEmpty ? const <String>[''] : rawImages;
     final textTheme = Theme.of(context).textTheme;
+    final canManagePost = widget.postId != null &&
+        widget.postId!.isNotEmpty &&
+        widget.currentUserId != null &&
+        widget.currentUserId!.isNotEmpty &&
+        widget.postOwnerId != null &&
+        widget.postOwnerId == widget.currentUserId;
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.username)),
+      appBar: AppBar(
+        title: Text(widget.username),
+        actions: [
+          if (canManagePost)
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'edit') {
+                  await _showEditCaptionDialog();
+                } else if (value == 'delete') {
+                  await _confirmDeletePost();
+                }
+              },
+              itemBuilder: (context) => const [
+                PopupMenuItem<String>(
+                  value: 'edit',
+                  child: Text('Açıklamayı Düzenle'),
+                ),
+                PopupMenuItem<String>(
+                  value: 'delete',
+                  child: Text('Postu Sil'),
+                ),
+              ],
+            ),
+        ],
+      ),
       body: AdaptivePageContainer(
         builder: (context, viewportWidth) {
           final imageHeight = Responsive.isMedium(viewportWidth)
@@ -172,7 +210,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                             text: widget.username,
                             style: textTheme.titleMedium,
                           ),
-                          TextSpan(text: ' ${widget.caption}'),
+                          TextSpan(text: ' $_displayCaption'),
                         ],
                       ),
                     ),
@@ -346,6 +384,106 @@ class _PostDetailPageState extends State<PostDetailPage> {
           backgroundColor: Colors.red,
         ),
       );
+    }
+  }
+
+  Future<void> _showEditCaptionDialog() async {
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null || currentUserId == null) return;
+
+    final controller = TextEditingController(text: _displayCaption);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Açıklamayı Düzenle'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Yeni açıklama',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || result == null) return;
+    final newCaption = result.trim();
+    if (newCaption == _displayCaption.trim()) return;
+
+    setState(() => _isPostActionLoading = true);
+    try {
+      await _databaseService.updatePostCaption(
+        postId: postId,
+        userId: currentUserId,
+        caption: newCaption,
+      );
+      if (!mounted) return;
+      setState(() => _displayCaption = newCaption);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Açıklama güncellendi')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _isPostActionLoading = false);
+    }
+  }
+
+  Future<void> _confirmDeletePost() async {
+    if (_isPostActionLoading) return;
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null || currentUserId == null) return;
+
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Postu Sil'),
+        content: const Text('Bu post kalıcı olarak silinecek. Devam edilsin mi?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || shouldDelete != true) return;
+
+    setState(() => _isPostActionLoading = true);
+    try {
+      await _databaseService.deletePost(postId, currentUserId);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Post silindi')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+      setState(() => _isPostActionLoading = false);
     }
   }
 }

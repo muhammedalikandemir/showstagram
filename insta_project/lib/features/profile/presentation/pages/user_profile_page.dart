@@ -405,6 +405,7 @@ class _UserPostsGrid extends StatelessWidget {
                       imageUrls: <String>[post.imageUrl],
                       postId: post.postId,
                       currentUserId: currentUserId,
+                      postOwnerId: userId,
                     ),
                   ),
                 );
