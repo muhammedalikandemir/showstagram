@@ -215,223 +215,134 @@ class _ProfilePageState extends State<ProfilePage>
                   ? NetworkImage(user!.photoUrl)
                   : null;
 
-          Future<void> createStoryFromCamera({
-            required ImageSource source,
-            required bool isVideo,
-          }) async {
-            if (_isStoryUploading) return;
-            final messenger = ScaffoldMessenger.of(context);
+              Future<void> createStoryFromCamera({
+                required ImageSource source,
+                required bool isVideo,
+              }) async {
+                if (_isStoryUploading) return;
+                final messenger = ScaffoldMessenger.of(context);
 
-            XFile? mediaFile;
-            if (isVideo) {
-              mediaFile = await _imagePicker.pickVideo(source: source);
-            } else {
-              mediaFile = await _imagePicker.pickImage(source: source);
-            }
+                XFile? mediaFile;
+                if (isVideo) {
+                  mediaFile = await _imagePicker.pickVideo(source: source);
+                } else {
+                  mediaFile = await _imagePicker.pickImage(source: source);
+                }
 
-            if (mediaFile == null) return;
+                if (mediaFile == null) return;
 
-            if (!mounted) return;
-            setState(() => _isStoryUploading = true);
+                if (!mounted) return;
+                setState(() => _isStoryUploading = true);
 
-            try {
-              final String draftStoryId = DateTime.now().millisecondsSinceEpoch.toString();
-              final String mediaUrl = await _storageService.uploadStoryMedia(
-                file: mediaFile,
-                userId: currentUser.uid,
-                storyId: draftStoryId,
-              );
+                try {
+                  final String draftStoryId =
+                      DateTime.now().millisecondsSinceEpoch.toString();
+                  final String mediaUrl = await _storageService.uploadStoryMedia(
+                    file: mediaFile,
+                    userId: currentUser.uid,
+                    storyId: draftStoryId,
+                  );
 
-              await _databaseService.createStory(
-                userId: currentUser.uid,
-                mediaUrl: mediaUrl,
-                mediaType: isVideo ? 'video' : 'image',
-              );
+                  await _databaseService.createStory(
+                    userId: currentUser.uid,
+                    mediaUrl: mediaUrl,
+                    mediaType: isVideo ? 'video' : 'image',
+                  );
 
-              if (!mounted) return;
-              messenger.showSnackBar(
-                const SnackBar(
-                  content: Text('Story paylaşıldı'),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            } catch (e) {
-              if (!mounted) return;
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(e.toString()),
-                  backgroundColor: Colors.red,
-                ),
-              );
-            } finally {
-              if (mounted) {
-                setState(() => _isStoryUploading = false);
-              }
-            }
-          }
-
-          void openStoryCaptureMenu() {
-            showModalBottomSheet<void>(
-              context: context,
-              builder: (context) {
-                return SafeArea(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.photo_camera),
-                        title: const Text('Fotoğraf Story'),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          createStoryFromCamera(
-                            source: ImageSource.camera,
-                            isVideo: false,
-                          );
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.videocam),
-                        title: const Text('Video Story'),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          createStoryFromCamera(
-                            source: ImageSource.camera,
-                            isVideo: true,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          }
-
-          Future<void> openOwnStoryIfExists() async {
-            final navigator = Navigator.of(context);
-            final messenger = ScaffoldMessenger.of(context);
-            try {
-              final stories = await _databaseService.getActiveStoriesOnce(
-                currentUser.uid,
-              );
-              if (!mounted) return;
-
-              if (stories.isNotEmpty) {
-                await navigator.push(
-                  MaterialPageRoute(
-                    builder: (_) => StoryViewerPage(
-                      username: username,
-                      stories: stories,
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Story paylaşıldı'),
+                      backgroundColor: Colors.green,
                     ),
-                  ),
-                );
-                return;
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(e.toString()),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                } finally {
+                  if (mounted) {
+                    setState(() => _isStoryUploading = false);
+                  }
+                }
               }
 
-              openStoryCaptureMenu();
-            } catch (e) {
-              if (!mounted) return;
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(e.toString()),
-                  backgroundColor: Colors.red,
-                ),
-              );
-            }
-
-  Widget _buildUserVideoPostsTab({
-    required String userId,
-  }) {
-    return StreamBuilder<List<PostModel>>(
-      stream: _databaseService.getUserPosts(userId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Videolar yüklenemedi: ${snapshot.error}',
-              textAlign: TextAlign.center,
-            ),
-          );
-        }
-
-        final videos = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
-            .toList();
-
-        if (videos.isEmpty) {
-          return const Center(
-            child: Text('Henüz video post yok'),
-          );
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.only(top: 2),
-          itemCount: videos.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 2,
-            mainAxisSpacing: 2,
-          ),
-          itemBuilder: (context, index) {
-            final videoPost = videos[index];
-
-            return GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ReelsPage(
-                      initialReels: videos,
-                      initialIndex: index,
-                    ),
-                  ),
-                );
-              },
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  IgnorePointer(
-                    child: NetworkVideoPlayer(
-                      videoUrl: videoPost.imageUrl,
-                      autoPlay: false,
-                      looping: true,
-                      fit: BoxFit.cover,
-                      showPlayOverlay: false,
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.25),
+              void openStoryCaptureMenu() {
+                showModalBottomSheet<void>(
+                  context: context,
+                  builder: (context) {
+                    return SafeArea(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.photo_camera),
+                            title: const Text('Fotoğraf Story'),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              createStoryFromCamera(
+                                source: ImageSource.camera,
+                                isVideo: false,
+                              );
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.videocam),
+                            title: const Text('Video Story'),
+                            onTap: () {
+                              Navigator.of(context).pop();
+                              createStoryFromCamera(
+                                source: ImageSource.camera,
+                                isVideo: true,
+                              );
+                            },
+                          ),
                         ],
                       ),
+                    );
+                  },
+                );
+              }
+
+              Future<void> openOwnStoryIfExists() async {
+                final navigator = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  final stories = await _databaseService.getActiveStoriesOnce(
+                    currentUser.uid,
+                  );
+                  if (!mounted) return;
+
+                  if (stories.isNotEmpty) {
+                    await navigator.push(
+                      MaterialPageRoute(
+                        builder: (_) => StoryViewerPage(
+                          username: username,
+                          stories: stories,
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+
+                  openStoryCaptureMenu();
+                } catch (e) {
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(e.toString()),
+                      backgroundColor: Colors.red,
                     ),
-                  ),
-                  const Positioned(
-                    right: 6,
-                    top: 6,
-                    child: Icon(
-                      Icons.movie_creation_outlined,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-            children: [
+                  );
+                }
+              }
+
+              return Column(
+                children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.md,
@@ -688,12 +599,106 @@ class _ProfilePageState extends State<ProfilePage>
                   ],
                 ),
               ),
-            ],
-          );
+                ],
+              );
             },
           );
         },
       ),
+    );
+  }
+
+  Widget _buildUserVideoPostsTab({
+    required String userId,
+  }) {
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Videolar yüklenemedi: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final videos = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
+            .toList();
+
+        if (videos.isEmpty) {
+          return const Center(
+            child: Text('Henüz video post yok'),
+          );
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.only(top: 2),
+          itemCount: videos.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final videoPost = videos[index];
+
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReelsPage(
+                      initialReels: videos,
+                      initialIndex: index,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  IgnorePointer(
+                    child: NetworkVideoPlayer(
+                      videoUrl: videoPost.imageUrl,
+                      autoPlay: false,
+                      looping: true,
+                      fit: BoxFit.cover,
+                      showPlayOverlay: false,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Icon(
+                      Icons.movie_creation_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

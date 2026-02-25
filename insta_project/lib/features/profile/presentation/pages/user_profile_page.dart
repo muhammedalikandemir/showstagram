@@ -439,6 +439,7 @@ class _UserPostsGrid extends StatelessWidget {
                 : 'Tarih bilinmiyor';
 
             return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -527,6 +528,7 @@ class _UserVideoGrid extends StatelessWidget {
           itemBuilder: (context, index) {
             final post = videos[index];
             return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(

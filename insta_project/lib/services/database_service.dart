@@ -427,6 +427,23 @@ class DatabaseService {
         );
   }
 
+  /// Reels için video postları getir
+  Stream<List<PostModel>> getReelPosts({int limit = 200}) {
+    return _firestore
+        .collection('posts')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .where(
+                (post) => post.mediaType == 'video' && post.imageUrl.isNotEmpty,
+              )
+              .toList(),
+        );
+  }
+
   /// Pagination ile post yükleme
   Future<List<PostModel>> loadMorePosts({
     DocumentSnapshot? lastDocument,
@@ -494,6 +511,19 @@ class DatabaseService {
         .doc('${userId}_$postId')
         .snapshots()
         .map((doc) => doc.exists);
+  }
+
+  /// Post'un güncel beğeni sayısını dinle
+  Stream<int> getPostLikeCount(String postId) {
+    return _firestore
+        .collection('posts')
+        .doc(postId)
+        .snapshots()
+        .map((doc) {
+          if (!doc.exists) return 0;
+          final data = doc.data() ?? <String, dynamic>{};
+          return (data['likes'] ?? 0) as int;
+        });
   }
 
   // ==================== COMMENT OPERATIONS ====================
