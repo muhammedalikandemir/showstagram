@@ -8,6 +8,7 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../dm/presentation/pages/dm_inbox_page.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
 import 'post_detail_page.dart';
@@ -31,6 +32,19 @@ class HomePage extends StatelessWidget {
       String? avatarAsset,
       String? avatarUrl,
     }) {
+      if (currentUser != null && userId != null && userId == currentUser.uid) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(
+              body: SafeArea(
+                child: ProfilePage(),
+              ),
+            ),
+          ),
+        );
+        return;
+      }
+
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) =>

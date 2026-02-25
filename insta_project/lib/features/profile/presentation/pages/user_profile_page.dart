@@ -8,8 +8,10 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../../shared/widgets/network_video_player.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 import 'follow_list_page.dart';
 import '../widgets/profile_stat.dart';
 
@@ -35,9 +37,23 @@ class UserProfilePage extends StatefulWidget {
   State<UserProfilePage> createState() => _UserProfilePageState();
 }
 
-class _UserProfilePageState extends State<UserProfilePage> {
+class _UserProfilePageState extends State<UserProfilePage>
+    with SingleTickerProviderStateMixin {
   final DatabaseService _databaseService = DatabaseService();
   bool _isFollowActionLoading = false;
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 3, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
 
   Future<void> _toggleFollow({
     required String currentUserId,
@@ -330,12 +346,32 @@ class _UserProfilePageState extends State<UserProfilePage> {
                             ),
                           ),
                         const SizedBox(height: AppSizes.md),
+                        TabBar(
+                          controller: _tabController,
+                          tabs: const [
+                            Tab(icon: Icon(Icons.grid_on)),
+                            Tab(icon: Icon(Icons.video_collection_outlined)),
+                            Tab(icon: Icon(Icons.person_pin_outlined)),
+                          ],
+                        ),
                         Expanded(
-                          child: _UserPostsGrid(
-                            databaseService: _databaseService,
-                            userId: liveUser.uid,
-                            username: profileUsername,
-                            currentUserId: FirebaseAuth.instance.currentUser?.uid,
+                          child: TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _UserPostsGrid(
+                                databaseService: _databaseService,
+                                userId: liveUser.uid,
+                                username: profileUsername,
+                                currentUserId: FirebaseAuth.instance.currentUser?.uid,
+                              ),
+                              _UserVideoGrid(
+                                databaseService: _databaseService,
+                                userId: liveUser.uid,
+                              ),
+                              const Center(
+                                child: Text('Etiketlenen içerikler yakında'),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -437,6 +473,105 @@ class _UserPostsGrid extends StatelessWidget {
                   alignment: Alignment.center,
                   child: const Icon(Icons.broken_image_outlined),
                 ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _UserVideoGrid extends StatelessWidget {
+  const _UserVideoGrid({
+    required this.databaseService,
+    required this.userId,
+  });
+
+  final DatabaseService databaseService;
+  final String userId;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<PostModel>>(
+      stream: databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Videolar yüklenemedi: ${snapshot.error}'),
+          );
+        }
+
+        final videos = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
+            .toList();
+
+        if (videos.isEmpty) {
+          return const Center(
+            child: Text('Henüz video post yok'),
+          );
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.only(top: 2),
+          itemCount: videos.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final post = videos[index];
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReelsPage(
+                      initialReels: videos,
+                      initialIndex: index,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  IgnorePointer(
+                    child: NetworkVideoPlayer(
+                      videoUrl: post.imageUrl,
+                      autoPlay: false,
+                      looping: true,
+                      muted: true,
+                      fit: BoxFit.cover,
+                      showPlayOverlay: false,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Icon(
+                      Icons.movie_creation_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ],
               ),
             );
           },
