@@ -1,0 +1,7 @@
+2026/02/25-22:10:15.078 c0ec Reusing MANIFEST C:\Users\bilal\AppData\Local\Temp\flutter_tools.a71de66c\flutter_tools_chrome_device.1a2d84af\Default\IndexedDB\http_localhost_12681.indexeddb.leveldb/MANIFEST-000001
+2026/02/25-22:10:15.078 c0ec Recovering log #4
+2026/02/25-22:10:15.078 c0ec Reusing old log C:\Users\bilal\AppData\Local\Temp\flutter_tools.a71de66c\flutter_tools_chrome_device.1a2d84af\Default\IndexedDB\http_localhost_12681.indexeddb.leveldb/000004.log 
+2026/02/25-22:10:15.083 652c Level-0 table #8: started
+2026/02/25-22:10:15.088 652c Level-0 table #8: 17752 bytes OK
+2026/02/25-22:10:15.091 652c Delete type=0 #4
+2026/02/25-22:10:15.092 652c Manual compaction at level-0 from '\x00\x04\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x05\x00\x00\x00' @ 0 : 0; will stop at (end)

@@ -20,6 +20,12 @@ import 'follow_list_page.dart';
 import 'story_viewer_page.dart';
 import 'user_profile_page.dart';
 import '../widgets/profile_stat.dart';
+import 'settings/account_settings_page.dart';
+import 'settings/saved_posts_page.dart';
+import 'settings/liked_posts_page.dart';
+import 'settings/blocked_users_page.dart';
+import 'settings/commented_posts_page.dart';
+import 'settings/app_preferences_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -35,6 +41,105 @@ class _ProfilePageState extends State<ProfilePage>
   final StorageService _storageService = StorageService();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isStoryUploading = false;
+
+  void _openSettingsMenu(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        void go(Widget page) {
+          Navigator.of(ctx).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => page),
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Hesap Ayarları'),
+                onTap: () => go(const AccountSettingsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.bookmark_outline),
+                title: const Text('Kaydedilen Postlar'),
+                onTap: () => go(const SavedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.favorite_outline),
+                title: const Text('Beğenilenler'),
+                onTap: () => go(const LikedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.block),
+                title: const Text('Engellenenler'),
+                onTap: () => go(const BlockedUsersPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline),
+                title: const Text('Yorum Atılan Postlar'),
+                onTap: () => go(const CommentedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('Görünüm & Dil'),
+                onTap: () => go(const AppPreferencesPage()),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.logout, color: Colors.red),
+                title: const Text('Çıkış Yap',
+                    style: TextStyle(color: Colors.red)),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _confirmSignOut(context);
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext ctx) async {
+    final confirm = await showDialog<bool>(
+      context: ctx,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Çıkış Yap'),
+        content: const Text('Hesabınızdan çıkış yapmak istiyor musunuz?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('İptal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Çıkış Yap',
+                style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await FirebaseAuth.instance.signOut();
+    }
+  }
 
   Future<void> _openFollowList({
     required String profileUserId,
@@ -233,9 +338,99 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
               );
             }
-          }
 
-          return Column(
+  Widget _buildUserVideoPostsTab({
+    required String userId,
+  }) {
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Videolar yüklenemedi: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final videos = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
+            .toList();
+
+        if (videos.isEmpty) {
+          return const Center(
+            child: Text('Henüz video post yok'),
+          );
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.only(top: 2),
+          itemCount: videos.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final videoPost = videos[index];
+
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReelsPage(
+                      initialReels: videos,
+                      initialIndex: index,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  IgnorePointer(
+                    child: NetworkVideoPlayer(
+                      videoUrl: videoPost.imageUrl,
+                      autoPlay: false,
+                      looping: true,
+                      fit: BoxFit.cover,
+                      showPlayOverlay: false,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Icon(
+                      Icons.movie_creation_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -265,7 +460,7 @@ class _ProfilePageState extends State<ProfilePage>
                         ),
                         IconButton(
                           tooltip: 'Menu',
-                          onPressed: () {},
+                          onPressed: () => _openSettingsMenu(context),
                           icon: const Icon(Icons.menu),
                         ),
                       ],
@@ -581,99 +776,6 @@ class _ProfilePageState extends State<ProfilePage>
                   alignment: Alignment.center,
                   child: const Icon(Icons.broken_image_outlined),
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildUserVideoPostsTab({
-    required String userId,
-  }) {
-    return StreamBuilder<List<PostModel>>(
-      stream: _databaseService.getUserPosts(userId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Videolar yüklenemedi: ${snapshot.error}',
-              textAlign: TextAlign.center,
-            ),
-          );
-        }
-
-        final videos = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
-            .toList();
-
-        if (videos.isEmpty) {
-          return const Center(
-            child: Text('Henüz video post yok'),
-          );
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.only(top: 2),
-          itemCount: videos.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 2,
-            mainAxisSpacing: 2,
-          ),
-          itemBuilder: (context, index) {
-            final videoPost = videos[index];
-
-            return GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ReelsPage(
-                      initialReels: videos,
-                      initialIndex: index,
-                    ),
-                  ),
-                );
-              },
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  IgnorePointer(
-                    child: NetworkVideoPlayer(
-                      videoUrl: videoPost.imageUrl,
-                      autoPlay: false,
-                      looping: true,
-                      fit: BoxFit.cover,
-                      showPlayOverlay: false,
-                    ),
-                  ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.25),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Positioned(
-                    right: 6,
-                    top: 6,
-                    child: Icon(
-                      Icons.movie_creation_outlined,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                  ),
-                ],
               ),
             );
           },

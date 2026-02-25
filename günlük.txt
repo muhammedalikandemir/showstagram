@@ -15,9 +15,8 @@ GÜN-2 22.02
 1- Bu arayüzdeki işlevsel firebase ile sekron halinde çalışıyor.
 4- taslak halinde admin kısmı oluşturuldu test edilmedi.
 
-- Authentication sistemi testleri ve iyileştirmeleri
-- Post yükleme ve görüntüleme özelliğini entegre et
-- Provider ile state management'ı aktif et
+- YAPILDI Authentication sistemi testleri ve iyileştirmeleri
+- YAPILDI Post yükleme ve görüntüleme özelliğini entegre et
 
 -Bilal
 -------------------------------------------------------------------------------------------
@@ -29,12 +28,18 @@ GÜN-3 24.02
     buda tahminen firebase ayarlarıyla ilgili gereken değişikler yapıldı. ve bu problem ÇÖZÜLDÜ.
 4-IOS emulatoru kuruldu ancak test edilemedi.
 
-- Ayarlar ve Profil sayfası sağ üst 3 çizgi sayfası ve işlevleri yapılacak.(tema değiştirme, engellenen hesaplar, Kaydedilenler vb.)
-- Hesaptan çıkma vb. hesap ayaları yapılacak.
+- YAPILDI Ayarlar ve Profil sayfası sağ üst 3 çizgi sayfası ve işlevleri yapılacak.(tema değiştirme, engellenen hesaplar, Kaydedilenler vb.)
+- YAPILDI Hesaptan çıkma vb. hesap ayaları yapılacak.
 - Uygulamadaki tüm bulutsal sekron ayarlamaları yapılacak örn beğenme takip etme vb.
 - Bildirim
 - ÖNCEKİ GÜN YAPILACAKLAARI...
 
 -Bilal
 -------------------------------------------------------------------------------------------
+
+GÜN-4 25.02
+1- Seçenekler ve Hesap ayarları kısmı eklendi.
+
+
+- Seçenekler ve Hesap ayarları kısmı için görsel iyileştirmeler yapılacak.
 

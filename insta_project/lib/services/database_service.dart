@@ -427,22 +427,6 @@ class DatabaseService {
         );
   }
 
-  /// Reels için video postlarını getir
-  Stream<List<PostModel>> getReelPosts({int limit = 200}) {
-    return _firestore
-        .collection('posts')
-        .orderBy('createdAt', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map((snapshot) {
-          final posts = snapshot.docs
-              .map((doc) => PostModel.fromDocument(doc))
-              .where((post) => post.mediaType == 'video' && post.imageUrl.isNotEmpty)
-              .toList();
-          return posts;
-        });
-  }
-
   /// Pagination ile post yükleme
   Future<List<PostModel>> loadMorePosts({
     DocumentSnapshot? lastDocument,
@@ -510,19 +494,6 @@ class DatabaseService {
         .doc('${userId}_$postId')
         .snapshots()
         .map((doc) => doc.exists);
-  }
-
-  /// Post'un güncel beğeni sayısını dinle
-  Stream<int> getPostLikeCount(String postId) {
-    return _firestore
-        .collection('posts')
-        .doc(postId)
-        .snapshots()
-        .map((doc) {
-          if (!doc.exists) return 0;
-          final data = doc.data() ?? <String, dynamic>{};
-          return (data['likes'] ?? 0) as int;
-        });
   }
 
   // ==================== COMMENT OPERATIONS ====================
@@ -749,6 +720,215 @@ class DatabaseService {
         .map((snapshot) => snapshot.size);
   }
 
+  // ==================== SAVE OPERATIONS ====================
+
+  /// Post'u kaydet
+  Future<void> savePost(String postId, String userId) async {
+    try {
+      await _firestore
+          .collection('saves')
+          .doc('${userId}_$postId')
+          .set({
+        'userId': userId,
+        'postId': postId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Post kaydedilemedi: $e');
+    }
+  }
+
+  /// Kaydedilen post'u kaldır
+  Future<void> unsavePost(String postId, String userId) async {
+    try {
+      await _firestore
+          .collection('saves')
+          .doc('${userId}_$postId')
+          .delete();
+    } catch (e) {
+      throw Exception('Kayıt kaldırılamadı: $e');
+    }
+  }
+
+  /// Post'un kaydedilip kaydedilmediğini kontrol et (stream)
+  Stream<bool> isPostSaved(String postId, String userId) {
+    return _firestore
+        .collection('saves')
+        .doc('${userId}_$postId')
+        .snapshots()
+        .map((doc) => doc.exists);
+  }
+
+  /// Kullanıcının kaydettiği postları getir
+  Future<List<PostModel>> getSavedPosts(String userId) async {
+    try {
+      final savesSnapshot = await _firestore
+          .collection('saves')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      if (savesSnapshot.docs.isEmpty) return <PostModel>[];
+
+      final postIds = savesSnapshot.docs
+          .map((doc) => doc.data()['postId'] as String)
+          .toList();
+
+      final List<PostModel> posts = [];
+      for (int i = 0; i < postIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > postIds.length
+            ? postIds.length
+            : i + _whereInBatchSize;
+        final batch = postIds.sublist(i, end);
+        final snapshot = await _firestore
+            .collection('posts')
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+        posts.addAll(snapshot.docs.map((d) => PostModel.fromDocument(d)));
+      }
+
+      return posts;
+    } catch (e) {
+      throw Exception('Kaydedilen postlar alınamadı: $e');
+    }
+  }
+
+  // ==================== LIKED POSTS LOOKUP ====================
+
+  /// Kullanıcının beğendiği postları getir
+  Future<List<PostModel>> getLikedPosts(String userId) async {
+    try {
+      final likesSnapshot = await _firestore
+          .collection('likes')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      if (likesSnapshot.docs.isEmpty) return <PostModel>[];
+
+      final postIds = likesSnapshot.docs
+          .map((doc) => doc.data()['postId'] as String)
+          .toList();
+
+      final List<PostModel> posts = [];
+      for (int i = 0; i < postIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > postIds.length
+            ? postIds.length
+            : i + _whereInBatchSize;
+        final batch = postIds.sublist(i, end);
+        final snapshot = await _firestore
+            .collection('posts')
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+        posts.addAll(snapshot.docs.map((d) => PostModel.fromDocument(d)));
+      }
+
+      return posts;
+    } catch (e) {
+      throw Exception('Beğenilen postlar alınamadı: $e');
+    }
+  }
+
+  // ==================== COMMENTED POSTS LOOKUP ====================
+
+  /// Kullanıcının yorum attığı postları getir
+  Future<List<PostModel>> getCommentedPosts(String userId) async {
+    try {
+      final commentsSnapshot = await _firestore
+          .collection('comments')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      if (commentsSnapshot.docs.isEmpty) return <PostModel>[];
+
+      // Tekrar eden postId'leri kaldır, sırayı koru
+      final seen = <String>{};
+      final postIds = <String>[];
+      for (final doc in commentsSnapshot.docs) {
+        final pid = doc.data()['postId'] as String;
+        if (seen.add(pid)) postIds.add(pid);
+      }
+
+      final List<PostModel> posts = [];
+      for (int i = 0; i < postIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > postIds.length
+            ? postIds.length
+            : i + _whereInBatchSize;
+        final batch = postIds.sublist(i, end);
+        final snapshot = await _firestore
+            .collection('posts')
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+        posts.addAll(snapshot.docs.map((d) => PostModel.fromDocument(d)));
+      }
+
+      return posts;
+    } catch (e) {
+      throw Exception('Yorum atılan postlar alınamadı: $e');
+    }
+  }
+
+  // ==================== BLOCK OPERATIONS ====================
+
+  /// Kullanıcıyı engelle
+  Future<void> blockUser(String currentUserId, String targetUserId) async {
+    try {
+      await _firestore
+          .collection('blocks')
+          .doc('${currentUserId}_$targetUserId')
+          .set({
+        'blockerId': currentUserId,
+        'blockedId': targetUserId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      throw Exception('Kullanıcı engellenemedi: $e');
+    }
+  }
+
+  /// Kullanıcı engelini kaldır
+  Future<void> unblockUser(String currentUserId, String targetUserId) async {
+    try {
+      await _firestore
+          .collection('blocks')
+          .doc('${currentUserId}_$targetUserId')
+          .delete();
+    } catch (e) {
+      throw Exception('Engel kaldırılamadı: $e');
+    }
+  }
+
+  /// Kullanıcının engellenip engellenmediğini kontrol et (stream)
+  Stream<bool> isUserBlocked(String currentUserId, String targetUserId) {
+    return _firestore
+        .collection('blocks')
+        .doc('${currentUserId}_$targetUserId')
+        .snapshots()
+        .map((doc) => doc.exists);
+  }
+
+  /// Engellenen kullanıcıları getir
+  Future<List<UserModel>> getBlockedUsers(String userId) async {
+    try {
+      final blocksSnapshot = await _firestore
+          .collection('blocks')
+          .where('blockerId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      if (blocksSnapshot.docs.isEmpty) return <UserModel>[];
+
+      final blockedIds = blocksSnapshot.docs
+          .map((doc) => doc.data()['blockedId'] as String)
+          .toList();
+
+      return getUsersByIds(blockedIds);
+    } catch (e) {
+      throw Exception('Engellenen kullanıcılar alınamadı: $e');
+    }
+  }
+
   // ==================== DM OPERATIONS ====================
 
   Future<String> getOrCreateDmThread({
@@ -876,6 +1056,80 @@ class DatabaseService {
       }, SetOptions(merge: true));
     } catch (e) {
       throw Exception('Okundu bilgisi güncellenemedi: $e');
+    }
+  }
+
+  // ==================== ACCOUNT DELETION ====================
+
+  /// Kullanıcının tüm Firestore verilerini siler (Auth silme öncesinde çağırılır)
+  Future<void> deleteUserData(String userId) async {
+    if (userId.isEmpty) throw Exception('Kullanıcı ID eksik');
+
+    try {
+      // Postları sil
+      final postsSnap = await _firestore
+          .collection('posts')
+          .where('userId', isEqualTo: userId)
+          .get();
+      for (final doc in postsSnap.docs) {
+        await deletePost(doc.id, userId);
+      }
+
+      // Beğenileri sil
+      final likesSnap = await _firestore
+          .collection('likes')
+          .where('userId', isEqualTo: userId)
+          .get();
+      // Yorumları sil
+      final commentsSnap = await _firestore
+          .collection('comments')
+          .where('userId', isEqualTo: userId)
+          .get();
+      // Kayıtları sil
+      final savesSnap = await _firestore
+          .collection('saves')
+          .where('userId', isEqualTo: userId)
+          .get();
+      // Engellemeleri sil
+      final blocksSnap = await _firestore
+          .collection('blocks')
+          .where('blockerId', isEqualTo: userId)
+          .get();
+      // Takip verilerini sil
+      final followingSnap = await _firestore
+          .collection('follows')
+          .where('followerId', isEqualTo: userId)
+          .get();
+      final followersSnap = await _firestore
+          .collection('follows')
+          .where('followingId', isEqualTo: userId)
+          .get();
+
+      const int batchLimit = 499;
+      final allDocs = [
+        ...likesSnap.docs,
+        ...commentsSnap.docs,
+        ...savesSnap.docs,
+        ...blocksSnap.docs,
+        ...followingSnap.docs,
+        ...followersSnap.docs,
+      ];
+
+      for (int i = 0; i < allDocs.length; i += batchLimit) {
+        final end = (i + batchLimit) > allDocs.length
+            ? allDocs.length
+            : i + batchLimit;
+        final batch = _firestore.batch();
+        for (final doc in allDocs.sublist(i, end)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+
+      // Kullanıcı dokümanını sil
+      await _firestore.collection('users').doc(userId).delete();
+    } catch (e) {
+      throw Exception('Hesap verileri silinemedi: $e');
     }
   }
 }
