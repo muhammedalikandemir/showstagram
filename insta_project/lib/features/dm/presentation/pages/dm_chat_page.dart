@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../models/dm_message_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../profile/presentation/pages/user_profile_page.dart';
 
 class DmChatPage extends StatefulWidget {
   const DmChatPage({
@@ -93,24 +94,45 @@ class _DmChatPageState extends State<DmChatPage> {
 
             return Row(
               children: [
-                CircleAvatar(
-                  radius: 16,
-                  backgroundImage:
-                      avatarUrl != null ? NetworkImage(avatarUrl) : null,
-                  child:
-                      avatarUrl == null ? const Icon(Icons.person, size: 16) : null,
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(username),
-                    const Text(
-                      'Aktif',
-                      style: TextStyle(fontSize: 12, color: Colors.green),
-                    ),
-                  ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(24),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => UserProfilePage(
+                          username: username,
+                          userId: widget.otherUserId,
+                          avatarUrl: avatarUrl,
+                          returnToExistingDm: true,
+                          existingDmThreadId: widget.threadId,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundImage:
+                            avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                        child: avatarUrl == null
+                            ? const Icon(Icons.person, size: 16)
+                            : null,
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(username),
+                          const Text(
+                            'Aktif',
+                            style: TextStyle(fontSize: 12, color: Colors.green),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             );

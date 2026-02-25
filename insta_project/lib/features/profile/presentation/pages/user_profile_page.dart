@@ -20,12 +20,16 @@ class UserProfilePage extends StatefulWidget {
     this.userId,
     this.avatarAsset,
     this.avatarUrl,
+    this.returnToExistingDm = false,
+    this.existingDmThreadId,
   });
 
   final String username;
   final String? userId;
   final String? avatarAsset;
   final String? avatarUrl;
+  final bool returnToExistingDm;
+  final String? existingDmThreadId;
 
   @override
   State<UserProfilePage> createState() => _UserProfilePageState();
@@ -295,6 +299,13 @@ class _UserProfilePageState extends State<UserProfilePage> {
                                 Expanded(
                                   child: OutlinedButton.icon(
                                     onPressed: () async {
+                                      if (widget.returnToExistingDm &&
+                                          widget.existingDmThreadId != null &&
+                                          widget.existingDmThreadId!.isNotEmpty) {
+                                        Navigator.of(context).pop();
+                                        return;
+                                      }
+
                                       final threadId =
                                           await _databaseService
                                               .getOrCreateDmThread(
