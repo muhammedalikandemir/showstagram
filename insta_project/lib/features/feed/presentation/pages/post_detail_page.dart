@@ -7,6 +7,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../../shared/widgets/network_video_player.dart';
 import '../widgets/comments_bottom_sheet.dart';
 
 class PostDetailPage extends StatefulWidget {
@@ -19,6 +20,7 @@ class PostDetailPage extends StatefulWidget {
     required this.timeAgo,
     required this.imagePaths,
     this.imageUrls = const [],
+    this.mediaType = 'image',
     this.postId,
     this.currentUserId,
     this.postOwnerId,
@@ -32,6 +34,7 @@ class PostDetailPage extends StatefulWidget {
   final String timeAgo;
   final List<String> imagePaths;
   final List<String> imageUrls;
+  final String mediaType;
   final String? postId;
   final String? currentUserId;
   final String? postOwnerId;
@@ -133,6 +136,27 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           setState(() => _currentPage = index),
                       itemBuilder: (context, index) {
                         final imagePath = displayImages[index];
+                        if (widget.mediaType == 'video') {
+                          if (imagePath.startsWith('http://') ||
+                              imagePath.startsWith('https://')) {
+                            return Semantics(
+                              label:
+                                  'Post video ${index + 1} of ${displayImages.length}',
+                              child: NetworkVideoPlayer(
+                                videoUrl: imagePath,
+                                autoPlay: true,
+                                looping: true,
+                                fit: BoxFit.cover,
+                              ),
+                            );
+                          }
+                          return Container(
+                            color: AppColors.imagePlaceholder,
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.videocam_off_outlined),
+                          );
+                        }
+
                         final isNetworkImage = imagePath.startsWith('http://') ||
                             imagePath.startsWith('https://');
 

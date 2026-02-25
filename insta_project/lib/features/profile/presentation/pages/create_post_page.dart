@@ -24,7 +24,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
   final DatabaseService _databaseService = DatabaseService();
   final TextEditingController _captionController = TextEditingController();
 
-  XFile? _selectedImage;
+  XFile? _selectedMedia;
+  String _selectedMediaType = 'image';
   Uint8List? _previewBytes;
   bool _isUploading = false;
 
@@ -40,8 +41,20 @@ class _CreatePostPageState extends State<CreatePostPage> {
     final bytes = await picked.readAsBytes();
     if (!mounted) return;
     setState(() {
-      _selectedImage = picked;
+      _selectedMedia = picked;
+      _selectedMediaType = 'image';
       _previewBytes = bytes;
+    });
+  }
+
+  Future<void> _pickVideo(ImageSource source) async {
+    final picked = await _imagePicker.pickVideo(source: source);
+    if (picked == null) return;
+    if (!mounted) return;
+    setState(() {
+      _selectedMedia = picked;
+      _selectedMediaType = 'video';
+      _previewBytes = null;
     });
   }
 
@@ -54,7 +67,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera),
-              title: const Text('Kamera'),
+              title: const Text('Kameradan Fotoğraf'),
               onTap: () {
                 Navigator.of(context).pop();
                 _pickImage(ImageSource.camera);
@@ -62,10 +75,26 @@ class _CreatePostPageState extends State<CreatePostPage> {
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Galeri'),
+              title: const Text('Galeriden Fotoğraf'),
               onTap: () {
                 Navigator.of(context).pop();
                 _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam),
+              title: const Text('Kameradan Video'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _pickVideo(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.video_library),
+              title: const Text('Galeriden Video'),
+              onTap: () {
+                Navigator.of(context).pop();
+                _pickVideo(ImageSource.gallery);
               },
             ),
           ],
@@ -75,10 +104,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
   }
 
   Future<void> _sharePost() async {
-    if (_selectedImage == null) {
+    if (_selectedMedia == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lütfen önce bir fotoğraf seç'),
+          content: Text('Lütfen önce bir medya seç'),
           backgroundColor: Colors.red,
         ),
       );
@@ -91,7 +120,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     try {
       final draftPostId = DateTime.now().millisecondsSinceEpoch.toString();
       final mediaUrl = await _storageService.uploadPostMedia(
-        file: _selectedImage!,
+        file: _selectedMedia!,
         userId: widget.userId,
         postId: draftPostId,
       );
@@ -99,14 +128,18 @@ class _CreatePostPageState extends State<CreatePostPage> {
       await _databaseService.createPost(
         userId: widget.userId,
         mediaUrl: mediaUrl,
-        mediaType: 'image',
+        mediaType: _selectedMediaType,
         caption: _captionController.text.trim(),
       );
 
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Post paylaşıldı'),
+        SnackBar(
+          content: Text(
+            _selectedMediaType == 'video'
+                ? 'Video post paylaşıldı'
+                : 'Fotoğraf postu paylaşıldı',
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -130,7 +163,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Fotoğraf Paylaş'),
+        title: Text(
+          _selectedMediaType == 'video' ? 'Video Paylaş' : 'Post Paylaş',
+        ),
         actions: [
           TextButton(
             onPressed: _isUploading ? null : _sharePost,
@@ -151,13 +186,22 @@ class _CreatePostPageState extends State<CreatePostPage> {
               ),
               clipBehavior: Clip.antiAlias,
               child: _previewBytes == null
-                  ? const Center(
+                  ? Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.add_photo_alternate_outlined, size: 42),
-                          SizedBox(height: 8),
-                          Text('Fotoğraf seçmek için dokun'),
+                          Icon(
+                            _selectedMediaType == 'video'
+                                ? Icons.videocam_outlined
+                                : Icons.add_photo_alternate_outlined,
+                            size: 42,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _selectedMedia == null
+                                ? 'Fotoğraf veya video seçmek için dokun'
+                                : 'Video seçildi: ${_selectedMedia!.name}',
+                          ),
                         ],
                       ),
                     )

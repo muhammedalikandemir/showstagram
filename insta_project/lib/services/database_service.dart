@@ -427,6 +427,22 @@ class DatabaseService {
         );
   }
 
+  /// Reels için video postlarını getir
+  Stream<List<PostModel>> getReelPosts({int limit = 200}) {
+    return _firestore
+        .collection('posts')
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snapshot) {
+          final posts = snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .where((post) => post.mediaType == 'video' && post.imageUrl.isNotEmpty)
+              .toList();
+          return posts;
+        });
+  }
+
   /// Pagination ile post yükleme
   Future<List<PostModel>> loadMorePosts({
     DocumentSnapshot? lastDocument,

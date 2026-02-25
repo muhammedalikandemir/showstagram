@@ -380,7 +380,7 @@ class _UserPostsGrid extends StatelessWidget {
         }
 
         final posts = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty)
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'image')
             .toList();
 
         if (posts.isEmpty) {
@@ -414,6 +414,7 @@ class _UserPostsGrid extends StatelessWidget {
                       timeAgo: shareDate,
                       imagePaths: const [],
                       imageUrls: <String>[post.imageUrl],
+                      mediaType: post.mediaType,
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: userId,

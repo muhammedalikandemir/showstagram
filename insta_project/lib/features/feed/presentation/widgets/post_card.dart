@@ -6,6 +6,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/network_video_player.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
@@ -20,7 +21,9 @@ class PostCard extends StatefulWidget {
     this.postId,
     this.currentUserId,
     this.postOwnerId,
+    this.mediaType = 'image',
     this.onOpenPost,
+    this.onOpenReel,
     this.onOpenUserProfile,
     this.location,
     this.avatarUrl,
@@ -37,7 +40,9 @@ class PostCard extends StatefulWidget {
   final String? postId;
   final String? currentUserId;
   final String? postOwnerId;
+  final String mediaType;
   final VoidCallback? onOpenPost;
+  final VoidCallback? onOpenReel;
   final VoidCallback? onOpenUserProfile;
   final String? avatarUrl;
 
@@ -155,7 +160,9 @@ class _PostCardState extends State<PostCard> {
           label: '${widget.username} post image',
           hint: 'Opens post detail page',
           child: GestureDetector(
-            onTap: widget.onOpenPost,
+            onTap: widget.mediaType == 'video' && widget.onOpenReel != null
+                ? widget.onOpenReel
+                : widget.onOpenPost,
             child: SizedBox(
               height: imageHeight,
               child: Stack(
@@ -373,6 +380,35 @@ class _PostCardState extends State<PostCard> {
     required int pageCount,
     required TextTheme textTheme,
   }) {
+    if (widget.mediaType == 'video') {
+      if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
+              child: NetworkVideoPlayer(
+                videoUrl: imagePath,
+                autoPlay: true,
+                looping: true,
+                fit: BoxFit.cover,
+                tapBehavior: NetworkVideoTapBehavior.none,
+              ),
+            ),
+            const Positioned(
+              right: 10,
+              bottom: 10,
+              child: Icon(Icons.videocam, color: Colors.white70),
+            ),
+          ],
+        );
+      }
+      return Container(
+        color: Colors.black87,
+        alignment: Alignment.center,
+        child: const Icon(Icons.videocam_off_outlined, color: Colors.white70),
+      );
+    }
+
     final isNetworkImage = imagePath.startsWith('http://') ||
         imagePath.startsWith('https://');
 

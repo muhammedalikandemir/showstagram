@@ -324,6 +324,7 @@ class _SearchPageState extends State<SearchPage> {
                               timeAgo: shareDate,
                               imagePaths: const [],
                               imageUrls: <String>[post.imageUrl],
+                              mediaType: post.mediaType,
                               postId: post.postId,
                               currentUserId: currentUser.uid,
                               postOwnerId: post.userId,

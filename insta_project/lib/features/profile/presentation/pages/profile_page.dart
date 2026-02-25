@@ -12,6 +12,8 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../../shared/widgets/network_video_player.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 import 'create_post_page.dart';
 import 'edit_profile_page.dart';
 import 'follow_list_page.dart';
@@ -484,7 +486,9 @@ class _ProfilePageState extends State<ProfilePage>
                       username: username,
                       currentUserId: currentUser.uid,
                     ),
-                    const Center(child: Text('Video postlar yakında')),
+                    _buildUserVideoPostsTab(
+                      userId: currentUser.uid,
+                    ),
                     const Center(child: Text('Etiketlenen içerikler yakında')),
                   ],
                 ),
@@ -520,7 +524,7 @@ class _ProfilePageState extends State<ProfilePage>
         }
 
         final posts = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty)
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'image')
             .toList();
 
         if (posts.isEmpty) {
@@ -554,6 +558,7 @@ class _ProfilePageState extends State<ProfilePage>
                       timeAgo: shareDate,
                       imagePaths: const [],
                       imageUrls: <String>[post.imageUrl],
+                      mediaType: post.mediaType,
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: userId,
@@ -576,6 +581,99 @@ class _ProfilePageState extends State<ProfilePage>
                   alignment: Alignment.center,
                   child: const Icon(Icons.broken_image_outlined),
                 ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildUserVideoPostsTab({
+    required String userId,
+  }) {
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getUserPosts(userId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Videolar yüklenemedi: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final videos = (snapshot.data ?? <PostModel>[])
+            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
+            .toList();
+
+        if (videos.isEmpty) {
+          return const Center(
+            child: Text('Henüz video post yok'),
+          );
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.only(top: 2),
+          itemCount: videos.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final videoPost = videos[index];
+
+            return GestureDetector(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReelsPage(
+                      initialReels: videos,
+                      initialIndex: index,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  IgnorePointer(
+                    child: NetworkVideoPlayer(
+                      videoUrl: videoPost.imageUrl,
+                      autoPlay: false,
+                      looping: true,
+                      fit: BoxFit.cover,
+                      showPlayOverlay: false,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.25),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    right: 6,
+                    top: 6,
+                    child: Icon(
+                      Icons.movie_creation_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ],
               ),
             );
           },

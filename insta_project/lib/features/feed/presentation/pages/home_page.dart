@@ -9,6 +9,7 @@ import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../dm/presentation/pages/dm_inbox_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 import 'post_detail_page.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bubble.dart';
@@ -51,6 +52,7 @@ class HomePage extends StatelessWidget {
       required String timeAgo,
       required List<String> imagePaths,
       List<String> imageUrls = const [],
+      String mediaType = 'image',
       String? postId,
       String? currentUserId,
       String? postOwnerId,
@@ -66,6 +68,7 @@ class HomePage extends StatelessWidget {
             timeAgo: timeAgo,
             imagePaths: imagePaths,
             imageUrls: imageUrls,
+            mediaType: mediaType,
             postId: postId,
             currentUserId: currentUserId,
             postOwnerId: postOwnerId,
@@ -280,6 +283,7 @@ class HomePage extends StatelessWidget {
                               timeAgo: formatTimeAgo(post.createdAt),
                               imagePaths: const [],
                               imageUrls: imageUrls,
+                              mediaType: post.mediaType,
                               avatarUrl: avatarUrl,
                               onOpenUserProfile: () => openUserProfile(
                                 username,
@@ -294,10 +298,22 @@ class HomePage extends StatelessWidget {
                                 timeAgo: formatTimeAgo(post.createdAt),
                                 imagePaths: const [],
                                 imageUrls: imageUrls,
+                                mediaType: post.mediaType,
                                 postId: post.postId,
                                 currentUserId: currentUser.uid,
                                 postOwnerId: post.userId,
                               ),
+                              onOpenReel: () {
+                                if (post.mediaType != 'video') return;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ReelsPage(
+                                      initialReels: [post],
+                                      initialIndex: 0,
+                                    ),
+                                  ),
+                                );
+                              },
                             );
                           }).toList(),
                         );
