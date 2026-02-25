@@ -1,0 +1,285 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../models/dm_message_model.dart';
+import '../../../../models/user_model.dart';
+import '../../../../services/database_service.dart';
+
+class DmChatPage extends StatefulWidget {
+  const DmChatPage({
+    super.key,
+    required this.threadId,
+    required this.otherUserId,
+  });
+
+  final String threadId;
+  final String otherUserId;
+
+  @override
+  State<DmChatPage> createState() => _DmChatPageState();
+}
+
+class _DmChatPageState extends State<DmChatPage> {
+  final DatabaseService _databaseService = DatabaseService();
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId != null) {
+      _databaseService.markDmAsRead(
+        threadId: widget.threadId,
+        currentUserId: currentUserId,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendMessage() async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    final text = _messageController.text;
+    if (text.trim().isEmpty) return;
+
+    _messageController.clear();
+    await _databaseService.sendDmMessage(
+      threadId: widget.threadId,
+      senderId: currentUserId,
+      text: text,
+    );
+
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    if (currentUserId == null) {
+      return const Scaffold(
+        body: Center(child: Text('Mesajlaşmak için giriş yapmalısın')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: StreamBuilder<UserModel?>(
+          stream: _databaseService.getUserStream(widget.otherUserId),
+          builder: (context, snapshot) {
+            final user = snapshot.data;
+            final username = (user?.username.isNotEmpty ?? false)
+                ? user!.username
+                : 'Mesaj';
+            final avatarUrl =
+                (user?.photoUrl.isNotEmpty ?? false) ? user!.photoUrl : null;
+
+            return Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundImage:
+                      avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                  child:
+                      avatarUrl == null ? const Icon(Icons.person, size: 16) : null,
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(username),
+                    const Text(
+                      'Aktif',
+                      style: TextStyle(fontSize: 12, color: Colors.green),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    colorScheme.surface,
+                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                  ],
+                ),
+              ),
+              child: StreamBuilder<List<DmMessageModel>>(
+                stream: _databaseService.getDmMessages(widget.threadId),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final messages = snapshot.data ?? <DmMessageModel>[];
+                  if (messages.isEmpty) {
+                    return const Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.mark_chat_unread_outlined, size: 42),
+                          SizedBox(height: 10),
+                          Text('Henüz mesaj yok. İlk mesajı gönder.'),
+                        ],
+                      ),
+                    );
+                  }
+
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (_scrollController.hasClients) {
+                      _scrollController.jumpTo(
+                        _scrollController.position.maxScrollExtent,
+                      );
+                    }
+                  });
+
+                  return ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final message = messages[index];
+                      final isMine = message.senderId == currentUserId;
+                      final timeLabel = message.createdAt != null
+                          ? DateFormat('HH:mm').format(message.createdAt!)
+                          : '';
+
+                      return Align(
+                        alignment:
+                            isMine ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          constraints: const BoxConstraints(maxWidth: 290),
+                          decoration: BoxDecoration(
+                            color: isMine
+                                ? colorScheme.primary
+                                : colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(16),
+                              topRight: const Radius.circular(16),
+                              bottomLeft: Radius.circular(isMine ? 16 : 4),
+                              bottomRight: Radius.circular(isMine ? 4 : 16),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                message.text,
+                                style: TextStyle(
+                                  color: isMine
+                                      ? colorScheme.onPrimary
+                                      : colorScheme.onSurface,
+                                ),
+                              ),
+                              if (timeLabel.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    timeLabel,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: isMine
+                                          ? colorScheme.onPrimary.withValues(alpha: 0.7)
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.65,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: TextField(
+                        controller: _messageController,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _sendMessage(),
+                        decoration: const InputDecoration(
+                          hintText: 'Mesaj yaz...',
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonal(
+                    onPressed: _sendMessage,
+                    style: FilledButton.styleFrom(
+                      shape: const CircleBorder(),
+                      padding: const EdgeInsets.all(12),
+                    ),
+                    child: const Icon(Icons.send_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

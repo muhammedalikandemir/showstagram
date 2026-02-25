@@ -1,0 +1,372 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../models/dm_thread_model.dart';
+import '../../../../models/user_model.dart';
+import '../../../../services/database_service.dart';
+import 'dm_chat_page.dart';
+
+class DmInboxPage extends StatefulWidget {
+  const DmInboxPage({super.key});
+
+  @override
+  State<DmInboxPage> createState() => _DmInboxPageState();
+}
+
+class _DmInboxPageState extends State<DmInboxPage> {
+  final DatabaseService _databaseService = DatabaseService();
+
+  Future<void> _openNewDmBottomSheet(String currentUserId) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => _StartDmSheet(
+        currentUserId: currentUserId,
+        databaseService: _databaseService,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+    if (currentUserId == null) {
+      return const Scaffold(
+        body: Center(child: Text('Mesajlaşmak için giriş yapmalısın')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Mesajlar',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: StreamBuilder<List<DmThreadModel>>(
+        stream: _databaseService.getDmThreads(currentUserId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Mesajlar yüklenemedi: ${snapshot.error}'),
+            );
+          }
+
+          final threads = snapshot.data ?? <DmThreadModel>[];
+          if (threads.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.chat_bubble_outline, size: 44),
+                  SizedBox(height: 10),
+                  Text('Henüz DM yok. Sağ alttan yeni sohbet başlat.'),
+                ],
+              ),
+            );
+          }
+
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+            itemCount: threads.length,
+            separatorBuilder: (_, index) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final thread = threads[index];
+              final otherUserId = thread.otherParticipant(currentUserId);
+              if (otherUserId.isEmpty) {
+                return const SizedBox.shrink();
+              }
+
+              final lastTime = thread.lastMessageAt != null
+                  ? DateFormat('dd/MM HH:mm').format(thread.lastMessageAt!)
+                  : '';
+
+              return FutureBuilder<UserModel?>(
+                future: _databaseService.getUser(otherUserId),
+                builder: (context, userSnapshot) {
+                  final user = userSnapshot.data;
+                  final username = (user?.username.isNotEmpty ?? false)
+                      ? user!.username
+                      : 'Kullanıcı';
+                  final avatarUrl = (user?.photoUrl.isNotEmpty ?? false)
+                      ? user!.photoUrl
+                      : null;
+
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => DmChatPage(
+                              threadId: thread.threadId,
+                              otherUserId: otherUserId,
+                            ),
+                          ),
+                        );
+                        if (!mounted) return;
+                        await _databaseService.markDmAsRead(
+                          threadId: thread.threadId,
+                          currentUserId: currentUserId,
+                        );
+                      },
+                      child: Ink(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.35),
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundImage:
+                                  avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                              child: avatarUrl == null
+                                  ? const Icon(Icons.person_outline)
+                                  : null,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    username,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    thread.lastMessage.isNotEmpty
+                                        ? thread.lastMessage
+                                        : 'Henüz mesaj yok',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (lastTime.isNotEmpty)
+                              Text(
+                                lastTime,
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openNewDmBottomSheet(currentUserId),
+        child: const Icon(Icons.chat_outlined),
+      ),
+    );
+  }
+}
+
+class _StartDmSheet extends StatefulWidget {
+  const _StartDmSheet({
+    required this.currentUserId,
+    required this.databaseService,
+  });
+
+  final String currentUserId;
+  final DatabaseService databaseService;
+
+  @override
+  State<_StartDmSheet> createState() => _StartDmSheetState();
+}
+
+class _StartDmSheetState extends State<_StartDmSheet> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 420,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Yeni Mesaj',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest
+                        .withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Takip ettiklerinde ara',
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      suffixIcon: IconButton(
+                        onPressed: () => setState(() {}),
+                        icon: const Icon(Icons.search),
+                      ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: StreamBuilder<List<String>>(
+                    stream: widget.databaseService.getFollowing(
+                      widget.currentUserId,
+                    ),
+                    builder: (context, followingSnapshot) {
+                      if (followingSnapshot.connectionState ==
+                          ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      final followedIds = followingSnapshot.data ?? <String>[];
+                      if (followedIds.isEmpty) {
+                        return const Center(
+                          child: Text('Önce birini takip etmelisin'),
+                        );
+                      }
+
+                      return FutureBuilder<List<UserModel>>(
+                        future: widget.databaseService.getUsersByIds(followedIds),
+                        builder: (context, usersSnapshot) {
+                          if (usersSnapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+
+                          final query = _searchController.text.trim().toLowerCase();
+                          final users = (usersSnapshot.data ?? <UserModel>[])
+                              .where((u) => u.uid != widget.currentUserId)
+                              .where((u) {
+                                if (query.isEmpty) return true;
+                                final username = u.username.toLowerCase();
+                                final displayName = u.displayName.toLowerCase();
+                                return username.contains(query) ||
+                                    displayName.contains(query);
+                              })
+                              .toList();
+
+                          if (users.isEmpty) {
+                            return const Center(
+                              child: Text('Takip ettiklerin arasında sonuç yok'),
+                            );
+                          }
+
+                          return ListView.builder(
+                            itemCount: users.length,
+                            itemBuilder: (context, index) {
+                              final user = users[index];
+                              final avatarUrl = user.photoUrl.isNotEmpty
+                                  ? user.photoUrl
+                                  : null;
+                              return ListTile(
+                                leading: CircleAvatar(
+                                  backgroundImage: avatarUrl != null
+                                      ? NetworkImage(avatarUrl)
+                                      : null,
+                                  child: avatarUrl == null
+                                      ? const Icon(Icons.person_outline)
+                                      : null,
+                                ),
+                                title: Text(user.username),
+                                subtitle: Text(user.displayName),
+                                onTap: () async {
+                                  final navigator = Navigator.of(context);
+                                  final threadId = await widget.databaseService
+                                      .getOrCreateDmThread(
+                                    currentUserId: widget.currentUserId,
+                                    otherUserId: user.uid,
+                                  );
+
+                                  if (!mounted) return;
+                                  navigator.pop();
+                                  await navigator.push(
+                                    MaterialPageRoute(
+                                      builder: (_) => DmChatPage(
+                                        threadId: threadId,
+                                        otherUserId: user.uid,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

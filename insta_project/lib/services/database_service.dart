@@ -1,12 +1,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 import '../models/post_model.dart';
+import '../models/dm_message_model.dart';
+import '../models/dm_thread_model.dart';
 
 /// Firestore database işlemlerini yöneten servis sınıfı
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   static const int _whereInBatchSize = 30;
+
+  String _buildDmThreadId(String userA, String userB) {
+    final ids = [userA, userB]..sort();
+    return '${ids.first}_${ids.last}';
+  }
 
   // ==================== USER OPERATIONS ====================
 
@@ -677,5 +684,135 @@ class DatabaseService {
         .where('followerId', isEqualTo: userId)
         .snapshots()
         .map((snapshot) => snapshot.size);
+  }
+
+  // ==================== DM OPERATIONS ====================
+
+  Future<String> getOrCreateDmThread({
+    required String currentUserId,
+    required String otherUserId,
+  }) async {
+    if (currentUserId.isEmpty || otherUserId.isEmpty) {
+      throw Exception('DM başlatmak için kullanıcı bilgisi eksik');
+    }
+    if (currentUserId == otherUserId) {
+      throw Exception('Kendinle DM başlatamazsın');
+    }
+
+    try {
+      final threadId = _buildDmThreadId(currentUserId, otherUserId);
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      await threadRef.set({
+        'participants': [currentUserId, otherUserId],
+        'lastMessage': '',
+        'lastSenderId': '',
+        'lastMessageAt': FieldValue.serverTimestamp(),
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      return threadId;
+    } catch (e) {
+      throw Exception('DM başlatılamadı: $e');
+    }
+  }
+
+  Stream<List<DmThreadModel>> getDmThreads(String currentUserId) {
+    if (currentUserId.isEmpty) return Stream.value(<DmThreadModel>[]);
+
+    return _firestore
+        .collection('dm_threads')
+        .where('participants', arrayContains: currentUserId)
+        .orderBy('lastMessageAt', descending: true)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => DmThreadModel.fromDocument(doc))
+              .toList(),
+        );
+  }
+
+  Stream<List<DmMessageModel>> getDmMessages(String threadId) {
+    if (threadId.isEmpty) return Stream.value(<DmMessageModel>[]);
+
+    return _firestore
+        .collection('dm_threads')
+        .doc(threadId)
+        .collection('messages')
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => DmMessageModel.fromDocument(doc))
+              .toList(),
+        );
+  }
+
+  Future<void> sendDmMessage({
+    required String threadId,
+    required String senderId,
+    required String text,
+  }) async {
+    final trimmedText = text.trim();
+    if (threadId.isEmpty || senderId.isEmpty || trimmedText.isEmpty) return;
+
+    try {
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      final messageRef = threadRef.collection('messages').doc();
+
+      final threadDoc = await threadRef.get();
+      if (!threadDoc.exists) {
+        throw Exception('DM thread bulunamadı');
+      }
+
+      final data = threadDoc.data() ?? <String, dynamic>{};
+      final participantsRaw = data['participants'] as List<dynamic>? ?? <dynamic>[];
+      final participants = participantsRaw.map((e) => e.toString()).toList();
+      final otherUserId = participants.firstWhere(
+        (id) => id != senderId,
+        orElse: () => '',
+      );
+
+      final batch = _firestore.batch();
+
+      batch.set(messageRef, {
+        'senderId': senderId,
+        'text': trimmedText,
+        'type': 'text',
+        'createdAt': FieldValue.serverTimestamp(),
+        'readBy': [senderId],
+      });
+
+      batch.set(threadRef, {
+        'lastMessage': trimmedText,
+        'lastSenderId': senderId,
+        'lastMessageAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (otherUserId.isNotEmpty) {
+        batch.set(threadRef, {
+          'unreadCount': {otherUserId: FieldValue.increment(1)},
+        }, SetOptions(merge: true));
+      }
+
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Mesaj gönderilemedi: $e');
+    }
+  }
+
+  Future<void> markDmAsRead({
+    required String threadId,
+    required String currentUserId,
+  }) async {
+    if (threadId.isEmpty || currentUserId.isEmpty) return;
+
+    try {
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      await threadRef.set({
+        'unreadCount': {currentUserId: 0},
+      }, SetOptions(merge: true));
+    } catch (e) {
+      throw Exception('Okundu bilgisi güncellenemedi: $e');
+    }
   }
 }

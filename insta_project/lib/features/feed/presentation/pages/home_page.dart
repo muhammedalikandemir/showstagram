@@ -7,6 +7,7 @@ import '../../../../services/database_service.dart';
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../dm/presentation/pages/dm_inbox_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import 'post_detail_page.dart';
 import '../widgets/post_card.dart';
@@ -106,7 +107,13 @@ class HomePage extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Messages',
-                          onPressed: () {},
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const DmInboxPage(),
+                              ),
+                            );
+                          },
                           icon: const Icon(Icons.send_outlined),
                         ),
                       ],

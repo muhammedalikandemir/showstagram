@@ -8,6 +8,7 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
 import 'follow_list_page.dart';
 import '../widgets/profile_stat.dart';
@@ -32,6 +33,33 @@ class UserProfilePage extends StatefulWidget {
 
 class _UserProfilePageState extends State<UserProfilePage> {
   final DatabaseService _databaseService = DatabaseService();
+  bool _isFollowActionLoading = false;
+
+  Future<void> _toggleFollow({
+    required String currentUserId,
+    required String profileUserId,
+    required bool isFollowing,
+  }) async {
+    if (_isFollowActionLoading) return;
+
+    setState(() => _isFollowActionLoading = true);
+    try {
+      if (isFollowing) {
+        await _databaseService.unfollowUser(currentUserId, profileUserId);
+      } else {
+        await _databaseService.followUser(currentUserId, profileUserId);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isFollowActionLoading = false);
+      }
+    }
+  }
 
   Future<void> _openFollowList({
     required String profileUserId,
@@ -99,6 +127,8 @@ class _UserProfilePageState extends State<UserProfilePage> {
                 ? liveUser.displayName
                 : profileUsername;
             final profileBio = liveUser.bio;
+            final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+            final canMessage = currentUserId != null && currentUserId != liveUser.uid;
             final hasPhoto = liveUser.photoUrl.isNotEmpty ||
                 (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty);
 
@@ -212,6 +242,82 @@ class _UserProfilePageState extends State<UserProfilePage> {
                             ),
                           ),
                         ),
+                        if (canMessage)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSizes.md,
+                              AppSizes.sm,
+                              AppSizes.md,
+                              AppSizes.sm,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: StreamBuilder<bool>(
+                                    stream: _databaseService.isFollowing(
+                                      currentUserId,
+                                      liveUser.uid,
+                                    ),
+                                    builder: (context, followSnapshot) {
+                                      final isFollowing =
+                                          followSnapshot.data ?? false;
+                                      return FilledButton(
+                                        onPressed: _isFollowActionLoading
+                                            ? null
+                                            : () => _toggleFollow(
+                                                  currentUserId: currentUserId,
+                                                  profileUserId: liveUser.uid,
+                                                  isFollowing: isFollowing,
+                                                ),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: isFollowing
+                                              ? Colors.grey.shade400
+                                              : null,
+                                        ),
+                                        child: _isFollowActionLoading
+                                            ? const SizedBox(
+                                                width: 16,
+                                                height: 16,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                ),
+                                              )
+                                            : Text(
+                                                isFollowing
+                                                    ? 'Takipten Çık'
+                                                    : 'Takip Et',
+                                              ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final threadId =
+                                          await _databaseService
+                                              .getOrCreateDmThread(
+                                        currentUserId: currentUserId,
+                                        otherUserId: liveUser.uid,
+                                      );
+                                      if (!context.mounted) return;
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => DmChatPage(
+                                            threadId: threadId,
+                                            otherUserId: liveUser.uid,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.send_outlined),
+                                    label: const Text('Mesaj Gönder'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         const SizedBox(height: AppSizes.md),
                         Expanded(
                           child: _UserPostsGrid(
