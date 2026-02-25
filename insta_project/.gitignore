@@ -27,11 +27,19 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.dart_tool*/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
 /build/
+build*/
 /coverage/
+
+# Build cache duplicates (VS Code kopyaları)
+**/build (*/
+**/.dart_tool (*/
+**/ios/Flutter/ephemeral (*/
+**/macos/Flutter/ephemeral (*/
 
 # Symbolication related
 app.*.symbols
