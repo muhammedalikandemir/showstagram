@@ -18,6 +18,12 @@ import 'follow_list_page.dart';
 import 'story_viewer_page.dart';
 import 'user_profile_page.dart';
 import '../widgets/profile_stat.dart';
+import 'settings/account_settings_page.dart';
+import 'settings/saved_posts_page.dart';
+import 'settings/liked_posts_page.dart';
+import 'settings/blocked_users_page.dart';
+import 'settings/commented_posts_page.dart';
+import 'settings/app_preferences_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -33,6 +39,71 @@ class _ProfilePageState extends State<ProfilePage>
   final StorageService _storageService = StorageService();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isStoryUploading = false;
+
+  void _openSettingsMenu(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        void go(Widget page) {
+          Navigator.of(ctx).pop();
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => page),
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Hesap Ayarları'),
+                onTap: () => go(const AccountSettingsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.bookmark_outline),
+                title: const Text('Kaydedilen Postlar'),
+                onTap: () => go(const SavedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.favorite_outline),
+                title: const Text('Beğenilenler'),
+                onTap: () => go(const LikedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.block),
+                title: const Text('Engellenenler'),
+                onTap: () => go(const BlockedUsersPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline),
+                title: const Text('Yorum Atılan Postlar'),
+                onTap: () => go(const CommentedPostsPage()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('Uygulama Tercihleri'),
+                onTap: () => go(const AppPreferencesPage()),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _openFollowList({
     required String profileUserId,
@@ -263,7 +334,7 @@ class _ProfilePageState extends State<ProfilePage>
                         ),
                         IconButton(
                           tooltip: 'Menu',
-                          onPressed: () {},
+                          onPressed: () => _openSettingsMenu(context),
                           icon: const Icon(Icons.menu),
                         ),
                       ],
