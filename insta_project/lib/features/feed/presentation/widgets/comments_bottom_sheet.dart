@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/user_profile_page.dart';
 
 class CommentsBottomSheet extends StatefulWidget {
   const CommentsBottomSheet({
@@ -128,6 +130,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                           final commentId =
                               (comment['commentId'] ?? '').toString();
                           final canDelete = commenterId == widget.currentUserId;
+                          final avatarUrl =
+                              (commenter?.photoUrl.isNotEmpty ?? false)
+                                  ? commenter!.photoUrl
+                                  : null;
 
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
@@ -137,25 +143,58 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const CircleAvatar(radius: 14),
+                                GestureDetector(
+                                  onTap: commenterId.isEmpty
+                                      ? null
+                                      : () => _openUserProfile(
+                                            commenterId: commenterId,
+                                            username: commenterName,
+                                            avatarUrl: avatarUrl,
+                                          ),
+                                  child: CircleAvatar(
+                                    radius: 14,
+                                    backgroundImage: avatarUrl != null
+                                        ? NetworkImage(avatarUrl)
+                                        : null,
+                                    child: avatarUrl == null
+                                        ? const Icon(Icons.person, size: 16)
+                                        : null,
+                                  ),
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      RichText(
-                                        text: TextSpan(
-                                          style: Theme.of(context).textTheme.bodyMedium,
-                                          children: [
-                                            TextSpan(
-                                              text: commenterName,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                      Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          GestureDetector(
+                                            onTap: commenterId.isEmpty
+                                                ? null
+                                                : () => _openUserProfile(
+                                                      commenterId: commenterId,
+                                                      username: commenterName,
+                                                      avatarUrl: avatarUrl,
+                                                    ),
+                                            child: Text(
+                                              commenterName,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                             ),
-                                            TextSpan(text: ' $text'),
-                                          ],
-                                        ),
+                                          ),
+                                          Text(
+                                            ' $text',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium,
+                                          ),
+                                        ],
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
@@ -292,5 +331,33 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
         ),
       );
     }
+  }
+
+  void _openUserProfile({
+    required String commenterId,
+    required String username,
+    String? avatarUrl,
+  }) {
+    if (commenterId == widget.currentUserId) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(),
+            body: const ProfilePage(),
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: username,
+          userId: commenterId,
+          avatarUrl: avatarUrl,
+        ),
+      ),
+    );
   }
 }

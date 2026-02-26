@@ -69,15 +69,20 @@ class _TermsGate extends StatelessWidget {
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  const MainShell({
+    super.key,
+    this.initialIndex = 0,
+  });
+
+  final int initialIndex;
 
   @override
   State<MainShell> createState() => _MainShellState();
 }
 
 class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
-  int _previousIndex = 0;
+  late int _currentIndex;
+  late int _previousIndex;
   int _dmUnreadCount = 0;
 
   final _db = DatabaseService();
@@ -94,6 +99,8 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.initialIndex.clamp(0, 4);
+    _previousIndex = _currentIndex;
     _subscribeDmCount();
   }
 
