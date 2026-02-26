@@ -24,6 +24,24 @@ class DatabaseService {
         .toSet();
   }
 
+  Future<List<String>> _resolveMentionUserIds(String text) async {
+    final usernames = _extractMentionUsernames(text);
+    if (usernames.isEmpty) return <String>[];
+
+    final userIds = <String>{};
+    for (final username in usernames) {
+      try {
+        final user = await getUserByUsername(username);
+        if (user != null && user.uid.isNotEmpty) {
+          userIds.add(user.uid);
+        }
+      } catch (_) {
+        // Kullanıcı çözümleme başarısız olsa da post akışı devam etsin.
+      }
+    }
+    return userIds.toList();
+  }
+
   Future<void> _notifyMentions({
     required String senderId,
     required String text,
@@ -256,6 +274,7 @@ class DatabaseService {
   }) async {
     try {
       final postRef = _firestore.collection('posts').doc();
+      final taggedUserIds = await _resolveMentionUserIds(caption);
 
       await postRef.set({
         'postId': postRef.id,
@@ -263,6 +282,7 @@ class DatabaseService {
         'imageUrl': mediaUrl,
         'mediaType': mediaType,
         'caption': caption,
+        'taggedUserIds': taggedUserIds,
         'likes': 0,
         'commentCount': 0,
         'createdAt': FieldValue.serverTimestamp(),
@@ -352,8 +372,11 @@ class DatabaseService {
         throw Exception('Bu postu düzenleme yetkin yok');
       }
 
+      final taggedUserIds = await _resolveMentionUserIds(trimmedCaption);
+
       await postRef.update({
         'caption': trimmedCaption,
+        'taggedUserIds': taggedUserIds,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
@@ -436,6 +459,27 @@ class DatabaseService {
           (snapshot) =>
               snapshot.docs.map((doc) => PostModel.fromDocument(doc)).toList(),
         );
+  }
+
+  /// Kullanıcının etiketlendiği postları getir.
+  Stream<List<PostModel>> getTaggedPosts(String userId) {
+    if (userId.isEmpty) return Stream.value(<PostModel>[]);
+    return _firestore
+        .collection('posts')
+        .where('taggedUserIds', arrayContains: userId)
+        .snapshots()
+        .map((snapshot) {
+          final posts = snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .where((post) => post.imageUrl.isNotEmpty)
+              .toList();
+          posts.sort((a, b) {
+            final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return bDate.compareTo(aDate);
+          });
+          return posts;
+        });
   }
 
   /// Keşfet için postları getir (pagination destekli)

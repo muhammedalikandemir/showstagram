@@ -368,8 +368,11 @@ class _UserProfilePageState extends State<UserProfilePage>
                                 databaseService: _databaseService,
                                 userId: liveUser.uid,
                               ),
-                              const Center(
-                                child: Text('Etiketlenen içerikler yakında'),
+                              _UserTaggedGrid(
+                                databaseService: _databaseService,
+                                profileUserId: liveUser.uid,
+                                currentUserId:
+                                    FirebaseAuth.instance.currentUser?.uid,
                               ),
                             ],
                           ),
@@ -576,6 +579,120 @@ class _UserVideoGrid extends StatelessWidget {
                       size: 16,
                     ),
                   ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _UserTaggedGrid extends StatelessWidget {
+  const _UserTaggedGrid({
+    required this.databaseService,
+    required this.profileUserId,
+    this.currentUserId,
+  });
+
+  final DatabaseService databaseService;
+  final String profileUserId;
+  final String? currentUserId;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<PostModel>>(
+      stream: databaseService.getTaggedPosts(profileUserId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Etiketlenen postlar yüklenemedi: ${snapshot.error}'),
+          );
+        }
+
+        final posts = snapshot.data ?? <PostModel>[];
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('Henüz etiketlenen post yok'),
+          );
+        }
+
+        return GridView.builder(
+          itemCount: posts.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final post = posts[index];
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                final owner = await databaseService.getUser(post.userId);
+                if (!context.mounted) return;
+
+                final ownerUsername = (owner?.username.isNotEmpty ?? false)
+                    ? owner!.username
+                    : (owner?.displayName.isNotEmpty ?? false)
+                    ? owner!.displayName
+                    : 'user';
+                final shareDate = post.createdAt != null
+                    ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                    : 'Tarih bilinmiyor';
+
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailPage(
+                      username: ownerUsername,
+                      caption: post.caption,
+                      likeCount: post.likes,
+                      commentCount: post.commentCount,
+                      timeAgo: shareDate,
+                      imagePaths: const [],
+                      imageUrls: <String>[post.imageUrl],
+                      mediaType: post.mediaType,
+                      postId: post.postId,
+                      currentUserId: currentUserId,
+                      postOwnerId: post.userId,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: post.imageUrl,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey.shade200,
+                      alignment: Alignment.center,
+                      child: const CircularProgressIndicator(strokeWidth: 1.5),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: Colors.grey.shade300,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+                  if (post.mediaType == 'video')
+                    const Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Icon(
+                        Icons.movie_creation_outlined,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
                 ],
               ),
             );

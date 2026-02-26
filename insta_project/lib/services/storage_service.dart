@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:path/path.dart' as path;
 
 /// Firebase Storage işlemlerini yöneten servis sınıfı
 class StorageService {
@@ -15,11 +14,12 @@ class StorageService {
   /// [userId] - Kullanıcı ID'si
   /// Returns: Yüklenen dosyanın URL'i
   Future<String> uploadProfileImage({
-    required File file,
+    required XFile file,
     required String userId,
   }) async {
     try {
-      final String fileName = 'profile_${DateTime.now().millisecondsSinceEpoch}${path.extension(file.path)}';
+      final String fileName =
+          'profile_${DateTime.now().millisecondsSinceEpoch}${_extractExtension(file.path)}';
       final Reference storageRef = _storage
           .ref()
           .child('profile_images')
@@ -28,7 +28,7 @@ class StorageService {
 
       // Metadata belirle
       final SettableMetadata metadata = SettableMetadata(
-        contentType: _getContentType(file.path),
+        contentType: file.mimeType ?? _getContentType(file.path),
         customMetadata: {
           'userId': userId,
           'uploadedAt': DateTime.now().toIso8601String(),
@@ -36,7 +36,13 @@ class StorageService {
       );
 
       // Dosyayı yükle
-      final UploadTask uploadTask = storageRef.putFile(file, metadata);
+      final UploadTask uploadTask;
+      if (kIsWeb) {
+        final bytes = await file.readAsBytes();
+        uploadTask = storageRef.putData(bytes, metadata);
+      } else {
+        uploadTask = storageRef.putFile(File(file.path), metadata);
+      }
       
       // Yükleme ilerlemesini izle (opsiyonel)
       uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
@@ -65,8 +71,9 @@ class StorageService {
   }) async {
     try {
       final mimeType = file.mimeType;
-      final extension = path.extension(file.path).isNotEmpty
-          ? path.extension(file.path)
+      final effectiveExtension = _extractExtension(file.path);
+      final extension = effectiveExtension.isNotEmpty
+          ? effectiveExtension
           : _extensionFromMimeType(mimeType);
       final String fileName =
           'post_${DateTime.now().millisecondsSinceEpoch}$extension';
@@ -119,8 +126,9 @@ class StorageService {
   }) async {
     try {
       final mimeType = file.mimeType;
-      final extension = path.extension(file.path).isNotEmpty
-          ? path.extension(file.path)
+      final effectiveExtension = _extractExtension(file.path);
+      final extension = effectiveExtension.isNotEmpty
+          ? effectiveExtension
           : _extensionFromMimeType(mimeType);
       final String fileName =
           'story_${DateTime.now().millisecondsSinceEpoch}$extension';
@@ -238,7 +246,7 @@ class StorageService {
 
   /// Dosya uzantısına göre content type belirle
   String _getContentType(String filePath) {
-    final String extension = path.extension(filePath).toLowerCase();
+    final String extension = _extractExtension(filePath).toLowerCase();
     
     switch (extension) {
       case '.jpg':
@@ -270,7 +278,7 @@ class StorageService {
 
   /// Dosya tipini kontrol et (image veya video)
   String getMediaType(String filePath) {
-    final String extension = path.extension(filePath).toLowerCase();
+    final String extension = _extractExtension(filePath).toLowerCase();
     
     if (['.jpg', '.jpeg', '.png', '.gif', '.webp'].contains(extension)) {
       return 'image';
@@ -286,5 +294,13 @@ class StorageService {
     return uploadTask.snapshotEvents.map((snapshot) {
       return (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
     });
+  }
+
+  /// Web'de Platform erişimi gerektirmeden dosya uzantısı çıkarır.
+  String _extractExtension(String filePath) {
+    final normalized = filePath.trim();
+    final lastDot = normalized.lastIndexOf('.');
+    if (lastDot < 0 || lastDot == normalized.length - 1) return '';
+    return normalized.substring(lastDot);
   }
 }

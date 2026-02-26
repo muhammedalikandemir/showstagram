@@ -595,7 +595,10 @@ class _ProfilePageState extends State<ProfilePage>
                     _buildUserVideoPostsTab(
                       userId: currentUser.uid,
                     ),
-                    const Center(child: Text('Etiketlenen içerikler yakında')),
+                    _buildTaggedPostsGrid(
+                      profileUserId: currentUser.uid,
+                      currentUserId: currentUser.uid,
+                    ),
                   ],
                 ),
               ),
@@ -784,6 +787,113 @@ class _ProfilePageState extends State<ProfilePage>
                   alignment: Alignment.center,
                   child: const Icon(Icons.broken_image_outlined),
                 ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTaggedPostsGrid({
+    required String profileUserId,
+    required String currentUserId,
+  }) {
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getTaggedPosts(profileUserId),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Etiketlenen postlar yüklenemedi: ${snapshot.error}',
+              textAlign: TextAlign.center,
+            ),
+          );
+        }
+
+        final posts = snapshot.data ?? <PostModel>[];
+        if (posts.isEmpty) {
+          return const Center(
+            child: Text('Henüz etiketlendiğin post yok'),
+          );
+        }
+
+        return GridView.builder(
+          itemCount: posts.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 2,
+            mainAxisSpacing: 2,
+          ),
+          itemBuilder: (context, index) {
+            final post = posts[index];
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                final owner = await _databaseService.getUser(post.userId);
+                if (!context.mounted) return;
+
+                final ownerUsername = (owner?.username.isNotEmpty ?? false)
+                    ? owner!.username
+                    : (owner?.displayName.isNotEmpty ?? false)
+                    ? owner!.displayName
+                    : 'user';
+                final shareDate = post.createdAt != null
+                    ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                    : 'Tarih bilinmiyor';
+
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostDetailPage(
+                      username: ownerUsername,
+                      caption: post.caption,
+                      likeCount: post.likes,
+                      commentCount: post.commentCount,
+                      timeAgo: shareDate,
+                      imagePaths: const [],
+                      imageUrls: <String>[post.imageUrl],
+                      mediaType: post.mediaType,
+                      postId: post.postId,
+                      currentUserId: currentUserId,
+                      postOwnerId: post.userId,
+                    ),
+                  ),
+                );
+              },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: post.imageUrl,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                    placeholder: (context, url) => Container(
+                      color: Colors.grey.shade200,
+                      alignment: Alignment.center,
+                      child: const CircularProgressIndicator(strokeWidth: 1.5),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: Colors.grey.shade300,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.broken_image_outlined),
+                    ),
+                  ),
+                  if (post.mediaType == 'video')
+                    const Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Icon(
+                        Icons.movie_creation_outlined,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                ],
               ),
             );
           },

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
+import 'dart:typed_data';
 
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
@@ -35,7 +35,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   late final TextEditingController _displayNameController;
   late final TextEditingController _bioController;
 
-  File? _selectedProfileImage;
+  XFile? _selectedProfileImage;
+  Uint8List? _selectedProfileImageBytes;
   bool _isSaving = false;
 
   @override
@@ -58,9 +59,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     try {
       final picked = await _imagePicker.pickImage(source: source);
       if (picked == null) return;
+      final bytes = await picked.readAsBytes();
 
       setState(() {
-        _selectedProfileImage = File(picked.path);
+        _selectedProfileImage = picked;
+        _selectedProfileImageBytes = bytes;
       });
     } catch (e) {
       if (!mounted) return;
@@ -189,12 +192,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
               children: [
                 CircleAvatar(
                   radius: 38,
-                  backgroundImage: _selectedProfileImage != null
-                      ? FileImage(_selectedProfileImage!)
+                  backgroundImage: _selectedProfileImageBytes != null
+                      ? MemoryImage(_selectedProfileImageBytes!)
                       : widget.initialPhotoUrl.isNotEmpty
                           ? NetworkImage(widget.initialPhotoUrl)
                           : null,
-                  child: (_selectedProfileImage == null &&
+                  child: (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
                       ? const Icon(Icons.person, size: 30)
                       : null,
