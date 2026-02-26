@@ -30,16 +30,36 @@ GÜN-3 24.02
 
 - YAPILDI Ayarlar ve Profil sayfası sağ üst 3 çizgi sayfası ve işlevleri yapılacak.(tema değiştirme, engellenen hesaplar, Kaydedilenler vb.)
 - YAPILDI Hesaptan çıkma vb. hesap ayaları yapılacak.
-- Uygulamadaki tüm bulutsal sekron ayarlamaları yapılacak örn beğenme takip etme vb.
-- Bildirim
-- ÖNCEKİ GÜN YAPILACAKLAARI...
+- YAPILDI Uygulamadaki tüm bulutsal sekron ayarlamaları yapılacak örn beğenme takip etme vb.
+- YAPILIYOR Bildirim
 
 -Bilal
 -------------------------------------------------------------------------------------------
 
 GÜN-4 25.02
-1- Seçenekler ve Hesap ayarları kısmı eklendi.
+1- Seçenekler ve Hesap ayarları kısmı eklendi. Hesap ayarları, görünüm ve dil, Çıkış yapma, Beğenilen, yorum atılan, Kaydedilen ve Engellenler(Gönderi kaydetme ve Kullanıcı Engelleme fonk yapılmadı) Çalışıyor.
+2- Bildirim için temel oluşturuldu ancak test ve uygulaması yapılmadı.
+3- Firebase kuralları düzenlenmeye çalışıldı.
 
 
-- Seçenekler ve Hesap ayarları kısmı için görsel iyileştirmeler yapılacak.
+- YAPILDI Seçenekler ve Hesap ayarları kısmı için görsel iyileştirmeler yapılacak.
+- Uygulamadaki temel sayfalar elden geçirilmeli bazı noktaları düzenlemeli.
+- Uygulama ismi değiştirilmeli.
+* Takip sistemi optimize edilmeli şuan için yapıtığm teste çalışmadı 
+*    HATA: "Exception: Takip işlemi başarısız: [cloud_firestore/permission-denied] The caller does not have permission to execute the specified operation".
+* Videoların ve gönderilerin yüklenme hızı optimize edilmeli cash ve çerez işlemleri kontorl edilmeli.
+* Beğenilen gönderiler kısmında videolar yüklenmiyor.
+* Beğeni Sekronizasyonu kontorl edilmeli geçikme durumu ve bazen beğeni sayaçı hatalı gösteriyor. bu konuda genel bir optimizasyon sağlanmalı.
+* Keşfeteki postlarda profile gidilmesi için profil fotoğrafı işlevsel hale getirilmeli.
+- Admin sayfası uygulama geçrilmeli ve optimize edilmeli.
+- Bildirim sistemi çalışır hale getirilmeli.
+- Storiye galariden veya dosya yöneticisinden fotoğraf veya video yükleme.
+- + Bir kullanıcı için sosyal graph oluşturulmalı.
+- + Takipleşme önerileri.
+- +++ Gönderi yüklerken filtre yükleme göderi üzerine fotoğraf yazma vb. işlevler.
+
+saat 3:00 şimdilik bu kadar yarın görüşmek üzere sevgili günlük.
+
+-Bilal
+-------------------------------------------------------------------------------------------
 
