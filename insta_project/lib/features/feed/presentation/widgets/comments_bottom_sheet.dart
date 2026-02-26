@@ -210,6 +210,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                               context,
                                             ).textTheme.bodyMedium,
                                             currentUserId: widget.currentUserId,
+                                            sourcePostId: widget.postId,
                                           ),
                                         ],
                                       ),

@@ -264,6 +264,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           text: ' $_displayCaption',
                           style: textTheme.bodyMedium,
                           currentUserId: widget.currentUserId,
+                          sourcePostId: widget.postId,
                         ),
                       ],
                     ),

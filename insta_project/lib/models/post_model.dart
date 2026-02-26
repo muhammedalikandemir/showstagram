@@ -10,6 +10,7 @@ class PostModel {
   final int likes;
   final int commentCount;
   final List<String> taggedUserIds;
+  final List<String> hashtags;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -22,6 +23,7 @@ class PostModel {
     this.likes = 0,
     this.commentCount = 0,
     this.taggedUserIds = const [],
+    this.hashtags = const [],
     this.createdAt,
     this.updatedAt,
   });
@@ -42,6 +44,10 @@ class PostModel {
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
           .toList(),
+      hashtags: (data['hashtags'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
     );
@@ -58,6 +64,10 @@ class PostModel {
       likes: json['likes'] ?? 0,
       commentCount: json['commentCount'] ?? 0,
       taggedUserIds: (json['taggedUserIds'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList(),
+      hashtags: (json['hashtags'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
           .toList(),
@@ -81,6 +91,7 @@ class PostModel {
       'likes': likes,
       'commentCount': commentCount,
       'taggedUserIds': taggedUserIds,
+      'hashtags': hashtags,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
     };
@@ -97,6 +108,7 @@ class PostModel {
       'likes': likes,
       'commentCount': commentCount,
       'taggedUserIds': taggedUserIds,
+      'hashtags': hashtags,
       'updatedAt': FieldValue.serverTimestamp(),
     };
   }
@@ -111,6 +123,7 @@ class PostModel {
     int? likes,
     int? commentCount,
     List<String>? taggedUserIds,
+    List<String>? hashtags,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -123,6 +136,7 @@ class PostModel {
       likes: likes ?? this.likes,
       commentCount: commentCount ?? this.commentCount,
       taggedUserIds: taggedUserIds ?? this.taggedUserIds,
+      hashtags: hashtags ?? this.hashtags,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

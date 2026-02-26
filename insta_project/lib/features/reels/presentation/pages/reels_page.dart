@@ -6,6 +6,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/widgets/comments_bottom_sheet.dart';
+import '../../../feed/presentation/widgets/mention_text.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 
 class ReelsPage extends StatefulWidget {
@@ -211,9 +212,19 @@ class _ReelsPageState extends State<ReelsPage> {
                               ),
                               if (reel.caption.trim().isNotEmpty) ...[
                                 const SizedBox(height: 6),
-                                Text(
-                                  reel.caption,
+                                MentionText(
+                                  text: reel.caption,
+                                  currentUserId: currentUserId,
+                                  sourcePostId: reel.postId,
                                   style: const TextStyle(color: Colors.white),
+                                  mentionStyle: const TextStyle(
+                                    color: Color(0xFF90CAF9),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  hashtagStyle: const TextStyle(
+                                    color: Color(0xFFFFE082),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                   maxLines: 3,
                                   overflow: TextOverflow.ellipsis,
                                 ),

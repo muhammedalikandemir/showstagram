@@ -140,6 +140,8 @@ class _SearchPageState extends State<SearchPage> {
               Expanded(
                 child: trimmedQuery.isEmpty
                     ? _buildExploreGrid(currentUser)
+                    : trimmedQuery.startsWith('#')
+                        ? _buildHashtagResults(currentUser, trimmedQuery)
                     : StreamBuilder<List<UserModel>>(
                         stream: _databaseService.searchUsers(trimmedQuery),
                         builder: (context, snapshot) {
@@ -466,6 +468,152 @@ class _SearchPageState extends State<SearchPage> {
                   );
                 },
               ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildHashtagResults(User? currentUser, String query) {
+    if (currentUser == null) {
+      return const Center(child: Text('Hashtag araması için giriş yapın'));
+    }
+
+    final hashtag = query.replaceFirst('#', '').trim().toLowerCase();
+    if (hashtag.isEmpty) {
+      return const Center(child: Text('Hashtag yazın. Örnek: #flutter'));
+    }
+
+    return StreamBuilder<List<PostModel>>(
+      stream: _databaseService.getPostsByHashtag(hashtag),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Text('Hashtag sonuçları yüklenemedi: ${snapshot.error}'),
+          );
+        }
+
+        final posts = snapshot.data ?? <PostModel>[];
+        if (posts.isEmpty) {
+          return Center(
+            child: Text('#$hashtag için gönderi bulunamadı'),
+          );
+        }
+
+        final reelPosts = posts.where((p) => p.mediaType == 'video').toList();
+        final userIds = posts.map((post) => post.userId).toSet().toList();
+        return FutureBuilder<List<UserModel>>(
+          future: _databaseService.getUsersByIds(userIds),
+          builder: (context, usersSnapshot) {
+            final userMap = <String, UserModel>{
+              for (final user in (usersSnapshot.data ?? <UserModel>[]))
+                user.uid: user,
+            };
+
+            return GridView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: posts.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 2,
+                mainAxisSpacing: 2,
+              ),
+              itemBuilder: (context, index) {
+                final post = posts[index];
+                final author = userMap[post.userId];
+                final username = (author?.username.isNotEmpty ?? false)
+                    ? author!.username
+                    : (author?.displayName.isNotEmpty ?? false)
+                        ? author!.displayName
+                        : 'user';
+                void openPost() {
+                  if (post.mediaType == 'video') {
+                    final initialIndex =
+                        reelPosts.indexWhere((r) => r.postId == post.postId);
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ReelsPage(
+                          initialReels: reelPosts,
+                          initialIndex: initialIndex >= 0 ? initialIndex : 0,
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PostDetailPage(
+                        username: username,
+                        caption: post.caption,
+                        likeCount: post.likes,
+                        commentCount: post.commentCount,
+                        timeAgo: post.createdAt != null
+                            ? _formatTimeAgo(post.createdAt!, now: DateTime.now())
+                            : 'now',
+                        imagePaths: const [],
+                        imageUrls: <String>[post.imageUrl],
+                        mediaType: post.mediaType,
+                        postId: post.postId,
+                        currentUserId: currentUser.uid,
+                        postOwnerId: post.userId,
+                      ),
+                    ),
+                  );
+                }
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: openPost,
+                  child: post.mediaType == 'video'
+                      ? Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            IgnorePointer(
+                              child: NetworkVideoPlayer(
+                                videoUrl: post.imageUrl,
+                                autoPlay: false,
+                                looping: true,
+                                muted: true,
+                                fit: BoxFit.cover,
+                                showPlayOverlay: false,
+                                tapBehavior: NetworkVideoTapBehavior.none,
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: openPost,
+                              ),
+                            ),
+                            const Positioned(
+                              right: 6,
+                              top: 6,
+                              child: Icon(
+                                Icons.movie_creation_outlined,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Image.network(
+                          post.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: Colors.grey.shade300,
+                              alignment: Alignment.center,
+                              child: const Icon(Icons.broken_image_outlined),
+                            );
+                          },
+                        ),
+                );
+              },
             );
           },
         );

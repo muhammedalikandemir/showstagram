@@ -11,6 +11,7 @@ class DatabaseService {
 
   static const int _whereInBatchSize = 30;
   static final RegExp _mentionRegex = RegExp(r'@([a-zA-Z0-9._]{3,30})');
+  static final RegExp _hashtagRegex = RegExp(r'#([a-zA-Z0-9_]{1,50})');
 
   String _buildDmThreadId(String userA, String userB) {
     final ids = [userA, userB]..sort();
@@ -23,6 +24,16 @@ class DatabaseService {
         .map((m) => (m.group(1) ?? '').trim().toLowerCase())
         .where((username) => username.isNotEmpty)
         .toSet();
+  }
+
+  List<String> _extractHashtags(String text) {
+    if (text.trim().isEmpty) return const <String>[];
+    return _hashtagRegex
+        .allMatches(text)
+        .map((m) => (m.group(1) ?? '').trim().toLowerCase())
+        .where((tag) => tag.isNotEmpty)
+        .toSet()
+        .toList();
   }
 
   Future<List<String>> _resolveMentionUserIds(String text) async {
@@ -329,6 +340,7 @@ class DatabaseService {
     try {
       final postRef = _firestore.collection('posts').doc();
       final taggedUserIds = await _resolveMentionUserIds(caption);
+      final hashtags = _extractHashtags(caption);
 
       await postRef.set({
         'postId': postRef.id,
@@ -337,6 +349,7 @@ class DatabaseService {
         'mediaType': mediaType,
         'caption': caption,
         'taggedUserIds': taggedUserIds,
+        'hashtags': hashtags,
         'likes': 0,
         'commentCount': 0,
         'createdAt': FieldValue.serverTimestamp(),
@@ -427,10 +440,12 @@ class DatabaseService {
       }
 
       final taggedUserIds = await _resolveMentionUserIds(trimmedCaption);
+      final hashtags = _extractHashtags(trimmedCaption);
 
       await postRef.update({
         'caption': trimmedCaption,
         'taggedUserIds': taggedUserIds,
+        'hashtags': hashtags,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
@@ -521,6 +536,29 @@ class DatabaseService {
     return _firestore
         .collection('posts')
         .where('taggedUserIds', arrayContains: userId)
+        .snapshots()
+        .map((snapshot) {
+          final posts = snapshot.docs
+              .map((doc) => PostModel.fromDocument(doc))
+              .where((post) => post.imageUrl.isNotEmpty)
+              .toList();
+          posts.sort((a, b) {
+            final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return bDate.compareTo(aDate);
+          });
+          return posts;
+        });
+  }
+
+  /// Hashtag'e göre postları getir.
+  Stream<List<PostModel>> getPostsByHashtag(String hashtag) {
+    final normalized = hashtag.trim().toLowerCase();
+    if (normalized.isEmpty) return Stream.value(<PostModel>[]);
+
+    return _firestore
+        .collection('posts')
+        .where('hashtags', arrayContains: normalized)
         .snapshots()
         .map((snapshot) {
           final posts = snapshot.docs
