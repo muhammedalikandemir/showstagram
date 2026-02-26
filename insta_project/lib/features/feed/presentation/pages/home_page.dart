@@ -8,6 +8,7 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../dm/presentation/pages/dm_inbox_page.dart';
+import '../../../activity/presentation/pages/activity_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -121,8 +122,36 @@ class HomePage extends StatelessWidget {
                       children: [
                         IconButton(
                           tooltip: 'Likes',
-                          onPressed: () {},
-                          icon: const Icon(Icons.favorite_border),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ActivityPage(),
+                              ),
+                            );
+                          },
+                          icon: currentUser == null
+                              ? const Icon(Icons.favorite_border)
+                              : StreamBuilder<List<Map<String, dynamic>>>(
+                                  stream: _databaseService.getNotifications(
+                                    currentUser.uid,
+                                  ),
+                                  builder: (context, snapshot) {
+                                    final unreadCount = (snapshot.data ?? [])
+                                        .where((n) => n['isRead'] == false)
+                                        .length;
+
+                                    return Badge(
+                                      isLabelVisible: unreadCount > 0,
+                                      label: Text(
+                                        unreadCount > 99
+                                            ? '99+'
+                                            : '$unreadCount',
+                                        style: const TextStyle(fontSize: 10),
+                                      ),
+                                      child: const Icon(Icons.favorite_border),
+                                    );
+                                  },
+                                ),
                         ),
                         IconButton(
                           tooltip: 'Messages',

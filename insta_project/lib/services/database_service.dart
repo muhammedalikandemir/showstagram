@@ -445,6 +445,18 @@ class DatabaseService {
     }
   }
 
+  /// Post ID ile tek post getir
+  Future<PostModel?> getPostById(String postId) async {
+    if (postId.isEmpty) return null;
+    try {
+      final doc = await _firestore.collection('posts').doc(postId).get();
+      if (!doc.exists) return null;
+      return PostModel.fromDocument(doc);
+    } catch (e) {
+      throw Exception('Post alınamadı: $e');
+    }
+  }
+
   // ==================== LIKE OPERATIONS ====================
 
   /// Post'u beğen (atomic WriteBatch + bildirim)
@@ -680,6 +692,13 @@ class DatabaseService {
           'followers': FieldValue.increment(-1),
         });
       });
+
+      // Bildirim gönder
+      await _createNotification(
+        recipientId: followingId,
+        senderId: followerId,
+        type: 'unfollow',
+      );
 
     } catch (e) {
       throw Exception('Takipten çıkma işlemi başarısız: $e');

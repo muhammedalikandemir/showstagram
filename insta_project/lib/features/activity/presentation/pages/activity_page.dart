@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../feed/presentation/pages/post_detail_page.dart';
+import '../../../profile/presentation/pages/profile_page.dart';
+import '../../../profile/presentation/pages/user_profile_page.dart';
 
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
@@ -42,6 +45,8 @@ class _ActivityPageState extends State<ActivityPage> {
         return Icons.favorite;
       case 'follow':
         return Icons.person_add;
+      case 'unfollow':
+        return Icons.person_remove;
       case 'comment':
         return Icons.chat_bubble;
       case 'mention':
@@ -58,6 +63,8 @@ class _ActivityPageState extends State<ActivityPage> {
         return Colors.redAccent;
       case 'follow':
         return Colors.blueAccent;
+      case 'unfollow':
+        return Colors.grey;
       case 'comment':
         return Colors.green;
       case 'mention':
@@ -75,6 +82,8 @@ class _ActivityPageState extends State<ActivityPage> {
         return 'gönderini beğendi';
       case 'follow':
         return 'seni takip etmeye başladı';
+      case 'unfollow':
+        return 'seni takipten çıktı';
       case 'comment':
         final text = (notif['commentText'] ?? '') as String;
         return text.isNotEmpty ? 'yorum yaptı: "$text"' : 'yorumunda senden bahsetti';
@@ -83,6 +92,97 @@ class _ActivityPageState extends State<ActivityPage> {
       default:
         return 'bildirim gönderdi';
     }
+  }
+
+  Future<void> _markReadIfNeeded({
+    required String notificationId,
+    required bool isRead,
+  }) async {
+    if (notificationId.isEmpty || isRead) return;
+    await _db.markNotificationRead(notificationId);
+  }
+
+  Future<void> _openSenderProfile({
+    required String currentUserId,
+    required String senderId,
+    required String username,
+    String? avatarUrl,
+    required String notificationId,
+    required bool isRead,
+  }) async {
+    await _markReadIfNeeded(notificationId: notificationId, isRead: isRead);
+    if (!mounted) return;
+
+    if (senderId == currentUserId) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(),
+            body: const ProfilePage(),
+          ),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: username,
+          userId: senderId,
+          avatarUrl: avatarUrl,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openNotificationContent({
+    required Map<String, dynamic> notif,
+    required String currentUserId,
+    required String notificationId,
+    required bool isRead,
+  }) async {
+    await _markReadIfNeeded(notificationId: notificationId, isRead: isRead);
+    if (!mounted) return;
+
+    final type = (notif['type'] ?? '') as String;
+    if (type != 'like' && type != 'comment') return;
+
+    final postId = (notif['postId'] ?? '').toString();
+    if (postId.isEmpty) return;
+
+    final post = await _db.getPostById(postId);
+    if (!mounted || post == null) return;
+
+    final author = await _db.getUser(post.userId);
+    if (!mounted) return;
+
+    final username = (author?.username.isNotEmpty ?? false)
+        ? author!.username
+        : (author?.displayName.isNotEmpty ?? false)
+            ? author!.displayName
+            : 'user';
+
+    final timeAgo = post.createdAt != null ? _formatTimeAgo(post.createdAt!) : 'now';
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PostDetailPage(
+          username: username,
+          caption: post.caption,
+          likeCount: post.likes,
+          commentCount: post.commentCount,
+          timeAgo: timeAgo,
+          imagePaths: const [],
+          imageUrls: <String>[post.imageUrl],
+          mediaType: post.mediaType,
+          postId: post.postId,
+          currentUserId: currentUserId,
+          postOwnerId: post.userId,
+          openCommentsOnOpen: type == 'comment',
+        ),
+      ),
+    );
   }
 
   @override
@@ -181,27 +281,36 @@ class _ActivityPageState extends State<ActivityPage> {
                 : '@kullanıcı';
             final avatarUrl =
                 senderUser?.photoUrl.isNotEmpty == true ? senderUser!.photoUrl : null;
+            final rawUsername = senderUser?.username.isNotEmpty == true
+                ? senderUser!.username
+                : senderUser?.displayName.isNotEmpty == true
+                    ? senderUser!.displayName
+                    : 'user';
 
-            return InkWell(
-              onTap: () async {
-                if (notifId.isNotEmpty && !isRead) {
-                  await _db.markNotificationRead(notifId);
-                }
-                // TODO: postId varsa PostDetailPage'e git
-              },
-              child: Container(
-                color: isRead ? null : Theme.of(context).colorScheme.primary.withValues(alpha: 0.06),
-                child: ListTile(
-                  leading: Stack(
+            return Container(
+              color: isRead
+                  ? null
+                  : Theme.of(context).colorScheme.primary.withValues(alpha: 0.06),
+              child: ListTile(
+                leading: GestureDetector(
+                  onTap: senderId.isEmpty
+                      ? null
+                      : () => _openSenderProfile(
+                            currentUserId: currentUserId,
+                            senderId: senderId,
+                            username: rawUsername,
+                            avatarUrl: avatarUrl,
+                            notificationId: notifId,
+                            isRead: isRead,
+                          ),
+                  child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       CircleAvatar(
                         backgroundImage: avatarUrl != null
                             ? CachedNetworkImageProvider(avatarUrl)
                             : null,
-                        child: avatarUrl == null
-                            ? const Icon(Icons.person)
-                            : null,
+                        child: avatarUrl == null ? const Icon(Icons.person) : null,
                       ),
                       Positioned(
                         right: -4,
@@ -218,7 +327,16 @@ class _ActivityPageState extends State<ActivityPage> {
                       ),
                     ],
                   ),
-                  title: RichText(
+                ),
+                title: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _openNotificationContent(
+                    notif: notif,
+                    currentUserId: currentUserId,
+                    notificationId: notifId,
+                    isRead: isRead,
+                  ),
+                  child: RichText(
                     text: TextSpan(
                       style: Theme.of(context).textTheme.bodyMedium,
                       children: [
@@ -230,14 +348,14 @@ class _ActivityPageState extends State<ActivityPage> {
                       ],
                     ),
                   ),
-                  subtitle: timeAgoStr.isNotEmpty ? Text(timeAgoStr) : null,
-                  trailing: !isRead
-                      ? const CircleAvatar(
-                          radius: 5,
-                          backgroundColor: Colors.blueAccent,
-                        )
-                      : null,
                 ),
+                subtitle: timeAgoStr.isNotEmpty ? Text(timeAgoStr) : null,
+                trailing: !isRead
+                    ? const CircleAvatar(
+                        radius: 5,
+                        backgroundColor: Colors.blueAccent,
+                      )
+                    : null,
               ),
             );
           },
@@ -246,4 +364,3 @@ class _ActivityPageState extends State<ActivityPage> {
     );
   }
 }
-

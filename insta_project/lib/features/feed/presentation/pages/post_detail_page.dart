@@ -28,6 +28,7 @@ class PostDetailPage extends StatefulWidget {
     this.postOwnerId,
     this.location,
     this.openedFromUserProfile = false,
+    this.openCommentsOnOpen = false,
   });
 
   final String username;
@@ -43,6 +44,7 @@ class PostDetailPage extends StatefulWidget {
   final String? postOwnerId;
   final String? location;
   final bool openedFromUserProfile;
+  final bool openCommentsOnOpen;
 
   @override
   State<PostDetailPage> createState() => _PostDetailPageState();
@@ -64,6 +66,13 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _displayLikeCount = widget.likeCount;
     _displayCommentCount = widget.commentCount;
     _displayCaption = widget.caption;
+
+    if (widget.openCommentsOnOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _openCommentsSheet();
+      });
+    }
   }
 
   @override
