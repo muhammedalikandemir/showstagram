@@ -105,10 +105,28 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                   subtitle: user.displayName.isNotEmpty
                       ? Text(user.displayName)
                       : null,
-                  trailing: TextButton(
-                    onPressed: () => _unblock(user.uid),
-                    child: const Text('Engeli Kaldır'),
-                  ),
+                  onTap: () async {
+                    final action = await showModalBottomSheet<String>(
+                      context: context,
+                      builder: (sheetContext) => SafeArea(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.lock_open),
+                              title: const Text('Engeli Kaldır'),
+                              onTap: () => Navigator.of(sheetContext).pop(
+                                'unblock',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                    if (action == 'unblock') {
+                      await _unblock(user.uid);
+                    }
+                  },
                 );
               },
             ),

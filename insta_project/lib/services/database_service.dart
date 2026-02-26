@@ -15,6 +15,56 @@ class DatabaseService {
   static final RegExp _mentionRegex = RegExp(r'@([a-zA-Z0-9._]{3,30})');
   static final RegExp _hashtagRegex = RegExp(r'#([a-zA-Z0-9_]{1,50})');
 
+  Future<Set<String>> _getBlockedUserIdsOnce(String userId) async {
+    if (userId.isEmpty) return <String>{};
+    try {
+      final blockedByMeFuture = _firestore
+          .collection('blocks')
+          .where('blockerId', isEqualTo: userId)
+          .get();
+      final blockedMeFuture = _firestore
+          .collection('blocks')
+          .where('blockedId', isEqualTo: userId)
+          .get();
+
+      final results = await Future.wait([blockedByMeFuture, blockedMeFuture]);
+      final blockedByMe = results[0];
+      final blockedMe = results[1];
+
+      final ids = <String>{};
+      for (final doc in blockedByMe.docs) {
+        final blockedId = (doc.data()['blockedId'] ?? '').toString();
+        if (blockedId.isNotEmpty) ids.add(blockedId);
+      }
+      for (final doc in blockedMe.docs) {
+        final blockerId = (doc.data()['blockerId'] ?? '').toString();
+        if (blockerId.isNotEmpty) ids.add(blockerId);
+      }
+      return ids;
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<bool> _isBlockedBetween(String userA, String userB) async {
+    if (userA.isEmpty || userB.isEmpty || userA == userB) return false;
+    try {
+      final direct = await _firestore
+          .collection('blocks')
+          .doc('${userA}_$userB')
+          .get();
+      if (direct.exists) return true;
+
+      final reverse = await _firestore
+          .collection('blocks')
+          .doc('${userB}_$userA')
+          .get();
+      return reverse.exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
   String _buildDmThreadId(String userA, String userB) {
     final ids = [userA, userB]..sort();
     return '${ids.first}_${ids.last}';
@@ -92,6 +142,12 @@ class DatabaseService {
   /// Kullanıcı bilgilerini getir
   Future<UserModel?> getUser(String userId) async {
     try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      if (currentUserId.isNotEmpty &&
+          currentUserId != userId &&
+          await _isBlockedBetween(currentUserId, userId)) {
+        return null;
+      }
       final doc = await _firestore.collection('users').doc(userId).get();
       if (doc.exists) {
         return UserModel.fromDocument(doc);
@@ -124,7 +180,14 @@ class DatabaseService {
           .get();
 
       if (snapshot.docs.isEmpty) return null;
-      return UserModel.fromDocument(snapshot.docs.first);
+      final user = UserModel.fromDocument(snapshot.docs.first);
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      if (currentUserId.isNotEmpty &&
+          currentUserId != user.uid &&
+          await _isBlockedBetween(currentUserId, user.uid)) {
+        return null;
+      }
+      return user;
     } catch (e) {
       throw Exception('Kullanıcı alınamadı: $e');
     }
@@ -186,10 +249,20 @@ class DatabaseService {
         .where('username', isLessThanOrEqualTo: '${query.toLowerCase()}\uf8ff')
         .limit(20)
         .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => UserModel.fromDocument(doc)).toList(),
-        );
+        .asyncMap((snapshot) async {
+          final users = snapshot.docs
+              .map((doc) => UserModel.fromDocument(doc))
+              .toList();
+          final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+          if (currentUserId.isEmpty) return users;
+          final blockedIds = await _getBlockedUserIdsOnce(currentUserId);
+          return users
+              .where(
+                (user) =>
+                    user.uid == currentUserId || !blockedIds.contains(user.uid),
+              )
+              .toList();
+        });
   }
 
   /// Kullanıcı adının müsait olup olmadığını kontrol et
@@ -221,6 +294,11 @@ class DatabaseService {
     if (userIds.isEmpty) return <UserModel>[];
 
     try {
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final blockedIds = currentUserId.isEmpty
+          ? <String>{}
+          : await _getBlockedUserIdsOnce(currentUserId);
+
       final Map<String, UserModel> usersById = {};
 
       for (int i = 0; i < userIds.length; i += _whereInBatchSize) {
@@ -240,7 +318,13 @@ class DatabaseService {
       }
 
       return userIds
-          .where((id) => usersById.containsKey(id))
+          .where(
+            (id) =>
+                usersById.containsKey(id) &&
+                (currentUserId.isEmpty ||
+                    id == currentUserId ||
+                    !blockedIds.contains(id)),
+          )
           .map((id) => usersById[id]!)
           .toList();
     } catch (e) {
@@ -514,8 +598,10 @@ class DatabaseService {
             .snapshots()) {
       try {
         final user = await getUser(userId);
+        final blockedIds = await _getBlockedUserIdsOnce(userId);
         final followedUserIds = followsSnapshot.docs
             .map((doc) => doc.data()['followingId'] as String)
+            .where((id) => !blockedIds.contains(id))
             .toList();
 
         final feedUserIds = <String>{userId, ...followedUserIds}.toList();
@@ -540,7 +626,9 @@ class DatabaseService {
               .get();
 
           allPosts.addAll(
-            postsSnapshot.docs.map((doc) => PostModel.fromDocument(doc)),
+            postsSnapshot.docs
+                .map((doc) => PostModel.fromDocument(doc))
+                .where((post) => !blockedIds.contains(post.userId)),
           );
         }
 
@@ -580,15 +668,20 @@ class DatabaseService {
   /// Kullanıcının postlarını getir (sunucu taraflı sıralama)
   /// posts koleksiyonunda userId+createdAt composite index gerekir
   Stream<List<PostModel>> getUserPosts(String userId) {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
     return _firestore
         .collection('posts')
         .where('userId', isEqualTo: userId)
         .orderBy('createdAt', descending: true)
         .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs.map((doc) => PostModel.fromDocument(doc)).toList(),
-        );
+        .asyncMap((snapshot) async {
+          if (currentUserId.isNotEmpty &&
+              currentUserId != userId &&
+              await _isBlockedBetween(currentUserId, userId)) {
+            return <PostModel>[];
+          }
+          return snapshot.docs.map((doc) => PostModel.fromDocument(doc)).toList();
+        });
   }
 
   /// Kullanıcının etiketlendiği postları getir.
@@ -598,10 +691,20 @@ class DatabaseService {
         .collection('posts')
         .where('taggedUserIds', arrayContains: userId)
         .snapshots()
-        .map((snapshot) {
+        .asyncMap((snapshot) async {
+          final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+          final blockedIds = currentUserId.isEmpty
+              ? <String>{}
+              : await _getBlockedUserIdsOnce(currentUserId);
           final posts = snapshot.docs
               .map((doc) => PostModel.fromDocument(doc))
-              .where((post) => post.imageUrl.isNotEmpty)
+              .where(
+                (post) =>
+                    post.imageUrl.isNotEmpty &&
+                    (currentUserId.isEmpty ||
+                        post.userId == currentUserId ||
+                        !blockedIds.contains(post.userId)),
+              )
               .toList();
           posts.sort((a, b) {
             final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -621,10 +724,20 @@ class DatabaseService {
         .collection('posts')
         .where('hashtags', arrayContains: normalized)
         .snapshots()
-        .map((snapshot) {
+        .asyncMap((snapshot) async {
+          final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+          final blockedIds = currentUserId.isEmpty
+              ? <String>{}
+              : await _getBlockedUserIdsOnce(currentUserId);
           final posts = snapshot.docs
               .map((doc) => PostModel.fromDocument(doc))
-              .where((post) => post.imageUrl.isNotEmpty)
+              .where(
+                (post) =>
+                    post.imageUrl.isNotEmpty &&
+                    (currentUserId.isEmpty ||
+                        post.userId == currentUserId ||
+                        !blockedIds.contains(post.userId)),
+              )
               .toList();
           posts.sort((a, b) {
             final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -649,7 +762,19 @@ class DatabaseService {
         query = query.startAfterDocument(lastDocument);
       }
       final snapshot = await query.get();
-      return snapshot.docs.map((doc) => PostModel.fromDocument(doc)).toList();
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final blockedIds = currentUserId.isEmpty
+          ? <String>{}
+          : await _getBlockedUserIdsOnce(currentUserId);
+      return snapshot.docs
+          .map((doc) => PostModel.fromDocument(doc))
+          .where(
+            (post) =>
+                currentUserId.isEmpty ||
+                post.userId == currentUserId ||
+                !blockedIds.contains(post.userId),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Keşfet postları yüklenemedi: $e');
     }
@@ -671,9 +796,19 @@ class DatabaseService {
         query = query.startAfterDocument(lastDocument);
       }
       final snapshot = await query.get();
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final blockedIds = currentUserId.isEmpty
+          ? <String>{}
+          : await _getBlockedUserIdsOnce(currentUserId);
       return snapshot.docs
           .map((doc) => PostModel.fromDocument(doc))
-          .where((post) => post.imageUrl.isNotEmpty)
+          .where(
+            (post) =>
+                post.imageUrl.isNotEmpty &&
+                (currentUserId.isEmpty ||
+                    post.userId == currentUserId ||
+                    !blockedIds.contains(post.userId)),
+          )
           .toList();
     } catch (e) {
       throw Exception('Reels yüklenemedi: $e');
@@ -696,7 +831,19 @@ class DatabaseService {
       }
 
       final snapshot = await query.get();
-      return snapshot.docs.map((doc) => PostModel.fromDocument(doc)).toList();
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final blockedIds = currentUserId.isEmpty
+          ? <String>{}
+          : await _getBlockedUserIdsOnce(currentUserId);
+      return snapshot.docs
+          .map((doc) => PostModel.fromDocument(doc))
+          .where(
+            (post) =>
+                currentUserId.isEmpty ||
+                post.userId == currentUserId ||
+                !blockedIds.contains(post.userId),
+          )
+          .toList();
     } catch (e) {
       throw Exception('Post\'lar yüklenemedi: $e');
     }
@@ -708,7 +855,14 @@ class DatabaseService {
     try {
       final doc = await _firestore.collection('posts').doc(postId).get();
       if (!doc.exists) return null;
-      return PostModel.fromDocument(doc);
+      final post = PostModel.fromDocument(doc);
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+      if (currentUserId.isNotEmpty &&
+          currentUserId != post.userId &&
+          await _isBlockedBetween(currentUserId, post.userId)) {
+        return null;
+      }
+      return post;
     } catch (e) {
       throw Exception('Post alınamadı: $e');
     }
@@ -878,6 +1032,9 @@ class DatabaseService {
         throw Exception('Takip işlemi için kullanıcı bilgisi eksik');
       }
       if (followerId == followingId) return;
+      if (await _isBlockedBetween(followerId, followingId)) {
+        throw Exception('Bu kullanıcı ile etkileşim engellendi');
+      }
 
       final followRef = _firestore
           .collection('follows')
@@ -922,7 +1079,11 @@ class DatabaseService {
   }
 
   /// Kullanıcıyı takipten çıkar
-  Future<void> unfollowUser(String followerId, String followingId) async {
+  Future<void> unfollowUser(
+    String followerId,
+    String followingId, {
+    bool notify = true,
+  }) async {
     try {
       if (followerId.isEmpty || followingId.isEmpty) {
         throw Exception('Takipten çıkma işlemi için kullanıcı bilgisi eksik');
@@ -958,14 +1119,33 @@ class DatabaseService {
         });
       });
 
-      // Bildirim gönder
-      await _createNotification(
-        recipientId: followingId,
-        senderId: followerId,
-        type: 'unfollow',
-      );
+      if (notify) {
+        // Bildirim gönder
+        await _createNotification(
+          recipientId: followingId,
+          senderId: followerId,
+          type: 'unfollow',
+        );
+      }
     } catch (e) {
       throw Exception('Takipten çıkma işlemi başarısız: $e');
+    }
+  }
+
+  /// Bir takipçiyi takipçi listesinden çıkar (remove follower).
+  Future<void> removeFollower(String ownerUserId, String followerUserId) async {
+    try {
+      if (ownerUserId.isEmpty || followerUserId.isEmpty) {
+        throw Exception('Takipçi çıkarma için kullanıcı bilgisi eksik');
+      }
+      if (ownerUserId == followerUserId) return;
+      await unfollowUser(
+        followerUserId,
+        ownerUserId,
+        notify: false,
+      );
+    } catch (e) {
+      throw Exception('Takipçi çıkarılamadı: $e');
     }
   }
 
@@ -1004,11 +1184,13 @@ class DatabaseService {
         .collection('follows')
         .where('followingId', isEqualTo: userId)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .asyncMap((snapshot) async {
+          final ids = snapshot.docs
               .map((doc) => doc.data()['followerId'] as String)
-              .toList(),
-        );
+              .toList();
+          final blockedIds = await _getBlockedUserIdsOnce(userId);
+          return ids.where((id) => !blockedIds.contains(id)).toList();
+        });
   }
 
   /// Kullanıcının takipçi sayısını getir
@@ -1026,11 +1208,13 @@ class DatabaseService {
         .collection('follows')
         .where('followerId', isEqualTo: userId)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .asyncMap((snapshot) async {
+          final ids = snapshot.docs
               .map((doc) => doc.data()['followingId'] as String)
-              .toList(),
-        );
+              .toList();
+          final blockedIds = await _getBlockedUserIdsOnce(userId);
+          return ids.where((id) => !blockedIds.contains(id)).toList();
+        });
   }
 
   /// Kullanıcının takip edilen sayısını getir
@@ -1051,6 +1235,7 @@ class DatabaseService {
     if (userId.isEmpty || limit <= 0) return <UserModel>[];
 
     try {
+      final blockedIds = await _getBlockedUserIdsOnce(userId);
       final directFollowingSnapshot = await _firestore
           .collection('follows')
           .where('followerId', isEqualTo: userId)
@@ -1058,7 +1243,9 @@ class DatabaseService {
 
       final directFollowingIds = directFollowingSnapshot.docs
           .map((doc) => (doc.data()['followingId'] ?? '').toString())
-          .where((id) => id.isNotEmpty && id != userId)
+          .where(
+            (id) => id.isNotEmpty && id != userId && !blockedIds.contains(id),
+          )
           .toSet();
 
       if (directFollowingIds.isEmpty) {
@@ -1084,6 +1271,7 @@ class DatabaseService {
           if (candidateId.isEmpty) continue;
           if (candidateId == userId) continue;
           if (directFollowingIds.contains(candidateId)) continue;
+          if (blockedIds.contains(candidateId)) continue;
 
           candidateScores[candidateId] =
               (candidateScores[candidateId] ?? 0) + 1;
@@ -1333,9 +1521,15 @@ class DatabaseService {
 
       final blockedIds = blocksSnapshot.docs
           .map((doc) => doc.data()['blockedId'] as String)
+          .where((id) => id.isNotEmpty)
           .toList();
-
-      return getUsersByIds(blockedIds);
+      final blockedUsers = <UserModel>[];
+      for (final blockedId in blockedIds) {
+        final userDoc = await _firestore.collection('users').doc(blockedId).get();
+        if (!userDoc.exists) continue;
+        blockedUsers.add(UserModel.fromDocument(userDoc));
+      }
+      return blockedUsers;
     } catch (e) {
       throw Exception('Engellenen kullanıcılar alınamadı: $e');
     }
@@ -1352,6 +1546,9 @@ class DatabaseService {
     }
     if (currentUserId == otherUserId) {
       throw Exception('Kendinle DM başlatamazsın');
+    }
+    if (await _isBlockedBetween(currentUserId, otherUserId)) {
+      throw Exception('Bu kullanıcıyla mesajlaşamazsın');
     }
 
     try {
@@ -1379,27 +1576,49 @@ class DatabaseService {
         .where('participants', arrayContains: currentUserId)
         .orderBy('lastMessageAt', descending: true)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .asyncMap((snapshot) async {
+          final blockedIds = await _getBlockedUserIdsOnce(currentUserId);
+          return snapshot.docs
               .map((doc) => DmThreadModel.fromDocument(doc))
-              .toList(),
-        );
+              .where((thread) {
+                final otherId = thread.otherParticipant(currentUserId);
+                return otherId.isNotEmpty && !blockedIds.contains(otherId);
+              })
+              .toList();
+        });
   }
 
   Stream<List<DmMessageModel>> getDmMessages(String threadId) {
     if (threadId.isEmpty) return Stream.value(<DmMessageModel>[]);
-
     return _firestore
         .collection('dm_threads')
         .doc(threadId)
         .collection('messages')
         .orderBy('createdAt', descending: false)
         .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
+        .asyncMap((snapshot) async {
+          final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+          if (currentUserId.isNotEmpty) {
+            final threadDoc =
+                await _firestore.collection('dm_threads').doc(threadId).get();
+            final data = threadDoc.data() ?? <String, dynamic>{};
+            final participantsRaw =
+                data['participants'] as List<dynamic>? ?? <dynamic>[];
+            final participants = participantsRaw.map((e) => e.toString()).toList();
+            final otherUserId = participants.firstWhere(
+              (id) => id != currentUserId,
+              orElse: () => '',
+            );
+            if (otherUserId.isNotEmpty &&
+                await _isBlockedBetween(currentUserId, otherUserId)) {
+              return <DmMessageModel>[];
+            }
+          }
+
+          return snapshot.docs
               .map((doc) => DmMessageModel.fromDocument(doc))
-              .toList(),
-        );
+              .toList();
+        });
   }
 
   Future<void> sendDmMessage({
@@ -1427,6 +1646,10 @@ class DatabaseService {
         (id) => id != senderId,
         orElse: () => '',
       );
+      if (otherUserId.isNotEmpty &&
+          await _isBlockedBetween(senderId, otherUserId)) {
+        throw Exception('Bu kullanıcıyla mesajlaşamazsın');
+      }
 
       final batch = _firestore.batch();
 
@@ -1487,6 +1710,10 @@ class DatabaseService {
         (id) => id != senderId,
         orElse: () => '',
       );
+      if (otherUserId.isNotEmpty &&
+          await _isBlockedBetween(senderId, otherUserId)) {
+        throw Exception('Bu kullanıcıyla mesajlaşamazsın');
+      }
 
       final batch = _firestore.batch();
       final normalizedPhotoUrl = (profilePhotoUrl ?? '').trim();

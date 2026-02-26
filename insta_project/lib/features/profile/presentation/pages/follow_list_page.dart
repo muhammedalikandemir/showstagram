@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
@@ -31,6 +32,9 @@ class FollowListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final databaseService = DatabaseService();
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final canModerateFollowers =
+        type == FollowListType.followers && currentUserId == userId;
     final title = type == FollowListType.followers ? 'Followers' : 'Following';
 
     final Stream<List<String>> idsStream = type == FollowListType.followers
@@ -103,6 +107,72 @@ class FollowListPage extends StatelessWidget {
                         ? Text(user.displayName)
                         : null,
                     onTap: selectUser,
+                    onLongPress: canModerateFollowers
+                        ? () async {
+                            final action = await showModalBottomSheet<String>(
+                              context: context,
+                              builder: (sheetContext) => SafeArea(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ListTile(
+                                      leading: const Icon(Icons.person_remove),
+                                      title: const Text('Takipçiden Çıkar'),
+                                      onTap: () => Navigator.of(sheetContext).pop(
+                                        'remove',
+                                      ),
+                                    ),
+                                    ListTile(
+                                      leading: const Icon(
+                                        Icons.block,
+                                        color: Colors.red,
+                                      ),
+                                      title: const Text(
+                                        'Engelle',
+                                        style: TextStyle(color: Colors.red),
+                                      ),
+                                      onTap: () => Navigator.of(sheetContext).pop(
+                                        'block',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+
+                            if (action == null) return;
+                            try {
+                              if (action == 'remove') {
+                                await databaseService.removeFollower(
+                                  currentUserId,
+                                  user.uid,
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Takipçi çıkarıldı'),
+                                  ),
+                                );
+                              } else if (action == 'block') {
+                                await databaseService.blockUser(
+                                  currentUserId,
+                                  user.uid,
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Kullanıcı engellendi'),
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.toString())),
+                              );
+                            }
+                          }
+                        : null,
                   );
                 },
               );
