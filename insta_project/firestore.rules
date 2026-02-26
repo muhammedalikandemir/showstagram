@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Yardımcı Fonksiyonlar ──────────────────────────────────────────────
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    // Kullanıcının rolünü Firestore'dan oku (admin/developer kontrolü)
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isAuth() && getUserRole() in ['admin', 'developer'];
+    }
+
+    // ─── Kullanıcılar ───────────────────────────────────────────────────────
+    match /users/{userId} {
+      // Profiller herkese açık — kayıt sırasında username kontrolü ve profil görüntüleme
+      allow read: if true;
+      allow create: if isOwner(userId);
+      // Kullanıcı kendi profilini, admin ise herkesi güncelleyebilir
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // ─── Gönderiler ─────────────────────────────────────────────────────────
+    match /posts/{postId} {
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && (
+        // Post sahibi her alanı güncelleyebilir
+        resource.data.userId == request.auth.uid ||
+        // Herhangi bir giriş yapmış kullanıcı sadece sayaç alanlarını güncelleyebilir
+        // (beğeni ve yorum sayacı için)
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['likes', 'commentCount', 'updatedAt'])
+      );
+      allow delete: if isAuth() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ─── Hikayeler ──────────────────────────────────────────────────────────
+    match /stories/{storyId} {
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuth() && (
+        // Story sahibi her alanı güncelleyebilir
+        resource.data.userId == request.auth.uid ||
+        // Herhangi biri sadece viewCount/viewedBy alanlarını güncelleyebilir (izleme sayacı)
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['viewCount', 'viewedBy', 'updatedAt'])
+      );
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+
+    // ─── Takip İlişkileri ───────────────────────────────────────────────────
+    match /follows/{followId} {
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.followerId == request.auth.uid;
+      allow delete: if isAuth() && (
+        // Takip eden kaldırabilir (takipten çıkma)
+        resource.data.followerId == request.auth.uid ||
+        // Takip edilen de kaldırabilir (engelleme sırasında karşılıklı takip silinir)
+        resource.data.followingId == request.auth.uid
+      );
+    }
+
+    // ─── Engelleme ──────────────────────────────────────────────────────────
+    match /blocks/{blockId} {
+      allow read: if isAuth() && (
+        resource.data.blockerId == request.auth.uid ||
+        resource.data.blockedId == request.auth.uid
+      );
+      allow create: if isAuth() && request.resource.data.blockerId == request.auth.uid;
+      allow delete: if isAuth() && resource.data.blockerId == request.auth.uid;
+    }
+
+    // ─── Kayıt (Bookmarks) – flat collection /saves/{saveId} ───────────────
+    match /saves/{saveId} {
+      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+
+    // ─── Beğeniler – flat collection /likes/{likeId} ─────────────────────────
+    match /likes/{likeId} {
+      // Giriş yapmış herkes okuyabilir — deletePost tüm post beğenilerini okuması gerektiği için
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+
+    // ─── Yorumlar – flat collection /comments/{commentId} ────────────────────
+    match /comments/{commentId} {
+      // Giriş yapmış herkes okuyabilir — deletePost tüm yorumları okuması gerektiği için
+      allow read: if isAuth();
+      allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isAuth() && (
+        // Yorum sahibi silebilir
+        resource.data.userId == request.auth.uid ||
+        // Post sahibi de kendi postundaki yorumları silebilir
+        get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.userId == request.auth.uid
+      );
+      allow update: if false;
+    }
+
+    // ─── Bildirimler ────────────────────────────────────────────────────────
+    match /notifications/{notificationId} {
+      allow read:   if isAuth() && resource.data.recipientId == request.auth.uid;
+      allow create: if isAuth();
+      allow update: if isAuth() && resource.data.recipientId == request.auth.uid;
+      allow delete: if isAuth() && resource.data.recipientId == request.auth.uid;
+    }
+
+    // ─── DM Thread'leri ─────────────────────────────────────────────────────
+    match /dm_threads/{threadId} {
+      allow read: if isAuth()
+                  && request.auth.uid in resource.data.participants;
+      allow create: if isAuth()
+                    && request.auth.uid in request.resource.data.participants;
+      allow update: if isAuth()
+                    && request.auth.uid in resource.data.participants;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isAuth()
+                    && request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
+        allow create: if isAuth()
+                      && request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants
+                      && request.resource.data.senderId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isAuth()
+                      && resource.data.senderId == request.auth.uid;
+      }
+    }
+
+    // ─── Keşfet / Arama Metrikleri ──────────────────────────────────────────
+    match /hashtags/{hashtagId} {
+      allow read: if isAuth();
+      allow write: if isAuth();
+    }
+
+    // ─── Hiçbir kurala uymayan her şey reddedilir (default deny) ────────────
+  }
+}
