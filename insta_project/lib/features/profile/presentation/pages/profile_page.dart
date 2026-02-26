@@ -713,9 +713,17 @@ class _ProfilePageState extends State<ProfilePage>
                                 horizontal: 6,
                                 vertical: 4,
                               ),
-                              child: ProfileStat(
-                                count: (user?.followers ?? 0).toString(),
-                                label: 'Followers',
+                              child: StreamBuilder<int>(
+                                stream: _databaseService.getFollowersCount(
+                                  currentUser.uid,
+                                ),
+                                builder: (context, snapshot) {
+                                  final count = snapshot.data ?? (user?.followers ?? 0);
+                                  return ProfileStat(
+                                    count: count.toString(),
+                                    label: 'Followers',
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -730,9 +738,17 @@ class _ProfilePageState extends State<ProfilePage>
                                 horizontal: 6,
                                 vertical: 4,
                               ),
-                              child: ProfileStat(
-                                count: (user?.following ?? 0).toString(),
-                                label: 'Following',
+                              child: StreamBuilder<int>(
+                                stream: _databaseService.getFollowingCount(
+                                  currentUser.uid,
+                                ),
+                                builder: (context, snapshot) {
+                                  final count = snapshot.data ?? (user?.following ?? 0);
+                                  return ProfileStat(
+                                    count: count.toString(),
+                                    label: 'Following',
+                                  );
+                                },
                               ),
                             ),
                           ),

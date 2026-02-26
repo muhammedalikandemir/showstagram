@@ -1558,6 +1558,10 @@ class DatabaseService {
         'participants': [currentUserId, otherUserId],
         'lastMessage': '',
         'lastSenderId': '',
+        'deletedFor': {
+          currentUserId: false,
+          otherUserId: false,
+        },
         'lastMessageAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -1578,12 +1582,35 @@ class DatabaseService {
         .snapshots()
         .asyncMap((snapshot) async {
           final blockedIds = await _getBlockedUserIdsOnce(currentUserId);
-          return snapshot.docs
+          final threadModels = snapshot.docs
               .map((doc) => DmThreadModel.fromDocument(doc))
               .where((thread) {
+                if (thread.isDeletedFor(currentUserId)) return false;
                 final otherId = thread.otherParticipant(currentUserId);
                 return otherId.isNotEmpty && !blockedIds.contains(otherId);
               })
+              .toList();
+          if (threadModels.isEmpty) return <DmThreadModel>[];
+
+          final otherIds = threadModels
+              .map((t) => t.otherParticipant(currentUserId))
+              .where((id) => id.isNotEmpty)
+              .toSet()
+              .toList();
+          final existingIds = <String>{};
+          for (int i = 0; i < otherIds.length; i += _whereInBatchSize) {
+            final end = (i + _whereInBatchSize) > otherIds.length
+                ? otherIds.length
+                : i + _whereInBatchSize;
+            final batchIds = otherIds.sublist(i, end);
+            final usersSnap = await _firestore
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: batchIds)
+                .get();
+            existingIds.addAll(usersSnap.docs.map((d) => d.id));
+          }
+          return threadModels
+              .where((t) => existingIds.contains(t.otherParticipant(currentUserId)))
               .toList();
         });
   }
@@ -1598,6 +1625,7 @@ class DatabaseService {
         .snapshots()
         .asyncMap((snapshot) async {
           final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+          DateTime? clearedAtForCurrentUser;
           if (currentUserId.isNotEmpty) {
             final threadDoc =
                 await _firestore.collection('dm_threads').doc(threadId).get();
@@ -1613,11 +1641,23 @@ class DatabaseService {
                 await _isBlockedBetween(currentUserId, otherUserId)) {
               return <DmMessageModel>[];
             }
+
+            final clearedAtRaw =
+                data['clearedAt'] as Map<String, dynamic>? ?? <String, dynamic>{};
+            final clearedAtTs = clearedAtRaw[currentUserId] as Timestamp?;
+            clearedAtForCurrentUser = clearedAtTs?.toDate();
           }
 
-          return snapshot.docs
+          final messages = snapshot.docs
               .map((doc) => DmMessageModel.fromDocument(doc))
               .toList();
+          if (clearedAtForCurrentUser == null) {
+            return messages;
+          }
+          return messages.where((message) {
+            if (message.createdAt == null) return true;
+            return message.createdAt!.isAfter(clearedAtForCurrentUser!);
+          }).toList();
         });
   }
 
@@ -1664,6 +1704,10 @@ class DatabaseService {
       batch.set(threadRef, {
         'lastMessage': trimmedText,
         'lastSenderId': senderId,
+        'deletedFor': {
+          senderId: false,
+          if (otherUserId.isNotEmpty) otherUserId: false,
+        },
         'lastMessageAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
@@ -1732,6 +1776,10 @@ class DatabaseService {
       batch.set(threadRef, {
         'lastMessage': 'Profil paylaşıldı',
         'lastSenderId': senderId,
+        'deletedFor': {
+          senderId: false,
+          if (otherUserId.isNotEmpty) otherUserId: false,
+        },
         'lastMessageAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
@@ -1760,6 +1808,63 @@ class DatabaseService {
       }, SetOptions(merge: true));
     } catch (e) {
       throw Exception('Okundu bilgisi güncellenemedi: $e');
+    }
+  }
+
+  Future<void> deleteDmThreadForUser({
+    required String threadId,
+    required String currentUserId,
+  }) async {
+    if (threadId.isEmpty || currentUserId.isEmpty) return;
+
+    try {
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      final threadDoc = await threadRef.get();
+      if (!threadDoc.exists) return;
+
+      final data = threadDoc.data() ?? <String, dynamic>{};
+      final participantsRaw =
+          data['participants'] as List<dynamic>? ?? <dynamic>[];
+      final participants = participantsRaw.map((e) => e.toString()).toList();
+      if (!participants.contains(currentUserId)) return;
+
+      final deletedForRaw =
+          data['deletedFor'] as Map<String, dynamic>? ?? <String, dynamic>{};
+      final deletedFor = deletedForRaw.map(
+        (key, value) => MapEntry(key, value == true),
+      );
+      deletedFor[currentUserId] = true;
+
+      final everyoneDeleted = participants.isNotEmpty &&
+          participants.every((participantId) => deletedFor[participantId] == true);
+
+      if (everyoneDeleted) {
+        final messagesSnap = await threadRef.collection('messages').get();
+        const int batchLimit = 499;
+        for (int i = 0; i < messagesSnap.docs.length; i += batchLimit) {
+          final end = (i + batchLimit) > messagesSnap.docs.length
+              ? messagesSnap.docs.length
+              : i + batchLimit;
+          final batch = _firestore.batch();
+          for (final doc in messagesSnap.docs.sublist(i, end)) {
+            batch.delete(doc.reference);
+          }
+          await batch.commit();
+        }
+        await threadRef.delete();
+        return;
+      }
+
+      await threadRef.set({
+        'deletedFor': deletedFor.map((key, value) => MapEntry(key, value)),
+        'clearedAt': {
+          currentUserId: FieldValue.serverTimestamp(),
+        },
+        'unreadCount': {currentUserId: 0},
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      throw Exception('Sohbet silinemedi: $e');
     }
   }
 
@@ -2409,109 +2514,184 @@ class DatabaseService {
     if (userId.isEmpty) throw Exception('Kullanıcı ID eksik');
 
     const int batchLimit = 499;
-    try {
-      // 1. Postları ve bağımlılarını sil (deletePost zaten likes/comments'i temizler)
+    final errors = <String>[];
+
+    Future<void> safeRun(String step, Future<void> Function() action) async {
+      try {
+        await action();
+      } catch (e) {
+        errors.add('$step -> $e');
+      }
+    }
+
+    // 1. Postları ve bağımlılarını sil
+    await safeRun('posts', () async {
       final postsSnap = await _firestore
           .collection('posts')
           .where('userId', isEqualTo: userId)
           .get();
       for (final doc in postsSnap.docs) {
-        await deletePost(doc.id, userId);
+        await safeRun('post:${doc.id}', () => deletePost(doc.id, userId));
       }
+    });
 
-      // 2. Başkalarının postlarına yapılan beğenileri sil
-      final likesSnap = await _firestore
+    // 2. Toplu silinebilecek dokümanları topla (kurala takılanlar atlanır)
+    final allDocs = <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+
+    await safeRun('likes', () async {
+      final snap = await _firestore
           .collection('likes')
           .where('userId', isEqualTo: userId)
           .get();
+      allDocs.addAll(snap.docs);
+    });
 
-      // 3. Başkalarının postlarına yapılan yorumları sil
-      final commentsSnap = await _firestore
+    await safeRun('comments', () async {
+      final snap = await _firestore
           .collection('comments')
           .where('userId', isEqualTo: userId)
           .get();
+      allDocs.addAll(snap.docs);
+    });
 
-      // 4. Kayıtları sil
-      final savesSnap = await _firestore
+    await safeRun('stories', () async {
+      final snap = await _firestore
+          .collection('stories')
+          .where('userId', isEqualTo: userId)
+          .get();
+      allDocs.addAll(snap.docs);
+    });
+
+    await safeRun('saves', () async {
+      final snap = await _firestore
           .collection('saves')
           .where('userId', isEqualTo: userId)
           .get();
+      allDocs.addAll(snap.docs);
+    });
 
-      // 5. Engellemeleri sil
-      final blocksSnap = await _firestore
+    await safeRun('blocks', () async {
+      final snap = await _firestore
           .collection('blocks')
           .where('blockerId', isEqualTo: userId)
           .get();
+      allDocs.addAll(snap.docs);
+    });
 
-      // 6. Takip verilerini sil
-      final followingSnap = await _firestore
+    // Follow ilişkilerini kesin sil. Sayaçlar için ayrıca best-effort update yap.
+    await safeRun('following-remove-links', () async {
+      final snap = await _firestore
           .collection('follows')
           .where('followerId', isEqualTo: userId)
           .get();
-      final followersSnap = await _firestore
+      for (final doc in snap.docs) {
+        final followingId = (doc.data()['followingId'] ?? '').toString();
+        if (followingId.isEmpty || followingId == userId) continue;
+        await safeRun('follow-delete:${doc.id}', () async {
+          await doc.reference.delete();
+        });
+        await safeRun('dec-followers:$followingId', () async {
+          await _firestore.collection('users').doc(followingId).update({
+            'followers': FieldValue.increment(-1),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        });
+      }
+    });
+
+    await safeRun('followers-remove-links', () async {
+      final snap = await _firestore
           .collection('follows')
           .where('followingId', isEqualTo: userId)
           .get();
+      for (final doc in snap.docs) {
+        final followerId = (doc.data()['followerId'] ?? '').toString();
+        if (followerId.isEmpty || followerId == userId) continue;
+        await safeRun('follow-delete:${doc.id}', () async {
+          await doc.reference.delete();
+        });
+        await safeRun('dec-following:$followerId', () async {
+          await _firestore.collection('users').doc(followerId).update({
+            'following': FieldValue.increment(-1),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        });
+      }
+    });
 
-      // 7. Bildirimleri sil (gönderilen ve alınan)
-      final notifsSentSnap = await _firestore
-          .collection('notifications')
-          .where('senderId', isEqualTo: userId)
-          .get();
-      final notifsReceivedSnap = await _firestore
+    await safeRun('notifications', () async {
+      final snap = await _firestore
           .collection('notifications')
           .where('recipientId', isEqualTo: userId)
           .get();
+      allDocs.addAll(snap.docs);
+    });
 
-      final allDocs = [
-        ...likesSnap.docs,
-        ...commentsSnap.docs,
-        ...savesSnap.docs,
-        ...blocksSnap.docs,
-        ...followingSnap.docs,
-        ...followersSnap.docs,
-        ...notifsSentSnap.docs,
-        ...notifsReceivedSnap.docs,
-      ];
+    // 3. Batch delete + fallback single delete
+    final seenPaths = <String>{};
+    final uniqueDocs = allDocs.where((doc) => seenPaths.add(doc.reference.path));
 
-      for (int i = 0; i < allDocs.length; i += batchLimit) {
-        final end = (i + batchLimit) > allDocs.length
-            ? allDocs.length
-            : i + batchLimit;
+    final uniqueList = uniqueDocs.toList();
+    for (int i = 0; i < uniqueList.length; i += batchLimit) {
+      final end = (i + batchLimit) > uniqueList.length
+          ? uniqueList.length
+          : i + batchLimit;
+      final part = uniqueList.sublist(i, end);
+      await safeRun('batch:$i-$end', () async {
         final deleteBatch = _firestore.batch();
-        for (final doc in allDocs.sublist(i, end)) {
+        for (final doc in part) {
           deleteBatch.delete(doc.reference);
         }
         await deleteBatch.commit();
-      }
+      });
+    }
 
-      // 8. DM thread'lerini temizle
+    for (final doc in uniqueList) {
+      await safeRun('single:${doc.reference.path}', () async {
+        await doc.reference.delete();
+      });
+    }
+
+    // 4. DM temizliği:
+    // Silinen kullanıcının dahil olduğu tüm thread ve mesajları fiziksel olarak sil.
+    await safeRun('dm-cleanup', () async {
       final dmThreadsSnap = await _firestore
           .collection('dm_threads')
           .where('participants', arrayContains: userId)
           .get();
 
       for (final threadDoc in dmThreadsSnap.docs) {
-        final messagesSnap = await threadDoc.reference
-            .collection('messages')
-            .get();
-        for (int i = 0; i < messagesSnap.docs.length; i += batchLimit) {
-          final end = (i + batchLimit) > messagesSnap.docs.length
-              ? messagesSnap.docs.length
-              : i + batchLimit;
-          final msgBatch = _firestore.batch();
-          for (final msg in messagesSnap.docs.sublist(i, end)) {
-            msgBatch.delete(msg.reference);
+        await safeRun('dm-delete-messages:${threadDoc.id}', () async {
+          final messagesSnap = await threadDoc.reference.collection('messages').get();
+          for (int i = 0; i < messagesSnap.docs.length; i += batchLimit) {
+            final end = (i + batchLimit) > messagesSnap.docs.length
+                ? messagesSnap.docs.length
+                : i + batchLimit;
+            final batch = _firestore.batch();
+            for (final msg in messagesSnap.docs.sublist(i, end)) {
+              batch.delete(msg.reference);
+            }
+            await batch.commit();
           }
-          await msgBatch.commit();
-        }
-        await threadDoc.reference.delete();
-      }
+        });
 
-      // 9. Kullanıcı dokümanını sil
+        await safeRun('dm-delete-thread:${threadDoc.id}', () async {
+          await threadDoc.reference.delete();
+        });
+      }
+    });
+
+    // 5. Kullanıcı dokümanını sil (kritik adım)
+    try {
       await _firestore.collection('users').doc(userId).delete();
     } catch (e) {
-      throw Exception('Hesap verileri silinemedi: $e');
+      throw Exception('Kullanıcı profili silinemedi: $e');
+    }
+
+    // Auth silme sürecini engellemesin diye kalan temizleme hatalarını logla.
+    if (errors.isNotEmpty) {
+      // ignore: avoid_print
+      print('deleteUserData warnings (${errors.length}): ${errors.take(5).toList()}');
     }
   }
 

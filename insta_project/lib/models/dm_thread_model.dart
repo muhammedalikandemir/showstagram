@@ -8,6 +8,7 @@ class DmThreadModel {
     required this.lastSenderId,
     required this.lastMessageAt,
     required this.createdAt,
+    required this.deletedFor,
   });
 
   final String threadId;
@@ -16,10 +17,13 @@ class DmThreadModel {
   final String lastSenderId;
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
+  final Map<String, bool> deletedFor;
 
   factory DmThreadModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
     final participantsRaw = data['participants'] as List<dynamic>? ?? <dynamic>[];
+    final deletedForRaw =
+        data['deletedFor'] as Map<String, dynamic>? ?? <String, dynamic>{};
 
     return DmThreadModel(
       threadId: doc.id,
@@ -28,6 +32,9 @@ class DmThreadModel {
       lastSenderId: (data['lastSenderId'] ?? '').toString(),
       lastMessageAt: (data['lastMessageAt'] as Timestamp?)?.toDate(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      deletedFor: deletedForRaw.map(
+        (key, value) => MapEntry(key, value == true),
+      ),
     );
   }
 
@@ -37,4 +44,6 @@ class DmThreadModel {
       orElse: () => '',
     );
   }
+
+  bool isDeletedFor(String userId) => deletedFor[userId] == true;
 }

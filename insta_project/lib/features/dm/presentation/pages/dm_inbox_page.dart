@@ -121,6 +121,49 @@ class _DmInboxPageState extends State<DmInboxPage> {
                           currentUserId: currentUserId,
                         );
                       },
+                      onLongPress: () async {
+                        final action = await showModalBottomSheet<String>(
+                          context: context,
+                          builder: (sheetContext) => SafeArea(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                ListTile(
+                                  leading: const Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.red,
+                                  ),
+                                  title: const Text(
+                                    'Sohbeti Sil',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                  onTap: () =>
+                                      Navigator.of(sheetContext).pop('delete'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+
+                        if (action != 'delete') return;
+                        try {
+                          await _databaseService.deleteDmThreadForUser(
+                            threadId: thread.threadId,
+                            currentUserId: currentUserId,
+                          );
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Sohbet silindi'),
+                            ),
+                          );
+                        } catch (e) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(e.toString())),
+                          );
+                        }
+                      },
                       child: Ink(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
