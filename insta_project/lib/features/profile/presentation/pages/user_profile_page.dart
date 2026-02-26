@@ -44,6 +44,190 @@ class _UserProfilePageState extends State<UserProfilePage>
   bool _isFollowActionLoading = false;
   late final TabController _tabController;
 
+  Future<void> _openShareProfileSheet({
+    required String currentUserId,
+    required String profileUserId,
+    required String profileUsername,
+    required String? profilePhotoUrl,
+  }) async {
+    String searchQuery = '';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (modalContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 480,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade400,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Profili Paylaş',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: TextField(
+                          onChanged: (value) {
+                            setModalState(() {
+                              searchQuery = value.trim().toLowerCase();
+                            });
+                          },
+                          decoration: const InputDecoration(
+                            hintText: 'Takip ettiklerinde ara',
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            suffixIcon: Icon(Icons.search),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: StreamBuilder<List<String>>(
+                          stream: _databaseService.getFollowing(currentUserId),
+                          builder: (context, followingSnapshot) {
+                            if (followingSnapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+
+                            final followedIds =
+                                followingSnapshot.data ?? <String>[];
+                            if (followedIds.isEmpty) {
+                              return const Center(
+                                child: Text('Profili paylaşmak için önce birini takip et'),
+                              );
+                            }
+
+                            return FutureBuilder<List<UserModel>>(
+                              future: _databaseService.getUsersByIds(followedIds),
+                              builder: (context, usersSnapshot) {
+                                if (usersSnapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                }
+
+                                final users = (usersSnapshot.data ?? <UserModel>[])
+                                    .where((u) => u.uid != currentUserId)
+                                    .where((u) {
+                                      if (searchQuery.isEmpty) return true;
+                                      final username = u.username.toLowerCase();
+                                      final displayName =
+                                          u.displayName.toLowerCase();
+                                      return username.contains(searchQuery) ||
+                                          displayName.contains(searchQuery);
+                                    })
+                                    .toList();
+
+                                if (users.isEmpty) {
+                                  return const Center(
+                                    child: Text(
+                                      'Takip ettiklerin arasında sonuç yok',
+                                    ),
+                                  );
+                                }
+
+                                return ListView.builder(
+                                  itemCount: users.length,
+                                  itemBuilder: (context, index) {
+                                    final user = users[index];
+                                    final avatarUrl = user.photoUrl.isNotEmpty
+                                        ? user.photoUrl
+                                        : null;
+                                    return ListTile(
+                                      leading: CircleAvatar(
+                                        backgroundImage: avatarUrl != null
+                                            ? NetworkImage(avatarUrl)
+                                            : null,
+                                        child: avatarUrl == null
+                                            ? const Icon(Icons.person_outline)
+                                            : null,
+                                      ),
+                                      title: Text(user.username),
+                                      subtitle: Text(user.displayName),
+                                      onTap: () async {
+                                        final navigator = Navigator.of(context);
+                                        final threadId =
+                                            await _databaseService
+                                                .getOrCreateDmThread(
+                                          currentUserId: currentUserId,
+                                          otherUserId: user.uid,
+                                        );
+
+                                        await _databaseService
+                                            .sendDmProfileMessage(
+                                          threadId: threadId,
+                                          senderId: currentUserId,
+                                          profileUserId: profileUserId,
+                                          profileUsername: profileUsername,
+                                          profilePhotoUrl: profilePhotoUrl,
+                                        );
+
+                                        if (!mounted) return;
+                                        navigator.pop();
+                                        await navigator.push(
+                                          MaterialPageRoute(
+                                            builder: (_) => DmChatPage(
+                                              threadId: threadId,
+                                              otherUserId: user.uid,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -334,6 +518,28 @@ class _UserProfilePageState extends State<UserProfilePage>
                                     icon: const Icon(Icons.send_outlined),
                                     label: const Text('Mesaj Gönder'),
                                   ),
+                                ),
+                                const SizedBox(width: 8),
+                                OutlinedButton.icon(
+                                  onPressed: () => _openShareProfileSheet(
+                                    currentUserId: currentUserId,
+                                    profileUserId: liveUser.uid,
+                                    profileUsername: profileUsername,
+                                    profilePhotoUrl: effectiveAvatarUrl.isNotEmpty
+                                        ? effectiveAvatarUrl
+                                        : null,
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(96, 40),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.ios_share_outlined, size: 18),
+                                  label: const Text('Paylaş'),
                                 ),
                               ],
                             ),

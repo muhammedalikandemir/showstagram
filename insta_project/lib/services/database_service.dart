@@ -1456,6 +1456,70 @@ class DatabaseService {
     }
   }
 
+  Future<void> sendDmProfileMessage({
+    required String threadId,
+    required String senderId,
+    required String profileUserId,
+    required String profileUsername,
+    String? profilePhotoUrl,
+  }) async {
+    if (threadId.isEmpty ||
+        senderId.isEmpty ||
+        profileUserId.isEmpty ||
+        profileUsername.trim().isEmpty) {
+      return;
+    }
+
+    try {
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      final messageRef = threadRef.collection('messages').doc();
+
+      final threadDoc = await threadRef.get();
+      if (!threadDoc.exists) {
+        throw Exception('DM thread bulunamadı');
+      }
+
+      final data = threadDoc.data() ?? <String, dynamic>{};
+      final participantsRaw =
+          data['participants'] as List<dynamic>? ?? <dynamic>[];
+      final participants = participantsRaw.map((e) => e.toString()).toList();
+      final otherUserId = participants.firstWhere(
+        (id) => id != senderId,
+        orElse: () => '',
+      );
+
+      final batch = _firestore.batch();
+      final normalizedPhotoUrl = (profilePhotoUrl ?? '').trim();
+
+      batch.set(messageRef, {
+        'senderId': senderId,
+        'text': '$profileUsername profili paylaşıldı',
+        'type': 'profile',
+        'sharedProfileUserId': profileUserId,
+        'sharedProfileUsername': profileUsername.trim(),
+        'sharedProfilePhotoUrl': normalizedPhotoUrl,
+        'createdAt': FieldValue.serverTimestamp(),
+        'readBy': [senderId],
+      });
+
+      batch.set(threadRef, {
+        'lastMessage': 'Profil paylaşıldı',
+        'lastSenderId': senderId,
+        'lastMessageAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (otherUserId.isNotEmpty) {
+        batch.set(threadRef, {
+          'unreadCount': {otherUserId: FieldValue.increment(1)},
+        }, SetOptions(merge: true));
+      }
+
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Profil mesajı gönderilemedi: $e');
+    }
+  }
+
   Future<void> markDmAsRead({
     required String threadId,
     required String currentUserId,

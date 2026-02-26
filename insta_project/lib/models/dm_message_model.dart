@@ -8,6 +8,9 @@ class DmMessageModel {
     required this.type,
     required this.createdAt,
     required this.readBy,
+    this.sharedProfileUserId,
+    this.sharedProfileUsername,
+    this.sharedProfilePhotoUrl,
   });
 
   final String messageId;
@@ -16,6 +19,9 @@ class DmMessageModel {
   final String type;
   final DateTime? createdAt;
   final List<String> readBy;
+  final String? sharedProfileUserId;
+  final String? sharedProfileUsername;
+  final String? sharedProfilePhotoUrl;
 
   factory DmMessageModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
@@ -28,6 +34,17 @@ class DmMessageModel {
       type: (data['type'] ?? 'text').toString(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       readBy: readByRaw.map((e) => e.toString()).toList(),
+      sharedProfileUserId: (data['sharedProfileUserId'] ?? '').toString().isEmpty
+          ? null
+          : (data['sharedProfileUserId'] ?? '').toString(),
+      sharedProfileUsername:
+          (data['sharedProfileUsername'] ?? '').toString().isEmpty
+              ? null
+              : (data['sharedProfileUsername'] ?? '').toString(),
+      sharedProfilePhotoUrl:
+          (data['sharedProfilePhotoUrl'] ?? '').toString().isEmpty
+              ? null
+              : (data['sharedProfilePhotoUrl'] ?? '').toString(),
     );
   }
 }

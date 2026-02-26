@@ -68,6 +68,77 @@ class _DmChatPageState extends State<DmChatPage> {
     }
   }
 
+  Widget _buildProfileShareContent({
+    required DmMessageModel message,
+    required bool isMine,
+    required ColorScheme colorScheme,
+  }) {
+    final sharedUsername = (message.sharedProfileUsername ?? '').trim();
+    final sharedUserId = (message.sharedProfileUserId ?? '').trim();
+    final sharedPhotoUrl = (message.sharedProfilePhotoUrl ?? '').trim();
+    final canOpenProfile = sharedUsername.isNotEmpty;
+
+    return InkWell(
+      onTap: canOpenProfile
+          ? () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => UserProfilePage(
+                    username: sharedUsername,
+                    userId: sharedUserId.isNotEmpty ? sharedUserId : null,
+                    avatarUrl: sharedPhotoUrl.isNotEmpty ? sharedPhotoUrl : null,
+                  ),
+                ),
+              );
+            }
+          : null,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundImage:
+                  sharedPhotoUrl.isNotEmpty ? NetworkImage(sharedPhotoUrl) : null,
+              child: sharedPhotoUrl.isEmpty
+                  ? const Icon(Icons.person, size: 18)
+                  : null,
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Paylaşılan profil',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isMine
+                          ? colorScheme.onPrimary.withValues(alpha: 0.75)
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    sharedUsername.isNotEmpty ? '@$sharedUsername' : 'Profil',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: isMine ? colorScheme.onPrimary : colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
@@ -231,14 +302,21 @@ class _DmChatPageState extends State<DmChatPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(
-                                message.text,
-                                style: TextStyle(
-                                  color: isMine
-                                      ? colorScheme.onPrimary
-                                      : colorScheme.onSurface,
+                              if (message.type == 'profile')
+                                _buildProfileShareContent(
+                                  message: message,
+                                  isMine: isMine,
+                                  colorScheme: colorScheme,
+                                )
+                              else
+                                Text(
+                                  message.text,
+                                  style: TextStyle(
+                                    color: isMine
+                                        ? colorScheme.onPrimary
+                                        : colorScheme.onSurface,
+                                  ),
                                 ),
-                              ),
                               if (timeLabel.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
