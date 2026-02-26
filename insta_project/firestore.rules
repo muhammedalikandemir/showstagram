@@ -117,7 +117,14 @@ service cloud.firestore {
       // Giriş yapmış herkes okuyabilir — deletePost tüm post beğenilerini okuması gerektiği için
       allow read: if isAuth();
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
-      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuth() && (
+        // Beğeni sahibi silebilir
+        resource.data.userId == request.auth.uid ||
+        // Post sahibi de kendi postundaki tüm beğenileri silebilir
+        get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.userId == request.auth.uid ||
+        // Admin/developer her beğeniyi silebilir
+        isAdmin()
+      );
     }
 
     // ─── Yorumlar – flat collection /comments/{commentId} ────────────────────
