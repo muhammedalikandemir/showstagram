@@ -80,7 +80,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late int _currentIndex;
   late int _previousIndex;
   int _activityUnreadCount = 0;
@@ -99,9 +99,31 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex.clamp(0, 4);
     _previousIndex = _currentIndex;
     _subscribeActivityCount();
+    _setPresence(true);
+  }
+
+  Future<void> _setPresence(bool online) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (uid.isEmpty) return;
+    await _db.setUserPresence(userId: uid, isOnline: online);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _setPresence(true);
+      return;
+    }
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        state == AppLifecycleState.hidden) {
+      _setPresence(false);
+    }
   }
 
   void _subscribeActivityCount() {
@@ -114,6 +136,8 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _setPresence(false);
     _activityCountSub?.cancel();
     super.dispose();
   }

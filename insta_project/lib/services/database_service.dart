@@ -138,6 +138,23 @@ class DatabaseService {
     }
   }
 
+  /// Kullanıcının çevrim içi durumunu güncelle.
+  Future<void> setUserPresence({
+    required String userId,
+    required bool isOnline,
+  }) async {
+    if (userId.isEmpty) return;
+    try {
+      await _firestore.collection('users').doc(userId).set({
+        'isOnline': isOnline,
+        'lastActiveAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Presence kritik değil; hata olursa sessizce geç.
+    }
+  }
+
   /// Kullanıcı ara (username'e göre)
   Stream<List<UserModel>> searchUsers(String query) {
     return _firestore

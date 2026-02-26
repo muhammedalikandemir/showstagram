@@ -5,11 +5,13 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'database_service.dart';
 
 /// Authentication işlemlerini yöneten servis sınıfı
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final DatabaseService _databaseService = DatabaseService();
 
   // Hardcoded admin email listesi (sadece burada değiştirilebilir)
   static const List<String> _adminEmails = [
@@ -85,6 +87,10 @@ class AuthService {
 
   /// Kullanıcı çıkışı
   Future<void> signOut() async {
+    final userId = _auth.currentUser?.uid;
+    if (userId != null && userId.isNotEmpty) {
+      await _databaseService.setUserPresence(userId: userId, isOnline: false);
+    }
     await _auth.signOut();
   }
 
@@ -121,7 +127,9 @@ class AuthService {
       'postCount': 0,
       'role': isAdminUser ? 'developer' : 'user',
       'isVerified': isAdminUser,  // Admin kullanıcılar otomatik doğrulanır
+      'isOnline': false,
       'createdAt': FieldValue.serverTimestamp(),
+      'lastActiveAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

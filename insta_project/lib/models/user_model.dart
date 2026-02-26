@@ -25,6 +25,8 @@ class UserModel {
   final int postCount;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final bool isOnline;
+  final DateTime? lastActiveAt;
   final UserRole role;
   final bool isVerified;
 
@@ -40,6 +42,8 @@ class UserModel {
     this.postCount = 0,
     this.createdAt,
     this.updatedAt,
+    this.isOnline = false,
+    this.lastActiveAt,
     this.role = UserRole.user,
     this.isVerified = false,
   });
@@ -60,6 +64,8 @@ class UserModel {
       postCount: data['postCount'] ?? 0,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
+      isOnline: data['isOnline'] ?? false,
+      lastActiveAt: (data['lastActiveAt'] as Timestamp?)?.toDate(),
       role: _parseRole(data['role']),
       isVerified: data['isVerified'] ?? false,
     );
@@ -97,6 +103,10 @@ class UserModel {
       updatedAt: json['updatedAt'] != null 
           ? DateTime.parse(json['updatedAt'])
           : null,
+      isOnline: json['isOnline'] ?? false,
+      lastActiveAt: json['lastActiveAt'] != null
+          ? DateTime.parse(json['lastActiveAt'])
+          : null,
       role: _parseRole(json['role']),
       isVerified: json['isVerified'] ?? false,
     );
@@ -116,6 +126,8 @@ class UserModel {
       'postCount': postCount,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),
+      'isOnline': isOnline,
+      'lastActiveAt': lastActiveAt?.toIso8601String(),
       'role': role.name,
       'isVerified': isVerified,
     };
@@ -134,6 +146,8 @@ class UserModel {
       'following': following,
       'postCount': postCount,
       'updatedAt': FieldValue.serverTimestamp(),
+      'isOnline': isOnline,
+      'lastActiveAt': FieldValue.serverTimestamp(),
       'role': role.name,
       'isVerified': isVerified,
     };
@@ -158,6 +172,8 @@ class UserModel {
     int? postCount,
     DateTime? createdAt,
     DateTime? updatedAt,
+    bool? isOnline,
+    DateTime? lastActiveAt,
     UserRole? role,
     bool? isVerified,
   }) {
@@ -173,6 +189,8 @@ class UserModel {
       postCount: postCount ?? this.postCount,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      isOnline: isOnline ?? this.isOnline,
+      lastActiveAt: lastActiveAt ?? this.lastActiveAt,
       role: role ?? this.role,
       isVerified: isVerified ?? this.isVerified,
     );

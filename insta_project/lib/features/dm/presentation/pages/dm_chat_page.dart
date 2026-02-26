@@ -91,6 +91,7 @@ class _DmChatPageState extends State<DmChatPage> {
                 : 'Mesaj';
             final avatarUrl =
                 (user?.photoUrl.isNotEmpty ?? false) ? user!.photoUrl : null;
+            final isOnline = user?.isOnline ?? false;
 
             return Row(
               children: [
@@ -125,9 +126,12 @@ class _DmChatPageState extends State<DmChatPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(username),
-                          const Text(
-                            'Aktif',
-                            style: TextStyle(fontSize: 12, color: Colors.green),
+                          Text(
+                            isOnline ? 'Aktif' : 'Aktif değil',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isOnline ? Colors.green : Colors.grey,
+                            ),
                           ),
                         ],
                       ),
