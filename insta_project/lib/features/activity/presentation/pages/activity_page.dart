@@ -86,8 +86,12 @@ class _ActivityPageState extends State<ActivityPage> {
         return 'seni takipten çıktı';
       case 'comment':
         final text = (notif['commentText'] ?? '') as String;
-        return text.isNotEmpty ? 'yorum yaptı: "$text"' : 'yorumunda senden bahsetti';
+        return text.isNotEmpty
+            ? 'yorum yaptı: "$text"'
+            : 'yorumunda senden bahsetti';
       case 'mention':
+        final source = (notif['mentionSource'] ?? '').toString();
+        if (source == 'caption') return 'açıklamada senden bahsetti';
         return 'bir yorumda senden bahsetti';
       default:
         return 'bildirim gönderdi';
@@ -116,10 +120,7 @@ class _ActivityPageState extends State<ActivityPage> {
     if (senderId == currentUserId) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Scaffold(
-            appBar: AppBar(),
-            body: const ProfilePage(),
-          ),
+          builder: (_) => Scaffold(appBar: AppBar(), body: const ProfilePage()),
         ),
       );
       return;
@@ -146,7 +147,7 @@ class _ActivityPageState extends State<ActivityPage> {
     if (!mounted) return;
 
     final type = (notif['type'] ?? '') as String;
-    if (type != 'like' && type != 'comment') return;
+    if (type != 'like' && type != 'comment' && type != 'mention') return;
 
     final postId = (notif['postId'] ?? '').toString();
     if (postId.isEmpty) return;
@@ -160,10 +161,12 @@ class _ActivityPageState extends State<ActivityPage> {
     final username = (author?.username.isNotEmpty ?? false)
         ? author!.username
         : (author?.displayName.isNotEmpty ?? false)
-            ? author!.displayName
-            : 'user';
+        ? author!.displayName
+        : 'user';
 
-    final timeAgo = post.createdAt != null ? _formatTimeAgo(post.createdAt!) : 'now';
+    final timeAgo = post.createdAt != null
+        ? _formatTimeAgo(post.createdAt!)
+        : 'now';
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -179,7 +182,10 @@ class _ActivityPageState extends State<ActivityPage> {
           postId: post.postId,
           currentUserId: currentUserId,
           postOwnerId: post.userId,
-          openCommentsOnOpen: type == 'comment',
+          openCommentsOnOpen:
+              type == 'comment' ||
+              (type == 'mention' &&
+                  (notif['mentionSource'] ?? '').toString() == 'comment'),
         ),
       ),
     );
@@ -189,9 +195,7 @@ class _ActivityPageState extends State<ActivityPage> {
   Widget build(BuildContext context) {
     final currentUser = FirebaseAuth.instance.currentUser;
     if (currentUser == null) {
-      return const Center(
-        child: Text('Bildirimleri görmek için giriş yapın'),
-      );
+      return const Center(child: Text('Bildirimleri görmek için giriş yapın'));
     }
 
     return StreamBuilder<List<Map<String, dynamic>>>(
@@ -228,9 +232,7 @@ class _ActivityPageState extends State<ActivityPage> {
     }
 
     if (snapshot.hasError) {
-      return Center(
-        child: Text('Bildirimler yüklenemedi: ${snapshot.error}'),
-      );
+      return Center(child: Text('Bildirimler yüklenemedi: ${snapshot.error}'));
     }
 
     final notifications = snapshot.data ?? [];
@@ -240,12 +242,13 @@ class _ActivityPageState extends State<ActivityPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.notifications_none_outlined, size: 64, color: Colors.grey),
-            SizedBox(height: 12),
-            Text(
-              'Henüz bildirim yok',
-              style: TextStyle(color: Colors.grey),
+            Icon(
+              Icons.notifications_none_outlined,
+              size: 64,
+              color: Colors.grey,
             ),
+            SizedBox(height: 12),
+            Text('Henüz bildirim yok', style: TextStyle(color: Colors.grey)),
           ],
         ),
       );
@@ -279,30 +282,33 @@ class _ActivityPageState extends State<ActivityPage> {
             final username = senderUser?.username.isNotEmpty == true
                 ? '@${senderUser!.username}'
                 : '@kullanıcı';
-            final avatarUrl =
-                senderUser?.photoUrl.isNotEmpty == true ? senderUser!.photoUrl : null;
+            final avatarUrl = senderUser?.photoUrl.isNotEmpty == true
+                ? senderUser!.photoUrl
+                : null;
             final rawUsername = senderUser?.username.isNotEmpty == true
                 ? senderUser!.username
                 : senderUser?.displayName.isNotEmpty == true
-                    ? senderUser!.displayName
-                    : 'user';
+                ? senderUser!.displayName
+                : 'user';
 
             return Container(
               color: isRead
                   ? null
-                  : Theme.of(context).colorScheme.primary.withValues(alpha: 0.06),
+                  : Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.06),
               child: ListTile(
                 leading: GestureDetector(
                   onTap: senderId.isEmpty
                       ? null
                       : () => _openSenderProfile(
-                            currentUserId: currentUserId,
-                            senderId: senderId,
-                            username: rawUsername,
-                            avatarUrl: avatarUrl,
-                            notificationId: notifId,
-                            isRead: isRead,
-                          ),
+                          currentUserId: currentUserId,
+                          senderId: senderId,
+                          username: rawUsername,
+                          avatarUrl: avatarUrl,
+                          notificationId: notifId,
+                          isRead: isRead,
+                        ),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -310,7 +316,9 @@ class _ActivityPageState extends State<ActivityPage> {
                         backgroundImage: avatarUrl != null
                             ? CachedNetworkImageProvider(avatarUrl)
                             : null,
-                        child: avatarUrl == null ? const Icon(Icons.person) : null,
+                        child: avatarUrl == null
+                            ? const Icon(Icons.person)
+                            : null,
                       ),
                       Positioned(
                         right: -4,

@@ -11,6 +11,7 @@ import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../widgets/comments_bottom_sheet.dart';
+import '../widgets/mention_text.dart';
 
 class PostDetailPage extends StatefulWidget {
   const PostDetailPage({
@@ -98,7 +99,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
         : widget.imagePaths;
     final displayImages = rawImages.isEmpty ? const <String>[''] : rawImages;
     final textTheme = Theme.of(context).textTheme;
-    final canManagePost = widget.postId != null &&
+    final canManagePost =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty &&
@@ -171,12 +173,14 @@ class _PostDetailPageState extends State<PostDetailPage> {
                           );
                         }
 
-                        final isNetworkImage = imagePath.startsWith('http://') ||
+                        final isNetworkImage =
+                            imagePath.startsWith('http://') ||
                             imagePath.startsWith('https://');
 
                         if (isNetworkImage) {
                           return Semantics(
-                            label: 'Post image ${index + 1} of ${displayImages.length}',
+                            label:
+                                'Post image ${index + 1} of ${displayImages.length}',
                             child: CachedNetworkImage(
                               imageUrl: imagePath,
                               fit: BoxFit.cover,
@@ -238,19 +242,29 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     const SizedBox(height: AppSizes.sm2),
                     _buildActionRow(),
                     const SizedBox(height: AppSizes.sm2),
-                    Text('$_displayLikeCount likes', style: textTheme.titleMedium),
+                    Text(
+                      '$_displayLikeCount likes',
+                      style: textTheme.titleMedium,
+                    ),
                     const SizedBox(height: AppSizes.sm2),
-                    RichText(
-                      text: TextSpan(
-                        style: textTheme.bodyMedium,
-                        children: [
-                          TextSpan(
-                            text: widget.username,
-                            style: textTheme.titleMedium,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        GestureDetector(
+                          onTap: _openPostOwnerProfile,
+                          child: Text(
+                            widget.username,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          TextSpan(text: ' $_displayCaption'),
-                        ],
-                      ),
+                        ),
+                        MentionText(
+                          text: ' $_displayCaption',
+                          style: textTheme.bodyMedium,
+                          currentUserId: widget.currentUserId,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSizes.xs),
                     GestureDetector(
@@ -294,8 +308,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
         final username = (user?.username.isNotEmpty ?? false)
             ? user!.username
             : widget.username;
-        final avatarUrl =
-            (user?.photoUrl.isNotEmpty ?? false) ? user!.photoUrl : null;
+        final avatarUrl = (user?.photoUrl.isNotEmpty ?? false)
+            ? user!.photoUrl
+            : null;
 
         return _buildHeaderTitleContent(
           username: username,
@@ -316,17 +331,13 @@ class _PostDetailPageState extends State<PostDetailPage> {
       children: [
         CircleAvatar(
           radius: 14,
-          backgroundImage:
-              avatarUrl != null ? CachedNetworkImageProvider(avatarUrl) : null,
+          backgroundImage: avatarUrl != null
+              ? CachedNetworkImageProvider(avatarUrl)
+              : null,
           child: avatarUrl == null ? const Icon(Icons.person, size: 16) : null,
         ),
         const SizedBox(width: AppSizes.sm),
-        Flexible(
-          child: Text(
-            username,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
+        Flexible(child: Text(username, overflow: TextOverflow.ellipsis)),
       ],
     );
 
@@ -353,16 +364,15 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => UserProfilePage(
-          username: widget.username,
-          userId: ownerId,
-        ),
+        builder: (_) =>
+            UserProfilePage(username: widget.username, userId: ownerId),
       ),
     );
   }
 
   Widget _buildLikeButton() {
-    final hasLikeBackend = widget.postId != null &&
+    final hasLikeBackend =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty;
@@ -381,7 +391,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
     }
 
     return StreamBuilder<bool>(
-      stream: _databaseService.isPostLiked(widget.postId!, widget.currentUserId!),
+      stream: _databaseService.isPostLiked(
+        widget.postId!,
+        widget.currentUserId!,
+      ),
       builder: (context, snapshot) {
         final streamIsLiked = snapshot.data ?? false;
         final effectiveIsLiked = _isLikedOverride ?? streamIsLiked;
@@ -421,7 +434,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
   Future<void> _openCommentsSheet() async {
     final postId = widget.postId;
     final currentUserId = widget.currentUserId;
-    if (postId == null || postId.isEmpty || currentUserId == null || currentUserId.isEmpty) {
+    if (postId == null ||
+        postId.isEmpty ||
+        currentUserId == null ||
+        currentUserId.isEmpty) {
       return;
     }
 
@@ -444,9 +460,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
   }
 
   Future<void> _sharePost() async {
-    final images = widget.imageUrls.isNotEmpty ? widget.imageUrls : widget.imagePaths;
+    final images = widget.imageUrls.isNotEmpty
+        ? widget.imageUrls
+        : widget.imagePaths;
     final firstImage = images.isNotEmpty ? images.first : '';
-    final hasNetworkImage = firstImage.startsWith('http://') || firstImage.startsWith('https://');
+    final hasNetworkImage =
+        firstImage.startsWith('http://') || firstImage.startsWith('https://');
 
     final buffer = StringBuffer()
       ..writeln('Check out this post by @${widget.username}')
@@ -465,7 +484,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
   Future<void> _toggleLikeWithBackend({required bool currentLiked}) async {
     final messenger = ScaffoldMessenger.of(context);
     final targetLiked = !currentLiked;
-    final hasLikeBackend = widget.postId != null &&
+    final hasLikeBackend =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty;
@@ -486,7 +506,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
       if (targetLiked) {
         await _databaseService.likePost(widget.postId!, widget.currentUserId!);
       } else {
-        await _databaseService.unlikePost(widget.postId!, widget.currentUserId!);
+        await _databaseService.unlikePost(
+          widget.postId!,
+          widget.currentUserId!,
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -553,14 +576,14 @@ class _PostDetailPageState extends State<PostDetailPage> {
       );
       if (!mounted) return;
       setState(() => _displayCaption = newCaption);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Açıklama güncellendi')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Açıklama güncellendi')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) setState(() => _isPostActionLoading = false);
     }
@@ -576,7 +599,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Postu Sil'),
-        content: const Text('Bu post kalıcı olarak silinecek. Devam edilsin mi?'),
+        content: const Text(
+          'Bu post kalıcı olarak silinecek. Devam edilsin mi?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -597,14 +622,14 @@ class _PostDetailPageState extends State<PostDetailPage> {
       await _databaseService.deletePost(postId, currentUserId);
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Post silindi')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Post silindi')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
       setState(() => _isPostActionLoading = false);
     }
   }

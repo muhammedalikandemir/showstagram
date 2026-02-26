@@ -6,6 +6,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
+import 'mention_text.dart';
 
 class CommentsBottomSheet extends StatefulWidget {
   const CommentsBottomSheet({
@@ -106,7 +107,8 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                     future: _databaseService.getUsersByIds(userIds),
                     builder: (context, usersSnapshot) {
                       final userMap = <String, UserModel>{
-                        for (final user in (usersSnapshot.data ?? <UserModel>[]))
+                        for (final user
+                            in (usersSnapshot.data ?? <UserModel>[]))
                           user.uid: user,
                       };
 
@@ -116,24 +118,26 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                             const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final comment = comments[index];
-                          final commenterId =
-                              (comment['userId'] ?? '').toString();
+                          final commenterId = (comment['userId'] ?? '')
+                              .toString();
                           final commenter = userMap[commenterId];
                           final commenterName =
                               (commenter?.username.isNotEmpty ?? false)
-                                  ? commenter!.username
-                                  : (commenter?.displayName.isNotEmpty ?? false)
-                                      ? commenter!.displayName
-                                      : 'user';
+                              ? commenter!.username
+                              : (commenter?.displayName.isNotEmpty ?? false)
+                              ? commenter!.displayName
+                              : 'user';
                           final text = (comment['text'] ?? '').toString();
-                          final timeText = _formatCommentTime(comment['createdAt']);
-                          final commentId =
-                              (comment['commentId'] ?? '').toString();
+                          final timeText = _formatCommentTime(
+                            comment['createdAt'],
+                          );
+                          final commentId = (comment['commentId'] ?? '')
+                              .toString();
                           final canDelete = commenterId == widget.currentUserId;
                           final avatarUrl =
                               (commenter?.photoUrl.isNotEmpty ?? false)
-                                  ? commenter!.photoUrl
-                                  : null;
+                              ? commenter!.photoUrl
+                              : null;
 
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
@@ -147,10 +151,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                   onTap: commenterId.isEmpty
                                       ? null
                                       : () => _openUserProfile(
-                                            commenterId: commenterId,
-                                            username: commenterName,
-                                            avatarUrl: avatarUrl,
-                                          ),
+                                          commenterId: commenterId,
+                                          username: commenterName,
+                                          avatarUrl: avatarUrl,
+                                        ),
                                   child: CircleAvatar(
                                     radius: 14,
                                     backgroundImage: avatarUrl != null
@@ -164,7 +168,8 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Wrap(
                                         crossAxisAlignment:
@@ -174,10 +179,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                             onTap: commenterId.isEmpty
                                                 ? null
                                                 : () => _openUserProfile(
-                                                      commenterId: commenterId,
-                                                      username: commenterName,
-                                                      avatarUrl: avatarUrl,
-                                                    ),
+                                                    commenterId: commenterId,
+                                                    username: commenterName,
+                                                    avatarUrl: avatarUrl,
+                                                  ),
                                             child: Text(
                                               commenterName,
                                               style: Theme.of(context)
@@ -189,10 +194,17 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                             ),
                                           ),
                                           Text(
-                                            ' $text',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium,
+                                            ' ',
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
+                                          ),
+                                          MentionText(
+                                            text: text,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodyMedium,
+                                            currentUserId: widget.currentUserId,
                                           ),
                                         ],
                                       ),
@@ -202,7 +214,9 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
-                                            ?.copyWith(color: AppColors.mutedText),
+                                            ?.copyWith(
+                                              color: AppColors.mutedText,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -341,10 +355,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
     if (commenterId == widget.currentUserId) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Scaffold(
-            appBar: AppBar(),
-            body: const ProfilePage(),
-          ),
+          builder: (_) => Scaffold(appBar: AppBar(), body: const ProfilePage()),
         ),
       );
       return;

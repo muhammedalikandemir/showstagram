@@ -7,6 +7,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/network_video_player.dart';
+import 'mention_text.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
@@ -91,11 +92,13 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final rawImages =
-        widget.imageUrls.isNotEmpty ? widget.imageUrls : widget.imagePaths;
+    final rawImages = widget.imageUrls.isNotEmpty
+        ? widget.imageUrls
+        : widget.imagePaths;
     final displayImages = rawImages.isEmpty ? const <String>[''] : rawImages;
     final pageCount = displayImages.length;
-    final canManagePost = widget.postId != null &&
+    final canManagePost =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty &&
@@ -116,7 +119,8 @@ class _PostCardState extends State<PostCard> {
           leading: Semantics(
             label: '${widget.username} profile photo',
             child: CircleAvatar(
-              backgroundImage: (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
+              backgroundImage:
+                  (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
                   ? CachedNetworkImageProvider(widget.avatarUrl!)
                   : null,
               child: (widget.avatarUrl == null || widget.avatarUrl!.isEmpty)
@@ -228,14 +232,16 @@ class _PostCardState extends State<PostCard> {
             horizontal: AppSizes.md2,
             vertical: AppSizes.sm2,
           ),
-          child: RichText(
-            text: TextSpan(
-              style: textTheme.bodyMedium,
-              children: [
-                TextSpan(text: widget.username, style: textTheme.titleMedium),
-                TextSpan(text: ' $_displayCaption'),
-              ],
-            ),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(widget.username, style: textTheme.titleMedium),
+              MentionText(
+                text: ' $_displayCaption',
+                style: textTheme.bodyMedium,
+                currentUserId: widget.currentUserId,
+              ),
+            ],
           ),
         ),
         Padding(
@@ -261,7 +267,8 @@ class _PostCardState extends State<PostCard> {
   }
 
   Widget _buildActions(BuildContext context, int pageCount) {
-    final hasLikeBackend = widget.postId != null &&
+    final hasLikeBackend =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty;
@@ -278,7 +285,10 @@ class _PostCardState extends State<PostCard> {
     }
 
     return StreamBuilder<bool>(
-      stream: _databaseService.isPostLiked(widget.postId!, widget.currentUserId!),
+      stream: _databaseService.isPostLiked(
+        widget.postId!,
+        widget.currentUserId!,
+      ),
       builder: (context, snapshot) {
         final streamIsLiked = snapshot.data ?? false;
         final effectiveIsLiked = _isLikedOverride ?? streamIsLiked;
@@ -409,8 +419,8 @@ class _PostCardState extends State<PostCard> {
       );
     }
 
-    final isNetworkImage = imagePath.startsWith('http://') ||
-        imagePath.startsWith('https://');
+    final isNetworkImage =
+        imagePath.startsWith('http://') || imagePath.startsWith('https://');
 
     if (isNetworkImage) {
       return Semantics(
@@ -451,7 +461,9 @@ class _PostCardState extends State<PostCard> {
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (context, error, stackTrace) => Container(
-        color: index.isEven ? AppColors.imagePlaceholder : AppColors.imagePlaceholderDark,
+        color: index.isEven
+            ? AppColors.imagePlaceholder
+            : AppColors.imagePlaceholderDark,
         alignment: Alignment.center,
         child: Text(
           'Image ${index + 1}',
@@ -467,7 +479,8 @@ class _PostCardState extends State<PostCard> {
   Future<void> _toggleLikeWithBackend({required bool currentLiked}) async {
     final messenger = ScaffoldMessenger.of(context);
     final targetLiked = !currentLiked;
-    final hasLikeBackend = widget.postId != null &&
+    final hasLikeBackend =
+        widget.postId != null &&
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty;
@@ -493,7 +506,10 @@ class _PostCardState extends State<PostCard> {
       if (targetLiked) {
         await _databaseService.likePost(widget.postId!, widget.currentUserId!);
       } else {
-        await _databaseService.unlikePost(widget.postId!, widget.currentUserId!);
+        await _databaseService.unlikePost(
+          widget.postId!,
+          widget.currentUserId!,
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -517,9 +533,12 @@ class _PostCardState extends State<PostCard> {
   }
 
   Future<void> _sharePost() async {
-    final images = widget.imageUrls.isNotEmpty ? widget.imageUrls : widget.imagePaths;
+    final images = widget.imageUrls.isNotEmpty
+        ? widget.imageUrls
+        : widget.imagePaths;
     final firstImage = images.isNotEmpty ? images.first : '';
-    final hasNetworkImage = firstImage.startsWith('http://') || firstImage.startsWith('https://');
+    final hasNetworkImage =
+        firstImage.startsWith('http://') || firstImage.startsWith('https://');
 
     final buffer = StringBuffer()
       ..writeln('Check out this post by @${widget.username}')
@@ -579,14 +598,14 @@ class _PostCardState extends State<PostCard> {
       );
       if (!mounted) return;
       setState(() => _displayCaption = newCaption);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Açıklama güncellendi')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Açıklama güncellendi')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) setState(() => _isPostActionLoading = false);
     }
@@ -602,7 +621,9 @@ class _PostCardState extends State<PostCard> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Postu Sil'),
-        content: const Text('Bu post kalıcı olarak silinecek. Devam edilsin mi?'),
+        content: const Text(
+          'Bu post kalıcı olarak silinecek. Devam edilsin mi?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -622,14 +643,14 @@ class _PostCardState extends State<PostCard> {
     try {
       await _databaseService.deletePost(postId, currentUserId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Post silindi')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Post silindi')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
       setState(() => _isPostActionLoading = false);
     }
   }
