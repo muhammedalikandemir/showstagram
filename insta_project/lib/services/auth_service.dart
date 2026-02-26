@@ -62,6 +62,7 @@ class AuthService {
           username: username,
           displayName: displayName,
         );
+        await userCredential.user!.sendEmailVerification();
       }
 
       return userCredential;
@@ -127,6 +128,7 @@ class AuthService {
       'postCount': 0,
       'role': isAdminUser ? 'developer' : 'user',
       'isVerified': isAdminUser,  // Admin kullanıcılar otomatik doğrulanır
+      'requiresEmailVerification': !isAdminUser,
       'isOnline': false,
       'onboardingInterests': const <String>[],
       'onboardingCompletedAt': null,

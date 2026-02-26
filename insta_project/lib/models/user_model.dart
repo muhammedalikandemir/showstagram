@@ -31,6 +31,7 @@ class UserModel {
   final DateTime? onboardingCompletedAt;
   final UserRole role;
   final bool isVerified;
+  final bool requiresEmailVerification;
 
   UserModel({
     required this.uid,
@@ -50,6 +51,7 @@ class UserModel {
     this.onboardingCompletedAt,
     this.role = UserRole.user,
     this.isVerified = false,
+    this.requiresEmailVerification = false,
   });
 
   /// Firestore document'ten UserModel oluştur
@@ -79,6 +81,8 @@ class UserModel {
           (data['onboardingCompletedAt'] as Timestamp?)?.toDate(),
       role: _parseRole(data['role']),
       isVerified: data['isVerified'] ?? false,
+      requiresEmailVerification:
+          data['requiresEmailVerification'] ?? false,
     );
   }
 
@@ -128,6 +132,8 @@ class UserModel {
           : null,
       role: _parseRole(json['role']),
       isVerified: json['isVerified'] ?? false,
+      requiresEmailVerification:
+          json['requiresEmailVerification'] ?? false,
     );
   }
 
@@ -151,6 +157,7 @@ class UserModel {
       'onboardingCompletedAt': onboardingCompletedAt?.toIso8601String(),
       'role': role.name,
       'isVerified': isVerified,
+      'requiresEmailVerification': requiresEmailVerification,
     };
   }
 
@@ -175,6 +182,7 @@ class UserModel {
           : Timestamp.fromDate(onboardingCompletedAt!),
       'role': role.name,
       'isVerified': isVerified,
+      'requiresEmailVerification': requiresEmailVerification,
     };
   }
 
@@ -203,6 +211,7 @@ class UserModel {
     DateTime? onboardingCompletedAt,
     UserRole? role,
     bool? isVerified,
+    bool? requiresEmailVerification,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -223,6 +232,8 @@ class UserModel {
           onboardingCompletedAt ?? this.onboardingCompletedAt,
       role: role ?? this.role,
       isVerified: isVerified ?? this.isVerified,
+      requiresEmailVerification:
+          requiresEmailVerification ?? this.requiresEmailVerification,
     );
   }
 

@@ -54,7 +54,7 @@ class _SignupScreenState extends State<SignupScreen> {
         // Success message göster
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Hesap başarıyla oluşturuldu! Giriş yapabilirsiniz.'),
+            content: Text('Hesap oluşturuldu. Doğrulama maili gönderildi.'),
             backgroundColor: Colors.green,
             duration: Duration(seconds: 2),
           ),

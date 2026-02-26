@@ -5,6 +5,7 @@ import '../../app.dart';
 import '../../models/user_model.dart';
 import '../../services/database_service.dart';
 import '../../features/onboarding/presentation/pages/interests_onboarding_page.dart';
+import '../../screens/auth/email_verification_screen.dart';
 import '../../screens/auth/login_screen.dart';
 
 /// Kullanıcı oturum durumunu kontrol eden wrapper widget
@@ -68,6 +69,11 @@ class AuthGate extends StatelessWidget {
                 );
               }
               final user = userSnapshot.data;
+              final mustVerifyEmail = user?.requiresEmailVerification ?? false;
+              final isEmailVerified = snapshot.data!.emailVerified;
+              if (mustVerifyEmail && !isEmailVerified) {
+                return const EmailVerificationScreen();
+              }
               final onboardingCompleted = user?.onboardingCompletedAt != null;
               if (!onboardingCompleted) {
                 return const InterestsOnboardingPage();
