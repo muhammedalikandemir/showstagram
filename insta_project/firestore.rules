@@ -21,13 +21,34 @@ service cloud.firestore {
       return isAuth() && getUserRole() in ['admin', 'developer'];
     }
 
+    function isCounterOnlyUserUpdate() {
+      return isAuth() &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['followers', 'following', 'updatedAt']) &&
+        request.resource.data.followers is int &&
+        request.resource.data.following is int &&
+        request.resource.data.followers >= 0 &&
+        request.resource.data.following >= 0 &&
+        (
+          request.resource.data.followers == resource.data.followers ||
+          request.resource.data.followers == resource.data.followers + 1 ||
+          request.resource.data.followers == resource.data.followers - 1
+        ) &&
+        (
+          request.resource.data.following == resource.data.following ||
+          request.resource.data.following == resource.data.following + 1 ||
+          request.resource.data.following == resource.data.following - 1
+        );
+    }
+
     // ─── Kullanıcılar ───────────────────────────────────────────────────────
     match /users/{userId} {
       // Profiller herkese açık — kayıt sırasında username kontrolü ve profil görüntüleme
       allow read: if true;
       allow create: if isOwner(userId);
-      // Kullanıcı kendi profilini, admin ise herkesi güncelleyebilir
-      allow update: if isOwner(userId) || isAdmin();
+      // Kullanıcı kendi profilini, admin ise herkesi güncelleyebilir.
+      // Takip/takipten çıkma transaction'ları için sayaç alanlarına kontrollü izin ver.
+      allow update: if isOwner(userId) || isAdmin() || isCounterOnlyUserUpdate();
       allow delete: if isOwner(userId) || isAdmin();
     }
 
