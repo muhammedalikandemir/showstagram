@@ -9,6 +9,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/network_video_player.dart';
+import '../../../../shared/widgets/story_aware_avatar.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -149,16 +150,9 @@ class _UserProfilePageState extends State<UserProfilePage>
             final profileBio = liveUser.bio;
             final currentUserId = FirebaseAuth.instance.currentUser?.uid;
             final canMessage = currentUserId != null && currentUserId != liveUser.uid;
-            final hasPhoto = liveUser.photoUrl.isNotEmpty ||
-                (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty);
-
-            final ImageProvider? avatarImage = liveUser.photoUrl.isNotEmpty
-                ? NetworkImage(liveUser.photoUrl)
-                : (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
-                    ? NetworkImage(widget.avatarUrl!)
-                    : (widget.avatarAsset != null
-                        ? AssetImage(widget.avatarAsset!)
-                        : null);
+            final effectiveAvatarUrl = liveUser.photoUrl.isNotEmpty
+                ? liveUser.photoUrl
+                : (widget.avatarUrl ?? '');
 
             return Scaffold(
               appBar: AppBar(title: Text(profileUsername)),
@@ -176,12 +170,11 @@ class _UserProfilePageState extends State<UserProfilePage>
                           ),
                           child: Row(
                             children: [
-                              CircleAvatar(
+                              StoryAwareAvatar(
+                                userId: liveUser.uid,
+                                username: profileUsername,
+                                avatarUrl: effectiveAvatarUrl,
                                 radius: AppSizes.avatarLg,
-                                backgroundImage: avatarImage,
-                                child: !hasPhoto
-                                    ? const Icon(Icons.person, size: 28)
-                                    : null,
                               ),
                               const SizedBox(width: AppSizes.lg),
                               Expanded(

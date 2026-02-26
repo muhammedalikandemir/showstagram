@@ -7,6 +7,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/story_aware_avatar.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
@@ -174,10 +175,6 @@ class _SearchPageState extends State<SearchPage> {
                               final username = user.username.isNotEmpty
                                   ? user.username
                                   : user.displayName;
-                              final avatarImage = user.photoUrl.isNotEmpty
-                                  ? NetworkImage(user.photoUrl)
-                                  : null;
-
                               return ListTile(
                                 onTap: () {
                                   Navigator.of(context).push(
@@ -190,11 +187,22 @@ class _SearchPageState extends State<SearchPage> {
                                     ),
                                   );
                                 },
-                                leading: CircleAvatar(
-                                  backgroundImage: avatarImage,
-                                  child: avatarImage == null
-                                      ? const Icon(Icons.person)
-                                      : null,
+                                leading: StoryAwareAvatar(
+                                  userId: user.uid,
+                                  username: username,
+                                  avatarUrl: user.photoUrl,
+                                  radius: 20,
+                                  onTapNoStory: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => UserProfilePage(
+                                          username: username,
+                                          userId: user.uid,
+                                          avatarUrl: user.photoUrl,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                                 title: Text('@$username'),
                                 subtitle: user.displayName.isNotEmpty

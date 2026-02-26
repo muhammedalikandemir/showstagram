@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/story_aware_avatar.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import 'mention_text.dart';
@@ -155,14 +156,18 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                           username: commenterName,
                                           avatarUrl: avatarUrl,
                                         ),
-                                  child: CircleAvatar(
+                                  child: StoryAwareAvatar(
+                                    userId: commenterId,
+                                    username: commenterName,
+                                    avatarUrl: avatarUrl,
                                     radius: 14,
-                                    backgroundImage: avatarUrl != null
-                                        ? NetworkImage(avatarUrl)
-                                        : null,
-                                    child: avatarUrl == null
-                                        ? const Icon(Icons.person, size: 16)
-                                        : null,
+                                    onTapNoStory: commenterId.isEmpty
+                                        ? null
+                                        : () => _openUserProfile(
+                                              commenterId: commenterId,
+                                              username: commenterName,
+                                              avatarUrl: avatarUrl,
+                                            ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),

@@ -323,6 +323,20 @@ class _ProfilePageState extends State<ProfilePage>
                         builder: (_) => StoryViewerPage(
                           username: username,
                           stories: stories,
+                          canDeleteStories: true,
+                          onDeleteStory: (story) async {
+                            final storyId = (story['id'] ?? '').toString();
+                            final mediaUrl = (story['mediaUrl'] ?? '').toString();
+                            await _databaseService.deleteStory(
+                              storyId: storyId,
+                              userId: currentUser.uid,
+                            );
+                            if (mediaUrl.isNotEmpty) {
+                              try {
+                                await _storageService.deleteFileByUrl(mediaUrl);
+                              } catch (_) {}
+                            }
+                          },
                         ),
                       ),
                     );
@@ -406,7 +420,7 @@ class _ProfilePageState extends State<ProfilePage>
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: hasActiveStory
-                                          ? Colors.black
+                                          ? Colors.red
                                           : Colors.transparent,
                                       width: 3,
                                     ),

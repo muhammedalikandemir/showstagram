@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/story_aware_avatar.dart';
 
 enum FollowListType { followers, following }
 
@@ -76,10 +77,6 @@ class FollowListPage extends StatelessWidget {
                   final username = user.username.isNotEmpty
                       ? user.username
                       : user.displayName;
-                  final avatarImage = user.photoUrl.isNotEmpty
-                      ? NetworkImage(user.photoUrl)
-                      : null;
-
                   void selectUser() {
                     Navigator.of(context).pop(
                       FollowListSelection(
@@ -93,9 +90,12 @@ class FollowListPage extends StatelessWidget {
                   return ListTile(
                     leading: GestureDetector(
                       onTap: selectUser,
-                      child: CircleAvatar(
-                        backgroundImage: avatarImage,
-                        child: avatarImage == null ? const Icon(Icons.person) : null,
+                      child: StoryAwareAvatar(
+                        userId: user.uid,
+                        username: username,
+                        avatarUrl: user.photoUrl,
+                        radius: 20,
+                        onTapNoStory: selectUser,
                       ),
                     ),
                     title: Text('@$username'),

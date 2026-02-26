@@ -7,6 +7,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/network_video_player.dart';
+import '../../../../shared/widgets/story_aware_avatar.dart';
 import 'mention_text.dart';
 
 class PostCard extends StatefulWidget {
@@ -118,14 +119,12 @@ class _PostCardState extends State<PostCard> {
           onTap: widget.onOpenUserProfile,
           leading: Semantics(
             label: '${widget.username} profile photo',
-            child: CircleAvatar(
-              backgroundImage:
-                  (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty)
-                  ? CachedNetworkImageProvider(widget.avatarUrl!)
-                  : null,
-              child: (widget.avatarUrl == null || widget.avatarUrl!.isEmpty)
-                  ? const Icon(Icons.person)
-                  : null,
+            child: StoryAwareAvatar(
+              userId: widget.postOwnerId ?? '',
+              username: widget.username,
+              avatarUrl: widget.avatarUrl,
+              radius: 20,
+              onTapNoStory: widget.onOpenUserProfile,
             ),
           ),
           title: Text(widget.username, style: textTheme.titleMedium),

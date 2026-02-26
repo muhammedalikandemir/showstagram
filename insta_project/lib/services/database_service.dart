@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../models/post_model.dart';
 import '../models/dm_message_model.dart';
@@ -229,10 +230,40 @@ class DatabaseService {
     }
   }
 
+  Future<void> _cleanupExpiredStoriesForUser(String userId) async {
+    if (userId.isEmpty) return;
+    try {
+      final expiredSnap = await _firestore
+          .collection('stories')
+          .where('userId', isEqualTo: userId)
+          .where('expiresAt', isLessThanOrEqualTo: Timestamp.now())
+          .get();
+      if (expiredSnap.docs.isEmpty) return;
+
+      const int batchLimit = 499;
+      for (int i = 0; i < expiredSnap.docs.length; i += batchLimit) {
+        final end = (i + batchLimit) > expiredSnap.docs.length
+            ? expiredSnap.docs.length
+            : i + batchLimit;
+        final batch = _firestore.batch();
+        for (final doc in expiredSnap.docs.sublist(i, end)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+    } catch (_) {
+      // Cleanup başarısız olsa da story akışı çalışmaya devam etsin.
+    }
+  }
+
   /// Kullanıcının süresi dolmamış story'lerini getir (stream)
   /// Sunucu taraflı filtreleme — stories koleksiyonunda userId+expiresAt composite index gerekir
-  Stream<List<Map<String, dynamic>>> getActiveStories(String userId) {
-    return _firestore
+  Stream<List<Map<String, dynamic>>> getActiveStories(String userId) async* {
+    final authUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (authUid == userId) {
+      await _cleanupExpiredStoriesForUser(userId);
+    }
+    yield* _firestore
         .collection('stories')
         .where('userId', isEqualTo: userId)
         .where('expiresAt', isGreaterThan: Timestamp.now())
@@ -240,7 +271,7 @@ class DatabaseService {
         .snapshots()
         .map(
           (snapshot) => snapshot.docs
-              .map((doc) => <String, dynamic>{...doc.data()})
+              .map((doc) => <String, dynamic>{...doc.data(), 'id': doc.id})
               .toList(),
         );
   }
@@ -249,6 +280,10 @@ class DatabaseService {
   /// Sunucu taraflı filtreleme — stories koleksiyonunda userId+expiresAt composite index gerekir
   Future<List<Map<String, dynamic>>> getActiveStoriesOnce(String userId) async {
     try {
+      final authUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      if (authUid == userId) {
+        await _cleanupExpiredStoriesForUser(userId);
+      }
       final snapshot = await _firestore
           .collection('stories')
           .where('userId', isEqualTo: userId)
@@ -256,10 +291,29 @@ class DatabaseService {
           .orderBy('expiresAt')
           .get();
       return snapshot.docs
-          .map((doc) => <String, dynamic>{...doc.data()})
+          .map((doc) => <String, dynamic>{...doc.data(), 'id': doc.id})
           .toList();
     } catch (e) {
       throw Exception('Storyler alınamadı: $e');
+    }
+  }
+
+  Future<void> deleteStory({
+    required String storyId,
+    required String userId,
+  }) async {
+    if (storyId.isEmpty || userId.isEmpty) return;
+    try {
+      final storyRef = _firestore.collection('stories').doc(storyId);
+      final doc = await storyRef.get();
+      if (!doc.exists) return;
+      final ownerId = (doc.data()?['userId'] ?? '').toString();
+      if (ownerId != userId) {
+        throw Exception('Bu story\'yi silme yetkin yok');
+      }
+      await storyRef.delete();
+    } catch (e) {
+      throw Exception('Story silinemedi: $e');
     }
   }
 

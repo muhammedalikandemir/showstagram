@@ -236,9 +236,10 @@ class HomePage extends StatelessWidget {
                                         : null;
 
                                     return StoryBubble(
+                                      userId: user.uid,
                                       username: profileName,
                                       imageUrl: avatarUrl,
-                                      onTap: () => openUserProfile(
+                                      onTapNoStory: () => openUserProfile(
                                         profileName,
                                         userId: user.uid,
                                         avatarUrl: avatarUrl,
