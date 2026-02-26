@@ -998,6 +998,83 @@ class DatabaseService {
         .map((snapshot) => snapshot.size);
   }
 
+  /// "Tanıyor olabileceğin kişiler" önerilerini getir.
+  /// Mantık: Kullanıcının takip ettiklerinin takip ettiği kişiler (2. derece bağlantı).
+  Future<List<UserModel>> getPeopleYouMayKnow(
+    String userId, {
+    int limit = 10,
+  }) async {
+    if (userId.isEmpty || limit <= 0) return <UserModel>[];
+
+    try {
+      final directFollowingSnapshot = await _firestore
+          .collection('follows')
+          .where('followerId', isEqualTo: userId)
+          .get();
+
+      final directFollowingIds = directFollowingSnapshot.docs
+          .map((doc) => (doc.data()['followingId'] ?? '').toString())
+          .where((id) => id.isNotEmpty && id != userId)
+          .toSet();
+
+      if (directFollowingIds.isEmpty) {
+        return <UserModel>[];
+      }
+
+      final Map<String, int> candidateScores = <String, int>{};
+      final directList = directFollowingIds.toList();
+
+      for (int i = 0; i < directList.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > directList.length
+            ? directList.length
+            : (i + _whereInBatchSize);
+        final batch = directList.sublist(i, end);
+
+        final secondDegreeSnapshot = await _firestore
+            .collection('follows')
+            .where('followerId', whereIn: batch)
+            .get();
+
+        for (final doc in secondDegreeSnapshot.docs) {
+          final candidateId = (doc.data()['followingId'] ?? '').toString();
+          if (candidateId.isEmpty) continue;
+          if (candidateId == userId) continue;
+          if (directFollowingIds.contains(candidateId)) continue;
+
+          candidateScores[candidateId] =
+              (candidateScores[candidateId] ?? 0) + 1;
+        }
+      }
+
+      if (candidateScores.isEmpty) {
+        return <UserModel>[];
+      }
+
+      final sortedCandidateIds = candidateScores.keys.toList()
+        ..sort((a, b) {
+          final scoreDiff =
+              (candidateScores[b] ?? 0).compareTo(candidateScores[a] ?? 0);
+          if (scoreDiff != 0) return scoreDiff;
+          return a.compareTo(b);
+        });
+
+      final fetchIds = sortedCandidateIds.take(limit * 2).toList();
+      final users = await getUsersByIds(fetchIds);
+      final userById = <String, UserModel>{for (final u in users) u.uid: u};
+
+      final ordered = <UserModel>[];
+      for (final id in sortedCandidateIds) {
+        final user = userById[id];
+        if (user == null) continue;
+        ordered.add(user);
+        if (ordered.length >= limit) break;
+      }
+      return ordered;
+    } catch (e) {
+      throw Exception('Önerilen kişiler alınamadı: $e');
+    }
+  }
+
   // ==================== SAVE OPERATIONS ====================
 
   /// Post'u kaydet

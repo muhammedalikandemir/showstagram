@@ -41,6 +41,7 @@ class _ProfilePageState extends State<ProfilePage>
   final StorageService _storageService = StorageService();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isStoryUploading = false;
+  final Set<String> _suggestFollowLoadingUserIds = <String>{};
 
   void _openSettingsMenu(BuildContext context) {
     showModalBottomSheet<void>(
@@ -174,6 +175,30 @@ class _ProfilePageState extends State<ProfilePage>
         ),
       ),
     );
+  }
+
+  Future<void> _followSuggestedUser({
+    required String currentUserId,
+    required String targetUserId,
+  }) async {
+    if (_suggestFollowLoadingUserIds.contains(targetUserId)) return;
+
+    setState(() => _suggestFollowLoadingUserIds.add(targetUserId));
+    try {
+      await _databaseService.followUser(currentUserId, targetUserId);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _suggestFollowLoadingUserIds.remove(targetUserId));
+      }
+    }
   }
 
   @override
@@ -597,6 +622,7 @@ class _ProfilePageState extends State<ProfilePage>
                   ],
                 ),
               ),
+              _buildPeopleYouMayKnowSection(currentUser.uid),
               TabBar(
                 controller: _tabController,
                 tabs: const [
@@ -630,6 +656,134 @@ class _ProfilePageState extends State<ProfilePage>
           );
         },
       ),
+    );
+  }
+
+  Widget _buildPeopleYouMayKnowSection(String currentUserId) {
+    return FutureBuilder<List<UserModel>>(
+      future: _databaseService.getPeopleYouMayKnow(currentUserId, limit: 10),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
+        if (snapshot.hasError) {
+          return const SizedBox.shrink();
+        }
+
+        final suggestions = snapshot.data ?? <UserModel>[];
+        if (suggestions.isEmpty) {
+          return const SizedBox.shrink();
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSizes.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSizes.md),
+                child: Text(
+                  'Tanıyor olabileceğin kişiler',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 130,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
+                  itemCount: suggestions.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final suggestedUser = suggestions[index];
+                    final username = suggestedUser.username.isNotEmpty
+                        ? suggestedUser.username
+                        : suggestedUser.displayName;
+                    final isLoading = _suggestFollowLoadingUserIds.contains(
+                      suggestedUser.uid,
+                    );
+
+                    return Container(
+                      width: 170,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => UserProfilePage(
+                                    username: username,
+                                    userId: suggestedUser.uid,
+                                    avatarUrl: suggestedUser.photoUrl,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundImage:
+                                      suggestedUser.photoUrl.isNotEmpty
+                                          ? NetworkImage(suggestedUser.photoUrl)
+                                          : null,
+                                  child: suggestedUser.photoUrl.isEmpty
+                                      ? const Icon(Icons.person, size: 18)
+                                      : null,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '@$username',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => _followSuggestedUser(
+                                        currentUserId: currentUserId,
+                                        targetUserId: suggestedUser.uid,
+                                      ),
+                              child: isLoading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text('Takip Et'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
