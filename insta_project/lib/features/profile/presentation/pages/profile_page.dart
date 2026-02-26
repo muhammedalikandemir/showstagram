@@ -656,6 +656,8 @@ class _ProfilePageState extends State<ProfilePage>
                     builder: (_) => ReelsPage(
                       initialReels: videos,
                       initialIndex: index,
+                      openedFromUserProfile: true,
+                      sourceProfileUserId: userId,
                     ),
                   ),
                 );
@@ -762,6 +764,7 @@ class _ProfilePageState extends State<ProfilePage>
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: userId,
+                      openedFromUserProfile: true,
                     ),
                   ),
                 );

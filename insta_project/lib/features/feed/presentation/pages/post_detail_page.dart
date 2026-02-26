@@ -5,9 +5,11 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
+import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/network_video_player.dart';
+import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../widgets/comments_bottom_sheet.dart';
 
 class PostDetailPage extends StatefulWidget {
@@ -25,6 +27,7 @@ class PostDetailPage extends StatefulWidget {
     this.currentUserId,
     this.postOwnerId,
     this.location,
+    this.openedFromUserProfile = false,
   });
 
   final String username;
@@ -39,6 +42,7 @@ class PostDetailPage extends StatefulWidget {
   final String? currentUserId;
   final String? postOwnerId;
   final String? location;
+  final bool openedFromUserProfile;
 
   @override
   State<PostDetailPage> createState() => _PostDetailPageState();
@@ -94,7 +98,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.username),
+        centerTitle: true,
+        title: _buildPostHeaderTitle(context),
         actions: [
           if (canManagePost)
             PopupMenuButton<String>(
@@ -259,6 +264,90 @@ class _PostDetailPageState extends State<PostDetailPage> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildPostHeaderTitle(BuildContext context) {
+    final ownerId = widget.postOwnerId;
+    if (ownerId == null || ownerId.isEmpty) {
+      return _buildHeaderTitleContent(
+        username: widget.username,
+        avatarUrl: null,
+        isClickable: false,
+      );
+    }
+
+    return StreamBuilder<UserModel?>(
+      stream: _databaseService.getUserStream(ownerId),
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        final username = (user?.username.isNotEmpty ?? false)
+            ? user!.username
+            : widget.username;
+        final avatarUrl =
+            (user?.photoUrl.isNotEmpty ?? false) ? user!.photoUrl : null;
+
+        return _buildHeaderTitleContent(
+          username: username,
+          avatarUrl: avatarUrl,
+          isClickable: true,
+        );
+      },
+    );
+  }
+
+  Widget _buildHeaderTitleContent({
+    required String username,
+    required String? avatarUrl,
+    required bool isClickable,
+  }) {
+    final title = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: 14,
+          backgroundImage:
+              avatarUrl != null ? CachedNetworkImageProvider(avatarUrl) : null,
+          child: avatarUrl == null ? const Icon(Icons.person, size: 16) : null,
+        ),
+        const SizedBox(width: AppSizes.sm),
+        Flexible(
+          child: Text(
+            username,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+
+    if (!isClickable) return title;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: _openPostOwnerProfile,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: title,
+      ),
+    );
+  }
+
+  void _openPostOwnerProfile() {
+    final ownerId = widget.postOwnerId;
+    if (ownerId == null || ownerId.isEmpty) return;
+
+    if (widget.openedFromUserProfile) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: widget.username,
+          userId: ownerId,
+        ),
       ),
     );
   }

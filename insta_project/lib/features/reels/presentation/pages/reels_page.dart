@@ -6,16 +6,21 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/widgets/comments_bottom_sheet.dart';
+import '../../../profile/presentation/pages/user_profile_page.dart';
 
 class ReelsPage extends StatefulWidget {
   const ReelsPage({
     super.key,
     this.initialReels,
     this.initialIndex = 0,
+    this.openedFromUserProfile = false,
+    this.sourceProfileUserId,
   });
 
   final List<PostModel>? initialReels;
   final int initialIndex;
+  final bool openedFromUserProfile;
+  final String? sourceProfileUserId;
 
   @override
   State<ReelsPage> createState() => _ReelsPageState();
@@ -156,12 +161,52 @@ class _ReelsPageState extends State<ReelsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                '@$username',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 16,
+                              InkWell(
+                                borderRadius: BorderRadius.circular(24),
+                                onTap: () {
+                                  _openReelOwnerProfile(
+                                    userId: reel.userId,
+                                    username: username,
+                                    avatarUrl: userSnapshot.data?.photoUrl,
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 4,
+                                    horizontal: 2,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 14,
+                                        backgroundImage:
+                                            (userSnapshot.data?.photoUrl.isNotEmpty ??
+                                                    false)
+                                                ? NetworkImage(
+                                                    userSnapshot.data!.photoUrl,
+                                                  )
+                                                : null,
+                                        child: (userSnapshot.data?.photoUrl
+                                                        .isNotEmpty ??
+                                                    false)
+                                            ? null
+                                            : const Icon(
+                                                Icons.person,
+                                                size: 16,
+                                              ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '@$username',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               if (reel.caption.trim().isNotEmpty) ...[
@@ -321,6 +366,29 @@ class _ReelsPageState extends State<ReelsPage> {
           ],
         );
       },
+    );
+  }
+
+  void _openReelOwnerProfile({
+    required String userId,
+    required String username,
+    String? avatarUrl,
+  }) {
+    if (widget.openedFromUserProfile &&
+        widget.sourceProfileUserId != null &&
+        widget.sourceProfileUserId == userId) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => UserProfilePage(
+          username: username,
+          userId: userId,
+          avatarUrl: avatarUrl,
+        ),
+      ),
     );
   }
 }

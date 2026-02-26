@@ -455,6 +455,7 @@ class _UserPostsGrid extends StatelessWidget {
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: userId,
+                      openedFromUserProfile: true,
                     ),
                   ),
                 );
@@ -535,6 +536,8 @@ class _UserVideoGrid extends StatelessWidget {
                     builder: (_) => ReelsPage(
                       initialReels: videos,
                       initialIndex: index,
+                      openedFromUserProfile: true,
+                      sourceProfileUserId: userId,
                     ),
                   ),
                 );
