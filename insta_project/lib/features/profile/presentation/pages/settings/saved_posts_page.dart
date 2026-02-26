@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../models/post_model.dart';
 import '../../../../../services/database_service.dart';
+import '../../../../../shared/widgets/network_video_player.dart';
 import '../../../../feed/presentation/pages/post_detail_page.dart';
 
 /// Kaydedilen postları gösteren sayfa
@@ -78,6 +79,7 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
                     ? DateFormat('d MMM yyyy').format(post.createdAt!)
                     : '';
                 return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -89,6 +91,7 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
                           timeAgo: date,
                           imagePaths: const [],
                           imageUrls: [post.imageUrl],
+                          mediaType: post.mediaType,
                           postId: post.postId,
                           currentUserId: _auth.currentUser?.uid ?? '',
                           postOwnerId: post.userId,
@@ -96,13 +99,42 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
                       ),
                     );
                   },
-                  child: CachedNetworkImage(
-                    imageUrl: post.imageUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (_, _) => Container(color: Colors.grey.shade200),
-                    errorWidget: (_, _, _) =>
-                        const Icon(Icons.broken_image, color: Colors.grey),
-                  ),
+                  child: post.mediaType == 'video'
+                      ? Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            IgnorePointer(
+                              child: NetworkVideoPlayer(
+                                videoUrl: post.imageUrl,
+                                autoPlay: false,
+                                looping: false,
+                                muted: true,
+                                showPlayOverlay: false,
+                                tapBehavior: NetworkVideoTapBehavior.none,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const Positioned(
+                              right: 6,
+                              top: 6,
+                              child: Icon(
+                                Icons.movie_creation_outlined,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ),
+                          ],
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: post.imageUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, _) =>
+                              Container(color: Colors.grey.shade200),
+                          errorWidget: (_, _, _) => const Icon(
+                            Icons.broken_image,
+                            color: Colors.grey,
+                          ),
+                        ),
                 );
               },
             ),

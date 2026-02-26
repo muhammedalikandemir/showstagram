@@ -60,6 +60,7 @@ class _PostCardState extends State<PostCard> {
   late int _displayLikeCount;
   bool _isLikeAnimating = false;
   bool _isLikeUpdating = false;
+  bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
   late String _displayCaption;
 
@@ -372,14 +373,40 @@ class _PostCardState extends State<PostCard> {
               ),
             ),
           ),
-        const Align(
+        Align(
           alignment: Alignment.centerRight,
-          child: Tooltip(
-            message: 'Save post',
-            child: Icon(Icons.bookmark_border),
-          ),
+          child: _buildSaveButton(),
         ),
       ],
+    );
+  }
+
+  Widget _buildSaveButton() {
+    final hasSaveBackend =
+        widget.postId != null &&
+        widget.postId!.isNotEmpty &&
+        widget.currentUserId != null &&
+        widget.currentUserId!.isNotEmpty;
+
+    if (!hasSaveBackend) {
+      return const Tooltip(
+        message: 'Save post',
+        child: Icon(Icons.bookmark_border),
+      );
+    }
+
+    return StreamBuilder<bool>(
+      stream: _databaseService.isPostSaved(widget.postId!, widget.currentUserId!),
+      builder: (context, snapshot) {
+        final isSaved = snapshot.data ?? false;
+        return IconButton(
+          tooltip: isSaved ? 'Kaydı kaldır' : 'Postu kaydet',
+          onPressed: _isSaveUpdating
+              ? null
+              : () => _toggleSaveWithBackend(currentSaved: isSaved),
+          icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+        );
+      },
     );
   }
 
@@ -551,6 +578,41 @@ class _PostCardState extends State<PostCard> {
       buffer.toString().trim(),
       subject: 'Post by @${widget.username}',
     );
+  }
+
+  Future<void> _toggleSaveWithBackend({required bool currentSaved}) async {
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null || currentUserId == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isSaveUpdating = true);
+
+    try {
+      if (currentSaved) {
+        await _databaseService.unsavePost(postId, currentUserId);
+      } else {
+        await _databaseService.savePost(postId, currentUserId);
+      }
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            currentSaved ? 'Kayıtlardan kaldırıldı' : 'Post kaydedildi',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Kaydetme işlemi başarısız: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSaveUpdating = false);
+    }
   }
 
   Future<void> _showEditCaptionDialog() async {

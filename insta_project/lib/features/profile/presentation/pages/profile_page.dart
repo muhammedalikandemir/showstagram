@@ -45,6 +45,8 @@ class _ProfilePageState extends State<ProfilePage>
   void _openSettingsMenu(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -57,60 +59,66 @@ class _ProfilePageState extends State<ProfilePage>
         }
 
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade400,
-                  borderRadius: BorderRadius.circular(2),
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewPadding.bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('Hesap Ayarları'),
-                onTap: () => go(const AccountSettingsPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.bookmark_outline),
-                title: const Text('Kaydedilen Postlar'),
-                onTap: () => go(const SavedPostsPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.favorite_outline),
-                title: const Text('Beğenilenler'),
-                onTap: () => go(const LikedPostsPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.block),
-                title: const Text('Engellenenler'),
-                onTap: () => go(const BlockedUsersPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text('Yorum Atılan Postlar'),
-                onTap: () => go(const CommentedPostsPage()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.palette_outlined),
-                title: const Text('Görünüm & Dil'),
-                onTap: () => go(const AppPreferencesPage()),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Çıkış Yap',
-                    style: TextStyle(color: Colors.red)),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _confirmSignOut(context);
-                },
-              ),
-              const SizedBox(height: 8),
-            ],
+                ListTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Hesap Ayarları'),
+                  onTap: () => go(const AccountSettingsPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.bookmark_outline),
+                  title: const Text('Kaydedilen Postlar'),
+                  onTap: () => go(const SavedPostsPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.favorite_outline),
+                  title: const Text('Beğenilenler'),
+                  onTap: () => go(const LikedPostsPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.block),
+                  title: const Text('Engellenenler'),
+                  onTap: () => go(const BlockedUsersPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.chat_bubble_outline),
+                  title: const Text('Yorum Atılan Postlar'),
+                  onTap: () => go(const CommentedPostsPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('Görünüm & Dil'),
+                  onTap: () => go(const AppPreferencesPage()),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.red),
+                  title: const Text('Çıkış Yap',
+                      style: TextStyle(color: Colors.red)),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _confirmSignOut(context);
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
           ),
         );
       },
