@@ -26,6 +26,7 @@ import 'settings/liked_posts_page.dart';
 import 'settings/blocked_users_page.dart';
 import 'settings/commented_posts_page.dart';
 import 'settings/app_preferences_page.dart';
+import 'settings/onboarding_interests_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -101,6 +102,11 @@ class _ProfilePageState extends State<ProfilePage>
                   leading: const Icon(Icons.chat_bubble_outline),
                   title: const Text('Yorum Atılan Postlar'),
                   onTap: () => go(const CommentedPostsPage()),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.local_offer_outlined),
+                  title: const Text('İlgi Alanlarım'),
+                  onTap: () => go(const OnboardingInterestsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),

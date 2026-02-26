@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../app.dart';
+import '../../models/user_model.dart';
+import '../../services/database_service.dart';
+import '../../features/onboarding/presentation/pages/interests_onboarding_page.dart';
 import '../../screens/auth/login_screen.dart';
 
 /// Kullanıcı oturum durumunu kontrol eden wrapper widget
 /// Firebase Auth state'e göre uygun ekranı gösterir
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
+  static final DatabaseService _databaseService = DatabaseService();
 
   @override
   Widget build(BuildContext context) {
@@ -54,8 +58,23 @@ class AuthGate extends StatelessWidget {
 
         // Kullanıcı durumuna göre ekran göster
         if (snapshot.hasData && snapshot.data != null) {
-          // Kullanıcı giriş yapmış - Ana uygulamaya yönlendir
-          return const MainShell();
+          final uid = snapshot.data!.uid;
+          return StreamBuilder<UserModel?>(
+            stream: _databaseService.getUserStream(uid),
+            builder: (context, userSnapshot) {
+              if (userSnapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              final user = userSnapshot.data;
+              final onboardingCompleted = user?.onboardingCompletedAt != null;
+              if (!onboardingCompleted) {
+                return const InterestsOnboardingPage();
+              }
+              return const MainShell();
+            },
+          );
         } else {
           // Kullanıcı giriş yapmamış - Login ekranına yönlendir
           return const LoginScreen();

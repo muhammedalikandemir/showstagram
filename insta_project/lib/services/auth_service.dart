@@ -128,6 +128,8 @@ class AuthService {
       'role': isAdminUser ? 'developer' : 'user',
       'isVerified': isAdminUser,  // Admin kullanıcılar otomatik doğrulanır
       'isOnline': false,
+      'onboardingInterests': const <String>[],
+      'onboardingCompletedAt': null,
       'createdAt': FieldValue.serverTimestamp(),
       'lastActiveAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),

@@ -27,6 +27,8 @@ class UserModel {
   final DateTime? updatedAt;
   final bool isOnline;
   final DateTime? lastActiveAt;
+  final List<String> onboardingInterests;
+  final DateTime? onboardingCompletedAt;
   final UserRole role;
   final bool isVerified;
 
@@ -44,6 +46,8 @@ class UserModel {
     this.updatedAt,
     this.isOnline = false,
     this.lastActiveAt,
+    this.onboardingInterests = const [],
+    this.onboardingCompletedAt,
     this.role = UserRole.user,
     this.isVerified = false,
   });
@@ -66,6 +70,13 @@ class UserModel {
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
       isOnline: data['isOnline'] ?? false,
       lastActiveAt: (data['lastActiveAt'] as Timestamp?)?.toDate(),
+      onboardingInterests:
+          (data['onboardingInterests'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString().toLowerCase())
+              .where((e) => e.isNotEmpty)
+              .toList(),
+      onboardingCompletedAt:
+          (data['onboardingCompletedAt'] as Timestamp?)?.toDate(),
       role: _parseRole(data['role']),
       isVerified: data['isVerified'] ?? false,
     );
@@ -107,6 +118,14 @@ class UserModel {
       lastActiveAt: json['lastActiveAt'] != null
           ? DateTime.parse(json['lastActiveAt'])
           : null,
+      onboardingInterests:
+          (json['onboardingInterests'] as List<dynamic>? ?? const [])
+              .map((e) => e.toString().toLowerCase())
+              .where((e) => e.isNotEmpty)
+              .toList(),
+      onboardingCompletedAt: json['onboardingCompletedAt'] != null
+          ? DateTime.parse(json['onboardingCompletedAt'])
+          : null,
       role: _parseRole(json['role']),
       isVerified: json['isVerified'] ?? false,
     );
@@ -128,6 +147,8 @@ class UserModel {
       'updatedAt': updatedAt?.toIso8601String(),
       'isOnline': isOnline,
       'lastActiveAt': lastActiveAt?.toIso8601String(),
+      'onboardingInterests': onboardingInterests,
+      'onboardingCompletedAt': onboardingCompletedAt?.toIso8601String(),
       'role': role.name,
       'isVerified': isVerified,
     };
@@ -148,6 +169,10 @@ class UserModel {
       'updatedAt': FieldValue.serverTimestamp(),
       'isOnline': isOnline,
       'lastActiveAt': FieldValue.serverTimestamp(),
+      'onboardingInterests': onboardingInterests,
+      'onboardingCompletedAt': onboardingCompletedAt == null
+          ? null
+          : Timestamp.fromDate(onboardingCompletedAt!),
       'role': role.name,
       'isVerified': isVerified,
     };
@@ -174,6 +199,8 @@ class UserModel {
     DateTime? updatedAt,
     bool? isOnline,
     DateTime? lastActiveAt,
+    List<String>? onboardingInterests,
+    DateTime? onboardingCompletedAt,
     UserRole? role,
     bool? isVerified,
   }) {
@@ -191,6 +218,9 @@ class UserModel {
       updatedAt: updatedAt ?? this.updatedAt,
       isOnline: isOnline ?? this.isOnline,
       lastActiveAt: lastActiveAt ?? this.lastActiveAt,
+      onboardingInterests: onboardingInterests ?? this.onboardingInterests,
+      onboardingCompletedAt:
+          onboardingCompletedAt ?? this.onboardingCompletedAt,
       role: role ?? this.role,
       isVerified: isVerified ?? this.isVerified,
     );

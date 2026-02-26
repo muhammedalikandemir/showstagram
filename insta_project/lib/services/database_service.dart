@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
@@ -135,6 +137,27 @@ class DatabaseService {
       await _firestore.collection('users').doc(userId).update(data);
     } catch (e) {
       throw Exception('Profil güncellenemedi: $e');
+    }
+  }
+
+  Future<void> completeUserOnboarding({
+    required String userId,
+    required List<String> interests,
+  }) async {
+    if (userId.isEmpty) return;
+    final normalizedInterests = interests
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    try {
+      await _firestore.collection('users').doc(userId).set({
+        'onboardingInterests': normalizedInterests,
+        'onboardingCompletedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      throw Exception('Onboarding kaydedilemedi: $e');
     }
   }
 
@@ -490,6 +513,7 @@ class DatabaseService {
             .where('followerId', isEqualTo: userId)
             .snapshots()) {
       try {
+        final user = await getUser(userId);
         final followedUserIds = followsSnapshot.docs
             .map((doc) => doc.data()['followingId'] as String)
             .toList();
@@ -525,8 +549,28 @@ class DatabaseService {
           final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
           return bDate.compareTo(aDate);
         });
+        final isFirstDayUser =
+            user?.createdAt != null &&
+            DateTime.now().difference(user!.createdAt!).inHours < 24;
+        final onboardingInterests = user?.onboardingInterests ?? const <String>[];
 
-        yield allPosts.take(20).toList();
+        if (isFirstDayUser) {
+          final mixed = await _buildColdStartFeed(
+            userId: userId,
+            followPosts: allPosts,
+            onboardingInterests: onboardingInterests,
+            limit: 20,
+          );
+          yield mixed;
+        } else {
+          final ranked = await rankPostsForUser(
+            userId: userId,
+            posts: allPosts,
+            followingIds: followedUserIds.toSet(),
+            limit: 20,
+          );
+          yield ranked;
+        }
       } catch (_) {
         yield <PostModel>[];
       }
@@ -1548,6 +1592,489 @@ class DatabaseService {
         );
   }
 
+  Future<Set<String>> _getFollowingIdsOnce(String userId) async {
+    if (userId.isEmpty) return <String>{};
+    final snapshot = await _firestore
+        .collection('follows')
+        .where('followerId', isEqualTo: userId)
+        .get();
+    return snapshot.docs
+        .map((doc) => (doc.data()['followingId'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+  }
+
+  Future<void> trackPostBehaviorSignal({
+    required String userId,
+    required String postId,
+    required String signalType, // open | watch | skip | hide
+    int watchMilliseconds = 0,
+  }) async {
+    if (userId.isEmpty || postId.isEmpty) return;
+    if (signalType != 'open' &&
+        signalType != 'watch' &&
+        signalType != 'skip' &&
+        signalType != 'hide') {
+      return;
+    }
+
+    try {
+      final docRef = _firestore
+          .collection('user_post_signals')
+          .doc('${userId}_$postId');
+
+      final updates = <String, dynamic>{
+        'userId': userId,
+        'postId': postId,
+        'lastSignalType': signalType,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      if (signalType == 'open') {
+        updates['openCount'] = FieldValue.increment(1);
+      }
+      if (signalType == 'watch') {
+        updates['watchMsTotal'] = FieldValue.increment(
+          watchMilliseconds > 0 ? watchMilliseconds : 0,
+        );
+      }
+      if (signalType == 'skip') {
+        updates['skipCount'] = FieldValue.increment(1);
+      }
+      if (signalType == 'hide') {
+        updates['isHidden'] = true;
+      }
+
+      await docRef.set(updates, SetOptions(merge: true));
+    } catch (_) {
+      // Davranış sinyali kritik değil; hata olursa sessizce geç.
+    }
+  }
+
+  Future<void> trackFeedEvent({
+    required String userId,
+    required String eventType, // impression | open_post | open_reel | open_profile
+    String? postId,
+    String? targetUserId,
+    String source = 'home_feed',
+    Map<String, dynamic> metadata = const <String, dynamic>{},
+  }) async {
+    if (userId.isEmpty || eventType.trim().isEmpty) return;
+    try {
+      await _firestore.collection('user_feed_events').add({
+        'userId': userId,
+        'eventType': eventType,
+        'postId': postId,
+        'targetUserId': targetUserId,
+        'source': source,
+        'metadata': metadata,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // Ölçüm kritik değil.
+    }
+  }
+
+  Future<Set<String>> _getHiddenPostIds(String userId) async {
+    if (userId.isEmpty) return <String>{};
+    try {
+      final snapshot = await _firestore
+          .collection('user_post_signals')
+          .where('userId', isEqualTo: userId)
+          .limit(200)
+          .get();
+      return snapshot.docs
+          .where((doc) => doc.data()['isHidden'] == true)
+          .map((doc) => (doc.data()['postId'] ?? '').toString())
+          .where((id) => id.isNotEmpty)
+          .toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  Future<double> _getVideoAffinity(String userId) async {
+    if (userId.isEmpty) return 0.5;
+    try {
+      final signalsSnapshot = await _firestore
+          .collection('user_post_signals')
+          .where('userId', isEqualTo: userId)
+          .limit(120)
+          .get();
+      if (signalsSnapshot.docs.isEmpty) return 0.5;
+
+      final signalByPostId = <String, Map<String, dynamic>>{};
+      for (final doc in signalsSnapshot.docs) {
+        final data = doc.data();
+        final postId = (data['postId'] ?? '').toString();
+        if (postId.isEmpty) continue;
+        signalByPostId[postId] = data;
+      }
+      if (signalByPostId.isEmpty) return 0.5;
+
+      final postIds = signalByPostId.keys.toList();
+      final videoPostIds = <String>[];
+      for (int i = 0; i < postIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > postIds.length
+            ? postIds.length
+            : (i + _whereInBatchSize);
+        final batch = postIds.sublist(i, end);
+        final postsSnapshot = await _firestore
+            .collection('posts')
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+        for (final doc in postsSnapshot.docs) {
+          final post = PostModel.fromDocument(doc);
+          if (post.mediaType == 'video') {
+            videoPostIds.add(post.postId);
+          }
+        }
+      }
+
+      if (videoPostIds.isEmpty) return 0.5;
+
+      double score = 0;
+      for (final postId in videoPostIds) {
+        final data = signalByPostId[postId] ?? const <String, dynamic>{};
+        final watchMs = (data['watchMsTotal'] as num?)?.toDouble() ?? 0;
+        final skipCount = (data['skipCount'] as num?)?.toDouble() ?? 0;
+        final openCount = (data['openCount'] as num?)?.toDouble() ?? 0;
+        final hiddenPenalty = data['isHidden'] == true ? 2.0 : 0.0;
+
+        score += (watchMs / 3000.0) + (openCount * 0.2) - (skipCount * 0.8) - hiddenPenalty;
+      }
+
+      final normalized = ((score / videoPostIds.length) + 1.5) / 3.0;
+      return normalized.clamp(0.0, 1.0);
+    } catch (_) {
+      return 0.5;
+    }
+  }
+
+  /// Kullanıcının etkileşimlerinden ilgi hashtag setini üretir.
+  Future<Set<String>> getUserInterestHashtags(
+    String userId, {
+    int interactionLimit = 40,
+    int maxTags = 20,
+  }) async {
+    if (userId.isEmpty) return <String>{};
+
+    try {
+      final Map<String, double> postWeights = <String, double>{};
+
+      final likesSnapshot = await _firestore
+          .collection('likes')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(interactionLimit)
+          .get();
+      for (final doc in likesSnapshot.docs) {
+        final postId = (doc.data()['postId'] ?? '').toString();
+        if (postId.isEmpty) continue;
+        postWeights[postId] = math.max(postWeights[postId] ?? 0, 1.5);
+      }
+
+      final savesSnapshot = await _firestore
+          .collection('saves')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(interactionLimit)
+          .get();
+      for (final doc in savesSnapshot.docs) {
+        final postId = (doc.data()['postId'] ?? '').toString();
+        if (postId.isEmpty) continue;
+        postWeights[postId] = math.max(postWeights[postId] ?? 0, 2.0);
+      }
+
+      final commentsSnapshot = await _firestore
+          .collection('comments')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(interactionLimit)
+          .get();
+      for (final doc in commentsSnapshot.docs) {
+        final postId = (doc.data()['postId'] ?? '').toString();
+        if (postId.isEmpty) continue;
+        postWeights[postId] = math.max(postWeights[postId] ?? 0, 2.5);
+      }
+
+      final behaviorSnapshot = await _firestore
+          .collection('user_post_signals')
+          .where('userId', isEqualTo: userId)
+          .limit(interactionLimit * 2)
+          .get();
+
+      for (final doc in behaviorSnapshot.docs) {
+        final data = doc.data();
+        final postId = (data['postId'] ?? '').toString();
+        if (postId.isEmpty) continue;
+
+        final isHidden = data['isHidden'] == true;
+        if (isHidden) {
+          postWeights[postId] = 0;
+          continue;
+        }
+
+        final watchMs = (data['watchMsTotal'] as num?)?.toDouble() ?? 0;
+        final skipCount = (data['skipCount'] as num?)?.toDouble() ?? 0;
+        final openCount = (data['openCount'] as num?)?.toDouble() ?? 0;
+
+        final watchWeight = math.min(3.0, watchMs / 5000.0);
+        final skipPenalty = math.min(2.0, skipCount * 0.7);
+        final openWeight = math.min(2.0, openCount * 0.4);
+        final total = math.max(0.0, watchWeight + openWeight - skipPenalty);
+
+        if (total > (postWeights[postId] ?? 0)) {
+          postWeights[postId] = total;
+        }
+      }
+
+      final Map<String, double> tagScores = <String, double>{};
+
+      final interactedPostIds = postWeights.keys.toList();
+      for (int i = 0; i < interactedPostIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > interactedPostIds.length
+            ? interactedPostIds.length
+            : (i + _whereInBatchSize);
+        final batch = interactedPostIds.sublist(i, end);
+
+        final postsSnapshot = await _firestore
+            .collection('posts')
+            .where(FieldPath.documentId, whereIn: batch)
+            .get();
+
+        for (final doc in postsSnapshot.docs) {
+          final post = PostModel.fromDocument(doc);
+          final weight = postWeights[post.postId] ?? 1.0;
+          for (final tag in post.hashtags) {
+            final normalized = tag.trim().toLowerCase();
+            if (normalized.isEmpty) continue;
+            tagScores[normalized] = (tagScores[normalized] ?? 0) + weight;
+          }
+        }
+      }
+
+      final ownPostsSnapshot = await _firestore
+          .collection('posts')
+          .where('userId', isEqualTo: userId)
+          .orderBy('createdAt', descending: true)
+          .limit(20)
+          .get();
+
+      for (final doc in ownPostsSnapshot.docs) {
+        final post = PostModel.fromDocument(doc);
+        for (final tag in post.hashtags) {
+          final normalized = tag.trim().toLowerCase();
+          if (normalized.isEmpty) continue;
+          tagScores[normalized] = (tagScores[normalized] ?? 0) + 1.0;
+        }
+      }
+
+      if (tagScores.isEmpty) return <String>{};
+      final sortedTags = tagScores.keys.toList()
+        ..sort((a, b) => (tagScores[b] ?? 0).compareTo(tagScores[a] ?? 0));
+      return sortedTags.take(maxTags).toSet();
+    } catch (_) {
+      return <String>{};
+    }
+  }
+
+  double _scorePostForUser({
+    required PostModel post,
+    required DateTime now,
+    required Set<String> followingIds,
+    required Set<String> interestHashtags,
+    required double videoAffinity,
+  }) {
+    final createdAt = post.createdAt ?? now;
+    final ageHours = now.difference(createdAt).inHours.toDouble();
+    final freshness = math.max(0.0, 1.0 - (ageHours / 72.0));
+
+    final engagement = (math.log(post.likes + 1) * 8.0) +
+        (math.log(post.commentCount + 1) * 12.0);
+    final socialBoost = followingIds.contains(post.userId) ? 6.0 : 0.0;
+
+    final postTags = post.hashtags.map((e) => e.toLowerCase()).toSet();
+    final tagMatches = postTags.intersection(interestHashtags).length;
+    final hashtagBoost = math.min(12.0, tagMatches * 4.0);
+    final mediaBoost = post.mediaType == 'video'
+        ? (videoAffinity * 8.0)
+        : ((1.0 - videoAffinity) * 4.0);
+
+    final tieBreaker = (post.postId.hashCode.abs() % 97) / 1000.0;
+    return (freshness * 40.0) +
+        engagement +
+        socialBoost +
+        hashtagBoost +
+        mediaBoost +
+        tieBreaker;
+  }
+
+  Future<List<PostModel>> _fetchRecentTrendingPosts({
+    required int limit,
+  }) async {
+    try {
+      final snapshot = await _firestore
+          .collection('posts')
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .get();
+      final posts = snapshot.docs.map((d) => PostModel.fromDocument(d)).toList();
+      posts.sort((a, b) {
+        final aEng = a.likes + (a.commentCount * 2);
+        final bEng = b.likes + (b.commentCount * 2);
+        if (aEng != bEng) return bEng.compareTo(aEng);
+        final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+      return posts;
+    } catch (_) {
+      return <PostModel>[];
+    }
+  }
+
+  Future<List<PostModel>> _fetchOnboardingInterestPosts({
+    required List<String> onboardingInterests,
+    required int limit,
+  }) async {
+    final tags = onboardingInterests
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .take(10)
+        .toList();
+    if (tags.isEmpty) return <PostModel>[];
+
+    try {
+      final snapshot = await _firestore
+          .collection('posts')
+          .where('hashtags', arrayContainsAny: tags)
+          .limit(limit)
+          .get();
+      final posts = snapshot.docs.map((d) => PostModel.fromDocument(d)).toList();
+      posts.sort((a, b) {
+        final aDate = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+      return posts;
+    } catch (_) {
+      return <PostModel>[];
+    }
+  }
+
+  Future<List<PostModel>> _buildColdStartFeed({
+    required String userId,
+    required List<PostModel> followPosts,
+    required List<String> onboardingInterests,
+    int limit = 20,
+  }) async {
+    final interestPool = await _fetchOnboardingInterestPosts(
+      onboardingInterests: onboardingInterests,
+      limit: 80,
+    );
+    final trendingPool = await _fetchRecentTrendingPosts(limit: 80);
+
+    final interestTarget = math.max(1, (limit * 0.7).round());
+    final trendTarget = math.max(1, limit - interestTarget);
+
+    final result = <PostModel>[];
+    final seen = <String>{};
+
+    void addFrom(List<PostModel> source, int count) {
+      for (final post in source) {
+        if (seen.contains(post.postId)) continue;
+        seen.add(post.postId);
+        result.add(post);
+        if (result.length >= count) break;
+      }
+    }
+
+    addFrom(interestPool, interestTarget);
+    final afterInterestCount = result.length;
+    addFrom(trendingPool, afterInterestCount + trendTarget);
+    addFrom(followPosts, limit);
+
+    if (result.length < limit) {
+      addFrom([...interestPool, ...trendingPool, ...followPosts], limit);
+    }
+
+    final ranked = await rankPostsForUser(
+      userId: userId,
+      posts: result,
+      limit: limit,
+      seedHashtags: onboardingInterests.toSet(),
+    );
+    return ranked.take(limit).toList();
+  }
+
+  Future<List<PostModel>> rankPostsForUser({
+    required String userId,
+    required List<PostModel> posts,
+    Set<String>? followingIds,
+    int? limit,
+    Set<String>? seedHashtags,
+  }) async {
+    if (posts.isEmpty) return <PostModel>[];
+
+    final hiddenPostIds = await _getHiddenPostIds(userId);
+    final filteredPosts = posts
+        .where((post) => !hiddenPostIds.contains(post.postId))
+        .toList();
+    if (filteredPosts.isEmpty) return <PostModel>[];
+
+    final followSet = followingIds ?? await _getFollowingIdsOnce(userId);
+    final interestTags = {
+      ...await getUserInterestHashtags(userId),
+      ...(seedHashtags ?? const <String>{}),
+    };
+    final videoAffinity = await _getVideoAffinity(userId);
+    final now = DateTime.now();
+
+    final scored = filteredPosts
+        .map(
+          (post) => MapEntry(
+            post,
+            _scorePostForUser(
+              post: post,
+              now: now,
+              followingIds: followSet,
+              interestHashtags: interestTags,
+              videoAffinity: videoAffinity,
+            ),
+          ),
+        )
+        .toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    final result = <PostModel>[];
+    final overflow = <PostModel>[];
+    final userCounts = <String, int>{};
+    final maxSameAuthorInFirstPass = 2;
+    final target = limit ?? scored.length;
+
+    for (final entry in scored) {
+      final authorCount = userCounts[entry.key.userId] ?? 0;
+      if (authorCount >= maxSameAuthorInFirstPass) {
+        overflow.add(entry.key);
+        continue;
+      }
+      result.add(entry.key);
+      userCounts[entry.key.userId] = authorCount + 1;
+      if (result.length >= target) break;
+    }
+
+    if (result.length < target) {
+      for (final post in overflow) {
+        result.add(post);
+        if (result.length >= target) break;
+      }
+    }
+
+    return result.take(target).toList();
+  }
+
   /// Feed postlarını Future olarak çek (stream değil — maliyet düşürür)
   Future<List<PostModel>> fetchFeedPosts(
     List<String> userIds, {
@@ -1573,7 +2100,15 @@ class DatabaseService {
       final bDate = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
       return bDate.compareTo(aDate);
     });
-    return allPosts.take(limit).toList();
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if (currentUserId.isEmpty) {
+      return allPosts.take(limit).toList();
+    }
+    return rankPostsForUser(
+      userId: currentUserId,
+      posts: allPosts,
+      limit: limit,
+    );
   }
 
   // ==================== ACCOUNT DELETION ====================

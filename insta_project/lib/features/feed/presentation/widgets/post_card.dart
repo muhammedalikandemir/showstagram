@@ -27,6 +27,7 @@ class PostCard extends StatefulWidget {
     this.onOpenPost,
     this.onOpenReel,
     this.onOpenUserProfile,
+    this.onNotInterested,
     this.location,
     this.avatarUrl,
   });
@@ -46,6 +47,7 @@ class PostCard extends StatefulWidget {
   final VoidCallback? onOpenPost;
   final VoidCallback? onOpenReel;
   final VoidCallback? onOpenUserProfile;
+  final VoidCallback? onNotInterested;
   final String? avatarUrl;
 
   @override
@@ -153,9 +155,19 @@ class _PostCardState extends State<PostCard> {
                   ],
                   icon: const Icon(Icons.more_horiz),
                 )
-              : IconButton(
+              : PopupMenuButton<String>(
                   tooltip: 'More options',
-                  onPressed: () {},
+                  onSelected: (value) async {
+                    if (value == 'not_interested') {
+                      await _handleNotInterested();
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem<String>(
+                      value: 'not_interested',
+                      child: Text('İlgilenmiyorum'),
+                    ),
+                  ],
                   icon: const Icon(Icons.more_horiz),
                 ),
         ),
@@ -713,6 +725,41 @@ class _PostCardState extends State<PostCard> {
         context,
       ).showSnackBar(SnackBar(content: Text(e.toString())));
       setState(() => _isPostActionLoading = false);
+    }
+  }
+
+  Future<void> _handleNotInterested() async {
+    if (_isPostActionLoading) return;
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null || currentUserId == null) return;
+
+    setState(() => _isPostActionLoading = true);
+    try {
+      await _databaseService.trackPostBehaviorSignal(
+        userId: currentUserId,
+        postId: postId,
+        signalType: 'hide',
+      );
+      await _databaseService.trackFeedEvent(
+        userId: currentUserId,
+        eventType: 'not_interested',
+        postId: postId,
+        targetUserId: widget.postOwnerId,
+        source: 'home_feed',
+      );
+      if (!mounted) return;
+      widget.onNotInterested?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bu içerik gizlendi')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _isPostActionLoading = false);
     }
   }
 }

@@ -16,23 +16,47 @@ import 'post_detail_page.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bubble.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
   static final DatabaseService _databaseService = DatabaseService();
   static final FirebaseAuth _auth = FirebaseAuth.instance;
+  final Set<String> _hiddenPostIds = <String>{};
+  final Set<String> _trackedImpressionPostIds = <String>{};
+
+  Future<void> _trackImpressions(
+    String currentUserId,
+    List<PostModel> posts,
+  ) async {
+    for (final post in posts) {
+      if (_trackedImpressionPostIds.contains(post.postId)) continue;
+      _trackedImpressionPostIds.add(post.postId);
+      await _databaseService.trackFeedEvent(
+        userId: currentUserId,
+        eventType: 'impression',
+        postId: post.postId,
+        targetUserId: post.userId,
+        source: 'home_feed',
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final currentUser = _auth.currentUser;
 
-    void openUserProfile(
+    Future<void> openUserProfile(
       String username, {
       String? userId,
       String? avatarAsset,
       String? avatarUrl,
-    }) {
+    }) async {
       if (currentUser != null && userId != null && userId == currentUser.uid) {
         Navigator.of(context).push(
           MaterialPageRoute(
@@ -44,6 +68,16 @@ class HomePage extends StatelessWidget {
           ),
         );
         return;
+      }
+
+      if (currentUser != null && userId != null && userId.isNotEmpty) {
+        await _databaseService.trackFeedEvent(
+          userId: currentUser.uid,
+          eventType: 'open_profile',
+          targetUserId: userId,
+          source: 'home_feed',
+        );
+        if (!context.mounted) return;
       }
 
       Navigator.of(context).push(
@@ -272,7 +306,10 @@ class HomePage extends StatelessWidget {
                       );
                     }
 
-                    final feedPosts = feedSnapshot.data ?? <PostModel>[];
+                    final rawFeedPosts = feedSnapshot.data ?? <PostModel>[];
+                    final feedPosts = rawFeedPosts
+                        .where((post) => !_hiddenPostIds.contains(post.postId))
+                        .toList();
                     if (feedPosts.isEmpty) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
@@ -283,6 +320,14 @@ class HomePage extends StatelessWidget {
                         ),
                       );
                     }
+
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      _trackImpressions(
+                        currentUser.uid,
+                        feedPosts.take(5).toList(),
+                      );
+                    });
 
                     final userIds = feedPosts.map((post) => post.userId).toSet().toList();
                     return FutureBuilder<List<UserModel>>(
@@ -333,21 +378,38 @@ class HomePage extends StatelessWidget {
                                 userId: post.userId,
                                 avatarUrl: avatarUrl,
                               ),
-                              onOpenPost: () => openPostDetail(
-                                username: username,
-                                caption: post.caption,
-                                likeCount: post.likes,
-                                commentCount: post.commentCount,
-                                timeAgo: formatTimeAgo(post.createdAt),
-                                imagePaths: const [],
-                                imageUrls: imageUrls,
-                                mediaType: post.mediaType,
-                                postId: post.postId,
-                                currentUserId: currentUser.uid,
-                                postOwnerId: post.userId,
-                              ),
+                              onOpenPost: () async {
+                                await _databaseService.trackFeedEvent(
+                                  userId: currentUser.uid,
+                                  eventType: 'open_post',
+                                  postId: post.postId,
+                                  targetUserId: post.userId,
+                                  source: 'home_feed',
+                                );
+                                if (!mounted) return;
+                                openPostDetail(
+                                  username: username,
+                                  caption: post.caption,
+                                  likeCount: post.likes,
+                                  commentCount: post.commentCount,
+                                  timeAgo: formatTimeAgo(post.createdAt),
+                                  imagePaths: const [],
+                                  imageUrls: imageUrls,
+                                  mediaType: post.mediaType,
+                                  postId: post.postId,
+                                  currentUserId: currentUser.uid,
+                                  postOwnerId: post.userId,
+                                );
+                              },
                               onOpenReel: () {
                                 if (post.mediaType != 'video') return;
+                                _databaseService.trackFeedEvent(
+                                  userId: currentUser.uid,
+                                  eventType: 'open_reel',
+                                  postId: post.postId,
+                                  targetUserId: post.userId,
+                                  source: 'home_feed',
+                                );
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) => ReelsPage(
@@ -356,6 +418,9 @@ class HomePage extends StatelessWidget {
                                     ),
                                   ),
                                 );
+                              },
+                              onNotInterested: () {
+                                setState(() => _hiddenPostIds.add(post.postId));
                               },
                             );
                           }).toList(),

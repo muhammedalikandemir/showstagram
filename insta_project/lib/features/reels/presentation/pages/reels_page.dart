@@ -30,6 +30,8 @@ class ReelsPage extends StatefulWidget {
 class _ReelsPageState extends State<ReelsPage> {
   late final PageController _pageController;
   bool _isMuted = false;
+  int _currentReelIndex = 0;
+  DateTime? _currentReelStartedAt;
 
   // Pagination state
   List<PostModel> _reels = [];
@@ -41,9 +43,15 @@ class _ReelsPageState extends State<ReelsPage> {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: widget.initialIndex);
+    _currentReelIndex = widget.initialIndex < 0 ? 0 : widget.initialIndex;
+    _pageController = PageController(initialPage: _currentReelIndex);
     if (widget.initialReels != null) {
       _reels = List.from(widget.initialReels!);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _reels.isEmpty) return;
+        final safeIndex = _currentReelIndex.clamp(0, _reels.length - 1);
+        _onReelBecameVisible(safeIndex);
+      });
     } else {
       _loadReels();
     }
@@ -53,7 +61,15 @@ class _ReelsPageState extends State<ReelsPage> {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
     try {
-      final posts = await _databaseService.getReelPosts(limit: 10);
+      final fetchedPosts = await _databaseService.getReelPosts(limit: 10);
+      final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+      final posts = currentUserId == null
+          ? fetchedPosts
+          : await _databaseService.rankPostsForUser(
+              userId: currentUserId,
+              posts: fetchedPosts,
+              limit: fetchedPosts.length,
+            );
       if (!mounted) return;
       setState(() {
         final existingIds = _reels.map((p) => p.postId).toSet();
@@ -63,13 +79,97 @@ class _ReelsPageState extends State<ReelsPage> {
         _hasMore = posts.length >= 10;
         _loading = false;
       });
+      if (_currentReelStartedAt == null && _reels.isNotEmpty) {
+        final safeIndex = _currentReelIndex.clamp(0, _reels.length - 1);
+        _onReelBecameVisible(safeIndex);
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  void _onReelBecameVisible(int index) {
+    if (index < 0 || index >= _reels.length) return;
+    _currentReelIndex = index;
+    _currentReelStartedAt = DateTime.now();
+
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+    _databaseService.trackPostBehaviorSignal(
+      userId: currentUserId,
+      postId: _reels[index].postId,
+      signalType: 'open',
+    );
+  }
+
+  Future<void> _flushCurrentReelWatchSignal({bool forceSkip = false}) async {
+    final startedAt = _currentReelStartedAt;
+    if (startedAt == null) return;
+
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) {
+      _currentReelStartedAt = null;
+      return;
+    }
+    if (_currentReelIndex < 0 || _currentReelIndex >= _reels.length) {
+      _currentReelStartedAt = null;
+      return;
+    }
+
+    final watchMs = DateTime.now().difference(startedAt).inMilliseconds;
+    final signalType = forceSkip || watchMs < 2000 ? 'skip' : 'watch';
+
+    await _databaseService.trackPostBehaviorSignal(
+      userId: currentUserId,
+      postId: _reels[_currentReelIndex].postId,
+      signalType: signalType,
+      watchMilliseconds: watchMs,
+    );
+    _currentReelStartedAt = null;
+  }
+
+  Future<void> _markNotInterested(PostModel reel, int index) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+
+    if (_currentReelIndex == index) {
+      await _flushCurrentReelWatchSignal();
+    }
+
+    await _databaseService.trackPostBehaviorSignal(
+      userId: currentUserId,
+      postId: reel.postId,
+      signalType: 'hide',
+    );
+
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _reels.removeWhere((item) => item.postId == reel.postId);
+    });
+
+    if (_reels.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Bu içerik gizlendi')),
+      );
+      return;
+    }
+
+    final nextIndex = index >= _reels.length ? _reels.length - 1 : index;
+    _currentReelIndex = nextIndex;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_pageController.hasClients) return;
+      _pageController.jumpToPage(nextIndex);
+      _onReelBecameVisible(nextIndex);
+    });
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Buna benzer içerikleri daha az göstereceğiz')),
+    );
+  }
+
   @override
   void dispose() {
+    _flushCurrentReelWatchSignal();
     _pageController.dispose();
     super.dispose();
   }
@@ -103,6 +203,10 @@ class _ReelsPageState extends State<ReelsPage> {
       scrollDirection: Axis.vertical,
       itemCount: reels.length + (_loading ? 1 : 0),
       onPageChanged: (index) {
+        _flushCurrentReelWatchSignal();
+        if (index < reels.length) {
+          _onReelBecameVisible(index);
+        }
         // Sona yaklaşınca yeni reels yükle
         if (index >= reels.length - 2 && _hasMore && !_loading) {
           _loadReels();
@@ -328,6 +432,20 @@ class _ReelsPageState extends State<ReelsPage> {
                                 _isMuted ? Icons.volume_off : Icons.volume_up,
                                 color: Colors.white,
                               ),
+                            ),
+                            PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_horiz, color: Colors.white),
+                              onSelected: (value) {
+                                if (value == 'not_interested') {
+                                  _markNotInterested(reel, index);
+                                }
+                              },
+                              itemBuilder: (context) => const [
+                                PopupMenuItem<String>(
+                                  value: 'not_interested',
+                                  child: Text('İlgilenmiyorum'),
+                                ),
+                              ],
                             ),
                           ],
                         ),
