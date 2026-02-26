@@ -5,14 +5,14 @@ class AppBottomNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.dmUnreadCount = 0,
+    this.activityUnreadCount = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  /// DM okunmamış mesaj sayısı — Activity (veya DM) ikonu üzerinde rozet gösterir.
-  final int dmUnreadCount;
+  /// Activity okunmamış bildirim sayısı.
+  final int activityUnreadCount;
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +34,9 @@ class AppBottomNavBar extends StatelessWidget {
         ),
         BottomNavigationBarItem(
           icon: Badge(
-            isLabelVisible: dmUnreadCount > 0,
+            isLabelVisible: activityUnreadCount > 0,
             label: Text(
-              dmUnreadCount > 99 ? '99+' : '$dmUnreadCount',
+              activityUnreadCount > 99 ? '99+' : '$activityUnreadCount',
               style: const TextStyle(fontSize: 10),
             ),
             child: const Icon(Icons.favorite_border),

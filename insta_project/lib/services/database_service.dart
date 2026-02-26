@@ -1258,6 +1258,16 @@ class DatabaseService {
     }
   }
 
+  /// Bildirimi sil
+  Future<void> deleteNotification(String notificationId) async {
+    if (notificationId.isEmpty) return;
+    try {
+      await _firestore.collection('notifications').doc(notificationId).delete();
+    } catch (e) {
+      throw Exception('Bildirim silinemedi: $e');
+    }
+  }
+
   /// Tüm bildirimleri okundu yap
   Future<void> markAllNotificationsRead(String userId) async {
     if (userId.isEmpty) return;
@@ -1281,6 +1291,17 @@ class DatabaseService {
     } catch (e) {
       throw Exception('Bildirimler güncellenemedi: $e');
     }
+  }
+
+  /// Kullanıcının okunmamış bildirim sayısını stream olarak döndürür.
+  Stream<int> getUnreadNotificationCount(String userId) {
+    if (userId.isEmpty) return Stream.value(0);
+    return _firestore
+        .collection('notifications')
+        .where('recipientId', isEqualTo: userId)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .map((snap) => snap.docs.length);
   }
 
   // ==================== FEED HELPERS ====================

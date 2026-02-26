@@ -131,14 +131,13 @@ class HomePage extends StatelessWidget {
                           },
                           icon: currentUser == null
                               ? const Icon(Icons.favorite_border)
-                              : StreamBuilder<List<Map<String, dynamic>>>(
-                                  stream: _databaseService.getNotifications(
+                              : StreamBuilder<int>(
+                                  stream:
+                                      _databaseService.getUnreadNotificationCount(
                                     currentUser.uid,
                                   ),
                                   builder: (context, snapshot) {
-                                    final unreadCount = (snapshot.data ?? [])
-                                        .where((n) => n['isRead'] == false)
-                                        .length;
+                                    final unreadCount = snapshot.data ?? 0;
 
                                     return Badge(
                                       isLabelVisible: unreadCount > 0,

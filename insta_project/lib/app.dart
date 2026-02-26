@@ -83,10 +83,10 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   late int _currentIndex;
   late int _previousIndex;
-  int _dmUnreadCount = 0;
+  int _activityUnreadCount = 0;
 
   final _db = DatabaseService();
-  StreamSubscription<int>? _dmCountSub;
+  StreamSubscription<int>? _activityCountSub;
 
   final List<Widget> _pages = const [
     HomePage(),
@@ -101,20 +101,20 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _currentIndex = widget.initialIndex.clamp(0, 4);
     _previousIndex = _currentIndex;
-    _subscribeDmCount();
+    _subscribeActivityCount();
   }
 
-  void _subscribeDmCount() {
+  void _subscribeActivityCount() {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     if (uid.isEmpty) return;
-    _dmCountSub = _db.getUnreadDmCount(uid).listen((count) {
-      if (mounted) setState(() => _dmUnreadCount = count);
+    _activityCountSub = _db.getUnreadNotificationCount(uid).listen((count) {
+      if (mounted) setState(() => _activityUnreadCount = count);
     });
   }
 
   @override
   void dispose() {
-    _dmCountSub?.cancel();
+    _activityCountSub?.cancel();
     super.dispose();
   }
 
@@ -147,7 +147,7 @@ class _MainShellState extends State<MainShell> {
       ),
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: _currentIndex,
-        dmUnreadCount: _dmUnreadCount,
+        activityUnreadCount: _activityUnreadCount,
         onTap: (index) => setState(() {
           _previousIndex = _currentIndex;
           _currentIndex = index;

@@ -106,6 +106,42 @@ class _ActivityPageState extends State<ActivityPage> {
     await _db.markNotificationRead(notificationId);
   }
 
+  Future<void> _confirmAndDeleteNotification(String notificationId) async {
+    if (notificationId.isEmpty) return;
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Bildirimi sil'),
+        content: const Text('Bu bildirimi silmek istiyor musun?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('İptal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete != true || !mounted) return;
+
+    try {
+      await _db.deleteNotification(notificationId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Bildirim silindi')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Bildirim silinemedi: $e')),
+      );
+    }
+  }
+
   Future<void> _openSenderProfile({
     required String currentUserId,
     required String senderId,
@@ -298,6 +334,7 @@ class _ActivityPageState extends State<ActivityPage> {
                       context,
                     ).colorScheme.primary.withValues(alpha: 0.06),
               child: ListTile(
+                onLongPress: () => _confirmAndDeleteNotification(notifId),
                 leading: GestureDetector(
                   onTap: senderId.isEmpty
                       ? null
