@@ -360,6 +360,69 @@ function parseStorageObjectPath(mediaUrl, fallbackBucketName) {
   }
 }
 
+function buildAdaptiveTranscoderConfig(isPortrait) {
+  const portraitProfiles = [
+    {key: "360p", width: 360, height: 640, bitrate: 700000},
+    {key: "540p", width: 540, height: 960, bitrate: 1300000},
+    {key: "720p", width: 720, height: 1280, bitrate: 2400000},
+  ];
+  const landscapeProfiles = [
+    {key: "360p", width: 640, height: 360, bitrate: 600000},
+    {key: "480p", width: 854, height: 480, bitrate: 1000000},
+    {key: "720p", width: 1280, height: 720, bitrate: 2200000},
+  ];
+  const profiles = isPortrait ? portraitProfiles : landscapeProfiles;
+
+  const elementaryStreams = profiles.map((profile) => ({
+    key: `video-${profile.key}`,
+    videoStream: {
+      h264: {
+        heightPixels: profile.height,
+        widthPixels: profile.width,
+        bitrateBps: profile.bitrate,
+        frameRate: 30,
+      },
+    },
+  }));
+  elementaryStreams.push({
+    key: "audio-aac",
+    audioStream: {
+      codec: "aac",
+      bitrateBps: 128000,
+    },
+  });
+
+  const muxStreams = profiles.map((profile) => ({
+    key: profile.key,
+    container: "ts",
+    elementaryStreams: [`video-${profile.key}`, "audio-aac"],
+    segmentSettings: {segmentDuration: {seconds: 6}},
+  }));
+
+  return {
+    elementaryStreams,
+    muxStreams,
+    manifests: [
+      {
+        fileName: "master.m3u8",
+        type: "HLS",
+        muxStreams: profiles.map((profile) => profile.key),
+      },
+    ],
+    spriteSheets: [
+      {
+        filePrefix: "poster",
+        spriteWidthPixels: isPortrait ? 720 : 1280,
+        spriteHeightPixels: isPortrait ? 1280 : 720,
+        columnCount: 1,
+        rowCount: 1,
+        quality: 90,
+        extractionStrategy: "EXTRACT_FIRST_FRAME",
+      },
+    ],
+  };
+}
+
 async function startTranscoderForPost({postId, postData}) {
   const userId = String(postData.userId || "").trim();
   const mediaType = String(postData.mediaType || "").trim().toLowerCase();
@@ -385,94 +448,17 @@ async function startTranscoderForPost({postId, postData}) {
   const parent = `projects/${projectId}/locations/${transcoderLocation}`;
   const inputUri = `gs://${source.bucketName}/${source.objectPath}`;
   const outputUri = `gs://${source.bucketName}/${outputPrefix}/`;
+  const width = Number(postData.videoWidth || 0);
+  const height = Number(postData.videoHeight || 0);
+  const isPortrait = width > 0 && height > 0 ? height >= width : true;
+  const config = buildAdaptiveTranscoderConfig(isPortrait);
 
   const [job] = await transcoderClient.createJob({
     parent,
     job: {
       inputUri,
       outputUri,
-      config: {
-        elementaryStreams: [
-          {
-            key: "video-360p",
-            videoStream: {
-              h264: {
-                heightPixels: 360,
-                widthPixels: 640,
-                bitrateBps: 600000,
-                frameRate: 30,
-              },
-            },
-          },
-          {
-            key: "video-480p",
-            videoStream: {
-              h264: {
-                heightPixels: 480,
-                widthPixels: 854,
-                bitrateBps: 1000000,
-                frameRate: 30,
-              },
-            },
-          },
-          {
-            key: "video-720p",
-            videoStream: {
-              h264: {
-                heightPixels: 720,
-                widthPixels: 1280,
-                bitrateBps: 2200000,
-                frameRate: 30,
-              },
-            },
-          },
-          {
-            key: "audio-aac",
-            audioStream: {
-              codec: "aac",
-              bitrateBps: 128000,
-            },
-          },
-        ],
-        muxStreams: [
-          {
-            key: "360p",
-            container: "ts",
-            elementaryStreams: ["video-360p", "audio-aac"],
-            segmentSettings: {segmentDuration: {seconds: 6}},
-          },
-          {
-            key: "480p",
-            container: "ts",
-            elementaryStreams: ["video-480p", "audio-aac"],
-            segmentSettings: {segmentDuration: {seconds: 6}},
-          },
-          {
-            key: "720p",
-            container: "ts",
-            elementaryStreams: ["video-720p", "audio-aac"],
-            segmentSettings: {segmentDuration: {seconds: 6}},
-          },
-        ],
-        manifests: [
-          {
-            fileName: "master.m3u8",
-            type: "HLS",
-            muxStreams: ["360p", "480p", "720p"],
-          },
-        ],
-        spriteSheets: [
-          {
-            filePrefix: "poster",
-            spriteWidthPixels: 720,
-            spriteHeightPixels: 1280,
-            columnCount: 1,
-            rowCount: 1,
-            quality: 90,
-            extractionStrategy: "EXTRACT_FIRST_FRAME",
-          },
-        ],
-      },
+      config,
     },
   });
 
@@ -515,12 +501,13 @@ async function finalizeProcessedPost({postId, postData}) {
   const playbackUrl = buildDownloadUrl(storage.name, masterPath, masterToken);
 
   const variants = {};
-  for (const key of ["360p", "480p", "720p"]) {
-    const variantPath = `${prefix}${key}.m3u8`;
-    const variantFile = filesByName[variantPath];
-    if (!variantFile) continue;
-    const token = await ensureDownloadToken(variantFile);
-    variants[key] = buildDownloadUrl(storage.name, variantPath, token);
+  for (const file of files) {
+    if (!file.name.endsWith(".m3u8")) continue;
+    if (file.name === masterPath) continue;
+    const key = file.name.split("/").pop()?.replace(".m3u8", "") || "";
+    if (!key) continue;
+    const token = await ensureDownloadToken(file);
+    variants[key] = buildDownloadUrl(storage.name, file.name, token);
   }
 
   const posterFile = files.find((f) =>

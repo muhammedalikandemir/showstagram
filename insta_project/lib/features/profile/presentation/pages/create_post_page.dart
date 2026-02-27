@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
+import 'package:video_player/video_player.dart';
 
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
@@ -208,6 +209,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
       String thumbnailUrl = '';
       String imageFullUrl = '';
       String imageThumbUrl = '';
+      int videoWidth = 0;
+      int videoHeight = 0;
 
       if (_selectedMediaType == 'image') {
         final originalBytes = await _selectedMedia!.readAsBytes();
@@ -247,6 +250,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
         imageFullUrl = uploadedFullUrl;
         imageThumbUrl = uploadedThumbUrl;
       } else {
+        final videoSize = await _resolveVideoSize(_selectedMedia!);
+        videoWidth = videoSize.$1;
+        videoHeight = videoSize.$2;
         mediaUrl = await _storageService.uploadPostMedia(
           file: _selectedMedia!,
           userId: widget.userId,
@@ -263,6 +269,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
         thumbnailUrl: thumbnailUrl,
         imageFullUrl: imageFullUrl,
         imageThumbUrl: imageThumbUrl,
+        videoWidth: videoWidth,
+        videoHeight: videoHeight,
       );
 
       if (!mounted) return;
@@ -375,5 +383,23 @@ class _CreatePostPageState extends State<CreatePostPage> {
         ],
       ),
     );
+  }
+
+  Future<(int, int)> _resolveVideoSize(XFile file) async {
+    VideoPlayerController? controller;
+    try {
+      controller = VideoPlayerController.networkUrl(
+        kIsWeb ? Uri.parse(file.path) : Uri.file(file.path),
+      );
+      await controller.initialize();
+      final size = controller.value.size;
+      final width = size.width.isFinite ? size.width.round() : 0;
+      final height = size.height.isFinite ? size.height.round() : 0;
+      return (width, height);
+    } catch (_) {
+      return (0, 0);
+    } finally {
+      await controller?.dispose();
+    }
   }
 }

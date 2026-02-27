@@ -537,6 +537,8 @@ class DatabaseService {
     String thumbnailUrl = '',
     String imageFullUrl = '',
     String imageThumbUrl = '',
+    int videoWidth = 0,
+    int videoHeight = 0,
   }) async {
     try {
       final trimmedCaption = caption.trim();
@@ -566,6 +568,8 @@ class DatabaseService {
         'imageFullUrl': isVideo ? '' : effectiveImageFullUrl,
         'imageThumbUrl': isVideo ? '' : effectiveImageThumbUrl,
         'mediaType': normalizedMediaType,
+        'videoWidth': isVideo ? (videoWidth > 0 ? videoWidth : 0) : 0,
+        'videoHeight': isVideo ? (videoHeight > 0 ? videoHeight : 0) : 0,
         'thumbnailUrl': effectiveThumbnailUrl,
         'posterUrl': isVideo ? '' : effectiveThumbnailUrl,
         'processingStatus': isVideo ? 'processing' : 'ready',
