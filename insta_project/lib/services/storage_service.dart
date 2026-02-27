@@ -27,12 +27,16 @@ class StorageService {
           .child(fileName);
 
       // Metadata belirle
+      final profileContentType = _resolveProfileImageContentType(file);
       final SettableMetadata metadata = SettableMetadata(
-        contentType: file.mimeType ?? _getContentType(file.path),
+        contentType: profileContentType,
         customMetadata: {
           'userId': userId,
           'uploadedAt': DateTime.now().toIso8601String(),
         },
+      );
+      debugPrint(
+        '[ProfileUpload] uid=$userId contentType=$profileContentType path=${file.path}',
       );
 
       // Dosyayı yükle
@@ -57,7 +61,9 @@ class StorageService {
       final String downloadUrl = await snapshot.ref.getDownloadURL();
       return downloadUrl;
     } on FirebaseException catch (e) {
-      throw Exception('Profil fotoğrafı yüklenemedi: ${e.message}');
+      throw Exception(
+        'Profil fotoğrafı yüklenemedi [${e.code}]: ${e.message}',
+      );
     } catch (e) {
       throw Exception('Profil fotoğrafı yüklenemedi: $e');
     }
@@ -304,6 +310,10 @@ class StorageService {
         return 'image/gif';
       case '.webp':
         return 'image/webp';
+      case '.heic':
+        return 'image/heic';
+      case '.heif':
+        return 'image/heif';
       case '.mp4':
         return 'video/mp4';
       case '.mov':
@@ -313,6 +323,19 @@ class StorageService {
       default:
         return 'application/octet-stream';
     }
+  }
+
+  String _resolveProfileImageContentType(XFile file) {
+    final mime = (file.mimeType ?? '').trim().toLowerCase();
+    if (mime.startsWith('image/')) {
+      return mime;
+    }
+    final fromPath = _getContentType(file.path);
+    if (fromPath.startsWith('image/')) {
+      return fromPath;
+    }
+    // Profil seçimi image_picker.pickImage ile geliyor; güvenli fallback.
+    return 'image/jpeg';
   }
 
   /// Dosya boyutunu kontrol et (MB cinsinden)

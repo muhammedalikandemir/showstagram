@@ -26,6 +26,8 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
+  static const int _maxProfileImageBytes = 10 * 1024 * 1024; // storage.rules
+
   final _formKey = GlobalKey<FormState>();
   final DatabaseService _databaseService = DatabaseService();
   final StorageService _storageService = StorageService();
@@ -57,7 +59,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> _pickProfileImage(ImageSource source) async {
     try {
-      final picked = await _imagePicker.pickImage(source: source);
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 82,
+      );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
 
@@ -104,6 +111,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
 
       if (_selectedProfileImage != null) {
+        final imageSize = await _selectedProfileImage!.length();
+        if (imageSize >= _maxProfileImageBytes) {
+          throw Exception(
+            'Profil fotoğrafı çok büyük (${(imageSize / (1024 * 1024)).toStringAsFixed(1)} MB). '
+            'Lütfen daha küçük bir görsel seçin.',
+          );
+        }
         photoUrl = await _storageService.uploadProfileImage(
           file: _selectedProfileImage!,
           userId: widget.userId,
