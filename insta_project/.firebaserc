@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "firebase deploy --only functions": "showstagram-8163"
+  },
+  "targets": {},
+  "etags": {}
+}

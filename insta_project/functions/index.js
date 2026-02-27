@@ -1,5 +1,6 @@
 const admin = require("firebase-admin");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {logger} = require("firebase-functions");
 
 admin.initializeApp();
@@ -62,5 +63,92 @@ exports.cleanupExpiredStories = onSchedule(
       deletedDocs,
       deletedFiles,
     });
+  },
+);
+
+exports.sendDmPushNotification = onDocumentCreated(
+  {
+    document: "dm_threads/{threadId}/messages/{messageId}",
+    region: "europe-west1",
+    retry: false,
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const messageData = snap.data() || {};
+    const threadId = String(event.params.threadId || "");
+    const senderId = String(messageData.senderId || "");
+    const messageType = String(messageData.type || "text");
+    const rawText = String(messageData.text || "").trim();
+
+    if (!threadId || !senderId) return;
+
+    const threadDoc = await db.collection("dm_threads").doc(threadId).get();
+    if (!threadDoc.exists) return;
+    const threadData = threadDoc.data() || {};
+    const participants = Array.isArray(threadData.participants) ?
+      threadData.participants.map((id) => String(id || "")) :
+      [];
+    const recipientId = participants.find((id) => id && id !== senderId) || "";
+    if (!recipientId) return;
+
+    const [recipientDoc, senderDoc] = await Promise.all([
+      db.collection("users").doc(recipientId).get(),
+      db.collection("users").doc(senderId).get(),
+    ]);
+
+    if (!recipientDoc.exists) return;
+    const recipientData = recipientDoc.data() || {};
+    const token = String(recipientData.fcmToken || "").trim();
+    if (!token) return;
+
+    const senderData = senderDoc.exists ? (senderDoc.data() || {}) : {};
+    const senderUsername = String(senderData.username || "Showstagram");
+
+    let body = "Sana yeni bir mesaj gönderdi";
+    if (messageType === "profile") {
+      body = "Sana bir profil paylaştı";
+    } else if (rawText) {
+      body = rawText.length > 120 ? `${rawText.slice(0, 117)}...` : rawText;
+    }
+
+    try {
+      await admin.messaging().send({
+        token,
+        notification: {
+          title: `@${senderUsername}`,
+          body,
+        },
+        data: {
+          type: "dm",
+          route: "dm_chat",
+          threadId,
+          senderId,
+          title: `@${senderUsername}`,
+          body,
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: "high_importance_channel",
+          },
+        },
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+            },
+          },
+        },
+      });
+    } catch (err) {
+      logger.error("DM push gönderilemedi", {
+        threadId,
+        senderId,
+        recipientId,
+        error: err?.message || err,
+      });
+    }
   },
 );

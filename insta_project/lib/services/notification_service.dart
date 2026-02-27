@@ -6,6 +6,8 @@
 // - Ön planda açık gelen mesajları göster
 // ============================================================
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -27,6 +29,8 @@ class NotificationService {
   final _fcm = FirebaseMessaging.instance;
   final _firestore = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
+  StreamSubscription<User?>? _authStateSub;
+  bool _initialized = false;
 
   // Yerel bildirim kanalı (Android için)
   static const _androidChannel = AndroidNotificationChannel(
@@ -40,6 +44,9 @@ class NotificationService {
 
   /// Uygulamayı başlatırken çağrılmalıdır.
   Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
+
     // 1. Arka plan handler'ı kaydet
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
@@ -80,6 +87,14 @@ class NotificationService {
 
     // 8. Bildirime tıklayınca uygulamayı doğru sayfaya aç
     FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageOpenedApp);
+
+    // 9. Kullanıcı giriş yaptığında token'ı tekrar kullanıcıya bağla
+    _authStateSub?.cancel();
+    _authStateSub = _auth.authStateChanges().listen((user) async {
+      if (user != null) {
+        await _saveToken();
+      }
+    });
   }
 
   // ─── Token İşlemleri ────────────────────────────────────────────────────────
@@ -95,6 +110,11 @@ class NotificationService {
     } catch (e) {
       debugPrint('[FCM] Token kaydedilemedi: $e');
     }
+  }
+
+  /// Girişten hemen sonra mevcut kullanıcı için token senkronu.
+  Future<void> syncTokenForSignedInUser() async {
+    await _saveToken();
   }
 
   Future<void> _updateToken(String token) async {
@@ -134,14 +154,16 @@ class NotificationService {
 
   void _handleForegroundMessage(RemoteMessage message) {
     final notification = message.notification;
-    if (notification == null) return;
+    final title = notification?.title ?? message.data['title']?.toString();
+    final body = notification?.body ?? message.data['body']?.toString();
+    if ((title ?? '').isEmpty && (body ?? '').isEmpty) return;
 
-    debugPrint('[FCM Foreground] ${notification.title}: ${notification.body}');
+    debugPrint('[FCM Foreground] $title: $body');
 
     _localNotifications.show(
-      notification.hashCode,
-      notification.title,
-      notification.body,
+      message.messageId.hashCode,
+      title,
+      body,
       NotificationDetails(
         android: AndroidNotificationDetails(
           _androidChannel.id,

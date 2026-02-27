@@ -6,6 +6,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'database_service.dart';
+import 'notification_service.dart';
 
 /// Authentication işlemlerini yöneten servis sınıfı
 class AuthService {
@@ -63,6 +64,7 @@ class AuthService {
           displayName: displayName,
         );
         await userCredential.user!.sendEmailVerification();
+        await NotificationService.instance.syncTokenForSignedInUser();
       }
 
       return userCredential;
@@ -77,10 +79,12 @@ class AuthService {
     required String password,
   }) async {
     try {
-      return await _auth.signInWithEmailAndPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+      await NotificationService.instance.syncTokenForSignedInUser();
+      return credential;
     } on FirebaseAuthException catch (e) {
       throw Exception(_handleAuthException(e));
     }
@@ -92,6 +96,7 @@ class AuthService {
     if (userId != null && userId.isNotEmpty) {
       await _databaseService.setUserPresence(userId: userId, isOnline: false);
     }
+    await NotificationService.instance.clearToken();
     await _auth.signOut();
   }
 
