@@ -22,6 +22,7 @@ class PostCard extends StatefulWidget {
     required this.timeAgo,
     required this.imagePaths,
     this.imageUrls = const [],
+    this.previewImageUrls = const [],
     this.postId,
     this.currentUserId,
     this.postOwnerId,
@@ -43,6 +44,7 @@ class PostCard extends StatefulWidget {
   final String? location;
   final List<String> imagePaths;
   final List<String> imageUrls;
+  final List<String> previewImageUrls;
   final String? postId;
   final String? currentUserId;
   final String? postOwnerId;
@@ -149,9 +151,11 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final rawImages = widget.imageUrls.isNotEmpty
-        ? widget.imageUrls
-        : widget.imagePaths;
+    final rawImages = widget.previewImageUrls.isNotEmpty
+        ? widget.previewImageUrls
+        : widget.imageUrls.isNotEmpty
+            ? widget.imageUrls
+            : widget.imagePaths;
     final displayImages = rawImages.isEmpty ? const <String>[''] : rawImages;
     final pageCount = displayImages.length;
     final canManagePost =

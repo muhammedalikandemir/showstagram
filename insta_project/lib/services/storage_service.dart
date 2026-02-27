@@ -170,6 +170,41 @@ class StorageService {
     }
   }
 
+  Future<String> uploadPostImageBytes({
+    required Uint8List bytes,
+    required String userId,
+    required String postId,
+    required String variant, // thumb | full
+  }) async {
+    try {
+      final fileName =
+          '${variant}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final storageRef = _storage
+          .ref()
+          .child('posts')
+          .child(userId)
+          .child(postId)
+          .child(fileName);
+
+      final metadata = SettableMetadata(
+        contentType: 'image/jpeg',
+        customMetadata: {
+          'userId': userId,
+          'postId': postId,
+          'variant': variant,
+          'uploadedAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      final snapshot = await storageRef.putData(bytes, metadata);
+      return snapshot.ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      throw Exception('Post görseli yüklenemedi: ${e.message}');
+    } catch (e) {
+      throw Exception('Post görseli yüklenemedi: $e');
+    }
+  }
+
   /// Story için medya dosyası yükle
   Future<String> uploadStoryMedia({
     required XFile file,

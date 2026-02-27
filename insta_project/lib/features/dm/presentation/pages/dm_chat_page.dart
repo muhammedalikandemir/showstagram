@@ -192,7 +192,9 @@ class _DmChatPageState extends State<DmChatPage> {
               : 'now',
           imagePaths: const [],
           imageUrls: <String>[
-            post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+            post.isVideo
+                ? post.effectivePlaybackUrl
+                : post.effectiveImageFullUrl,
           ],
           mediaType: post.mediaType,
           postId: post.postId,

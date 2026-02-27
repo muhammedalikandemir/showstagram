@@ -5,6 +5,8 @@ class PostModel {
   final String postId;
   final String userId;
   final String imageUrl;
+  final String imageFullUrl;
+  final String imageThumbUrl;
   final String mediaType; // 'image' veya 'video'
   final String thumbnailUrl;
   final String posterUrl;
@@ -26,6 +28,8 @@ class PostModel {
     required this.postId,
     required this.userId,
     required this.imageUrl,
+    this.imageFullUrl = '',
+    this.imageThumbUrl = '',
     required this.mediaType,
     this.thumbnailUrl = '',
     this.posterUrl = '',
@@ -53,6 +57,9 @@ class PostModel {
     final commentCount = rawCommentCount is int ? rawCommentCount : 0;
     
     final mediaType = (data['mediaType'] ?? 'image').toString();
+    final imageUrl = (data['imageUrl'] ?? '').toString();
+    final imageFullUrl = (data['imageFullUrl'] ?? '').toString();
+    final imageThumbUrl = (data['imageThumbUrl'] ?? '').toString();
     final thumbnailUrl = (data['thumbnailUrl'] ?? '').toString();
     final posterUrlRaw = (data['posterUrl'] ?? '').toString();
     final playbackRaw = data['playback'] as Map<String, dynamic>? ?? const {};
@@ -69,7 +76,9 @@ class PostModel {
     return PostModel(
       postId: data['postId'] ?? doc.id,
       userId: data['userId'] ?? '',
-      imageUrl: data['imageUrl'] ?? '',
+      imageUrl: imageUrl,
+      imageFullUrl: imageFullUrl,
+      imageThumbUrl: imageThumbUrl,
       mediaType: mediaType,
       thumbnailUrl: thumbnailUrl,
       posterUrl: posterUrlRaw.isNotEmpty ? posterUrlRaw : thumbnailUrl,
@@ -105,6 +114,9 @@ class PostModel {
     final commentCount = rawCommentCount is int ? rawCommentCount : 0;
 
     final mediaType = (json['mediaType'] ?? 'image').toString();
+    final imageUrl = (json['imageUrl'] ?? '').toString();
+    final imageFullUrl = (json['imageFullUrl'] ?? '').toString();
+    final imageThumbUrl = (json['imageThumbUrl'] ?? '').toString();
     final thumbnailUrl = (json['thumbnailUrl'] ?? '').toString();
     final posterUrlRaw = (json['posterUrl'] ?? '').toString();
     final playbackRaw = json['playback'] as Map<String, dynamic>? ?? const {};
@@ -121,7 +133,9 @@ class PostModel {
     return PostModel(
       postId: json['postId'] ?? '',
       userId: json['userId'] ?? '',
-      imageUrl: json['imageUrl'] ?? '',
+      imageUrl: imageUrl,
+      imageFullUrl: imageFullUrl,
+      imageThumbUrl: imageThumbUrl,
       mediaType: mediaType,
       thumbnailUrl: thumbnailUrl,
       posterUrl: posterUrlRaw.isNotEmpty ? posterUrlRaw : thumbnailUrl,
@@ -159,6 +173,8 @@ class PostModel {
       'postId': postId,
       'userId': userId,
       'imageUrl': imageUrl,
+      'imageFullUrl': imageFullUrl,
+      'imageThumbUrl': imageThumbUrl,
       'mediaType': mediaType,
       'thumbnailUrl': thumbnailUrl,
       'posterUrl': posterUrl,
@@ -186,6 +202,8 @@ class PostModel {
       'postId': postId,
       'userId': userId,
       'imageUrl': imageUrl,
+      'imageFullUrl': imageFullUrl,
+      'imageThumbUrl': imageThumbUrl,
       'mediaType': mediaType,
       'thumbnailUrl': thumbnailUrl,
       'posterUrl': posterUrl,
@@ -211,6 +229,8 @@ class PostModel {
     String? postId,
     String? userId,
     String? imageUrl,
+    String? imageFullUrl,
+    String? imageThumbUrl,
     String? mediaType,
     String? thumbnailUrl,
     String? posterUrl,
@@ -232,6 +252,8 @@ class PostModel {
       postId: postId ?? this.postId,
       userId: userId ?? this.userId,
       imageUrl: imageUrl ?? this.imageUrl,
+      imageFullUrl: imageFullUrl ?? this.imageFullUrl,
+      imageThumbUrl: imageThumbUrl ?? this.imageThumbUrl,
       mediaType: mediaType ?? this.mediaType,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       posterUrl: posterUrl ?? this.posterUrl,
@@ -261,6 +283,17 @@ class PostModel {
 
   String get effectivePlaybackUrl {
     if (playbackUrl.trim().isNotEmpty) return playbackUrl.trim();
+    return imageUrl.trim();
+  }
+
+  String get effectiveImageFullUrl {
+    if (imageFullUrl.trim().isNotEmpty) return imageFullUrl.trim();
+    return imageUrl.trim();
+  }
+
+  String get effectiveImageThumbUrl {
+    if (imageThumbUrl.trim().isNotEmpty) return imageThumbUrl.trim();
+    if (imageFullUrl.trim().isNotEmpty) return imageFullUrl.trim();
     return imageUrl.trim();
   }
 

@@ -362,11 +362,17 @@ class _HomePageState extends State<HomePage> {
                                 : post.authorPhotoUrl.trim().isNotEmpty
                                     ? post.authorPhotoUrl.trim()
                                     : null;
-                            final mediaUrlForOpen = post.isVideo
+                            final detailMediaUrl = post.isVideo
                                 ? post.effectivePlaybackUrl
-                                : post.imageUrl;
-                            final imageUrls = mediaUrlForOpen.isNotEmpty
-                                ? <String>[mediaUrlForOpen]
+                                : post.effectiveImageFullUrl;
+                            final previewMediaUrl = post.isVideo
+                                ? post.effectivePosterUrl
+                                : post.effectiveImageThumbUrl;
+                            final imageUrls = detailMediaUrl.isNotEmpty
+                                ? <String>[detailMediaUrl]
+                                : const <String>[];
+                            final previewImageUrls = previewMediaUrl.isNotEmpty
+                                ? <String>[previewMediaUrl]
                                 : const <String>[];
 
                             return PostCard(
@@ -380,6 +386,7 @@ class _HomePageState extends State<HomePage> {
                               timeAgo: formatTimeAgo(post.createdAt),
                               imagePaths: const [],
                               imageUrls: imageUrls,
+                              previewImageUrls: previewImageUrls,
                               mediaType: post.mediaType,
                               thumbnailUrl: post.effectivePosterUrl,
                               avatarUrl: avatarUrl,

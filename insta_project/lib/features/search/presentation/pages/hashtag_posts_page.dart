@@ -119,7 +119,9 @@ class HashtagPostsPage extends StatelessWidget {
                         timeAgo: date,
                         imagePaths: const [],
                         imageUrls: [
-                          post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                          post.isVideo
+                              ? post.effectivePlaybackUrl
+                              : post.effectiveImageFullUrl,
                         ],
                         mediaType: post.mediaType,
                         postId: post.postId,
@@ -148,7 +150,7 @@ class HashtagPostsPage extends StatelessWidget {
                         )
                       else
                         CachedNetworkImage(
-                          imageUrl: post.imageUrl,
+                          imageUrl: post.effectiveImageThumbUrl,
                           fit: BoxFit.cover,
                           placeholder: (_, _) =>
                               Container(color: Colors.grey.shade200),

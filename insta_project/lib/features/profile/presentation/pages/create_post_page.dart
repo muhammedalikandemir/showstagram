@@ -1,12 +1,42 @@
-import 'dart:typed_data';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
+
+class _ImageCompressPayload {
+  const _ImageCompressPayload({
+    required this.sourceBytes,
+    required this.maxLongEdge,
+    required this.quality,
+  });
+
+  final Uint8List sourceBytes;
+  final int maxLongEdge;
+  final int quality;
+}
+
+Uint8List _compressImageInIsolate(_ImageCompressPayload payload) {
+  final decoded = img.decodeImage(payload.sourceBytes);
+  if (decoded == null) {
+    throw Exception('Gorsel islenemedi');
+  }
+  final width = decoded.width;
+  final height = decoded.height;
+  final longEdge = width > height ? width : height;
+  final processed = longEdge <= payload.maxLongEdge
+      ? decoded
+      : width >= height
+          ? img.copyResize(decoded, width: payload.maxLongEdge)
+          : img.copyResize(decoded, height: payload.maxLongEdge);
+  return Uint8List.fromList(
+    img.encodeJpg(processed, quality: payload.quality),
+  );
+}
 
 class CreatePostPage extends StatefulWidget {
   const CreatePostPage({
@@ -130,6 +160,21 @@ class _CreatePostPageState extends State<CreatePostPage> {
     );
   }
 
+  Future<Uint8List> _compressImageBytes(
+    Uint8List sourceBytes, {
+    required int maxLongEdge,
+    required int quality,
+  }) async {
+    return compute(
+      _compressImageInIsolate,
+      _ImageCompressPayload(
+        sourceBytes: sourceBytes,
+        maxLongEdge: maxLongEdge,
+        quality: quality,
+      ),
+    );
+  }
+
   Future<void> _sharePost() async {
     if (_selectedMedia == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -159,12 +204,55 @@ class _CreatePostPageState extends State<CreatePostPage> {
         }
       }
       final draftPostId = FirebaseFirestore.instance.collection('posts').doc().id;
-      final mediaUrl = await _storageService.uploadPostMedia(
-        file: _selectedMedia!,
-        userId: widget.userId,
-        postId: draftPostId,
-      );
-      final thumbnailUrl = _selectedMediaType == 'image' ? mediaUrl : '';
+      String mediaUrl = '';
+      String thumbnailUrl = '';
+      String imageFullUrl = '';
+      String imageThumbUrl = '';
+
+      if (_selectedMediaType == 'image') {
+        final originalBytes = await _selectedMedia!.readAsBytes();
+        final compressed = await Future.wait([
+          _compressImageBytes(
+            originalBytes,
+            maxLongEdge: 2048,
+            quality: 82,
+          ),
+          _compressImageBytes(
+            originalBytes,
+            maxLongEdge: 720,
+            quality: 76,
+          ),
+        ]);
+        final fullBytes = compressed[0];
+        final thumbBytes = compressed[1];
+
+        final uploaded = await Future.wait([
+          _storageService.uploadPostImageBytes(
+            bytes: fullBytes,
+            userId: widget.userId,
+            postId: draftPostId,
+            variant: 'full',
+          ),
+          _storageService.uploadPostImageBytes(
+            bytes: thumbBytes,
+            userId: widget.userId,
+            postId: draftPostId,
+            variant: 'thumb',
+          ),
+        ]);
+        final uploadedFullUrl = uploaded[0];
+        final uploadedThumbUrl = uploaded[1];
+        mediaUrl = uploadedFullUrl;
+        thumbnailUrl = uploadedThumbUrl;
+        imageFullUrl = uploadedFullUrl;
+        imageThumbUrl = uploadedThumbUrl;
+      } else {
+        mediaUrl = await _storageService.uploadPostMedia(
+          file: _selectedMedia!,
+          userId: widget.userId,
+          postId: draftPostId,
+        );
+      }
 
       await _databaseService.createPost(
         postId: draftPostId,
@@ -173,6 +261,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
         mediaType: _selectedMediaType,
         caption: caption,
         thumbnailUrl: thumbnailUrl,
+        imageFullUrl: imageFullUrl,
+        imageThumbUrl: imageThumbUrl,
       );
 
       if (!mounted) return;

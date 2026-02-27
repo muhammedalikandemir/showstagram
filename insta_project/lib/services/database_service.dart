@@ -535,6 +535,8 @@ class DatabaseService {
     required String mediaType,
     required String caption,
     String thumbnailUrl = '',
+    String imageFullUrl = '',
+    String imageThumbUrl = '',
   }) async {
     try {
       final trimmedCaption = caption.trim();
@@ -553,12 +555,16 @@ class DatabaseService {
       final ownerUsername = owner?.username ?? '';
       final ownerPhotoUrl = owner?.photoUrl ?? '';
       final effectiveThumbnailUrl = thumbnailUrl.trim();
+      final effectiveImageFullUrl = imageFullUrl.trim();
+      final effectiveImageThumbUrl = imageThumbUrl.trim();
       final isVideo = normalizedMediaType == 'video';
 
       await postRef.set({
         'postId': postRef.id,
         'userId': userId,
         'imageUrl': mediaUrl,
+        'imageFullUrl': isVideo ? '' : effectiveImageFullUrl,
+        'imageThumbUrl': isVideo ? '' : effectiveImageThumbUrl,
         'mediaType': normalizedMediaType,
         'thumbnailUrl': effectiveThumbnailUrl,
         'posterUrl': isVideo ? '' : effectiveThumbnailUrl,

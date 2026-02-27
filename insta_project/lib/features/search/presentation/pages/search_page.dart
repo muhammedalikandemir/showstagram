@@ -409,7 +409,7 @@ class _SearchPageState extends State<SearchPage> {
                                 imageUrls: <String>[
                                   post.isVideo
                                       ? post.effectivePlaybackUrl
-                                      : post.imageUrl,
+                                      : post.effectiveImageFullUrl,
                                 ],
                                 mediaType: post.mediaType,
                                 postId: post.postId,
@@ -421,7 +421,7 @@ class _SearchPageState extends State<SearchPage> {
                             ),
                           );
                         },
-                        child: post.mediaType == 'video'
+                              child: post.mediaType == 'video'
                             ? Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -465,7 +465,7 @@ class _SearchPageState extends State<SearchPage> {
                                 ],
                               )
                             : Image.network(
-                                post.imageUrl,
+                                post.effectiveImageThumbUrl,
                                 fit: BoxFit.cover,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
@@ -582,7 +582,9 @@ class _SearchPageState extends State<SearchPage> {
                             : 'Tarih bilinmiyor',
                         imagePaths: const [],
                         imageUrls: <String>[
-                          post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                          post.isVideo
+                              ? post.effectivePlaybackUrl
+                              : post.effectiveImageFullUrl,
                         ],
                         mediaType: post.mediaType,
                         postId: post.postId,
@@ -627,7 +629,7 @@ class _SearchPageState extends State<SearchPage> {
                           ],
                         )
                       : Image.network(
-                          post.imageUrl,
+                          post.effectiveImageThumbUrl,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(

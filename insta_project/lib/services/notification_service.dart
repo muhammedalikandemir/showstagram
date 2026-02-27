@@ -398,11 +398,17 @@ class NotificationService {
           commentCount: post.commentCount,
           timeAgo: timeLabel,
           imagePaths: const [],
-          imageUrls: <String>[post.imageUrl],
+          imageUrls: <String>[
+            post.isVideo
+                ? post.effectivePlaybackUrl
+                : post.effectiveImageFullUrl,
+          ],
           mediaType: post.mediaType,
           postId: post.postId,
           currentUserId: currentUserId,
           postOwnerId: post.userId,
+          posterUrl: post.effectivePosterUrl,
+          isMediaReadyForPlayback: post.isReadyForPlayback,
           openCommentsOnOpen: openCommentsOnOpen,
         ),
       ),

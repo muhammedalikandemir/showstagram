@@ -666,18 +666,24 @@ class _UserPostsGrid extends StatelessWidget {
                       commentCount: post.commentCount,
                       timeAgo: shareDate,
                       imagePaths: const [],
-                      imageUrls: <String>[post.imageUrl],
+                      imageUrls: <String>[
+                        post.isVideo
+                            ? post.effectivePlaybackUrl
+                            : post.effectiveImageFullUrl,
+                      ],
                       mediaType: post.mediaType,
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: userId,
+                      posterUrl: post.effectivePosterUrl,
+                      isMediaReadyForPlayback: post.isReadyForPlayback,
                       openedFromUserProfile: true,
                     ),
                   ),
                 );
               },
               child: CachedNetworkImage(
-                imageUrl: post.imageUrl,
+                imageUrl: post.effectiveImageThumbUrl,
                 fit: BoxFit.cover,
                 width: double.infinity,
                 height: double.infinity,
@@ -866,7 +872,9 @@ class _UserTaggedGrid extends StatelessWidget {
                       timeAgo: shareDate,
                       imagePaths: const [],
                       imageUrls: <String>[
-                        post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                        post.isVideo
+                            ? post.effectivePlaybackUrl
+                            : post.effectiveImageFullUrl,
                       ],
                       mediaType: post.mediaType,
                       postId: post.postId,
@@ -882,7 +890,9 @@ class _UserTaggedGrid extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   CachedNetworkImage(
-                    imageUrl: post.imageUrl,
+                    imageUrl: post.isVideo
+                        ? post.effectivePosterUrl
+                        : post.effectiveImageThumbUrl,
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,

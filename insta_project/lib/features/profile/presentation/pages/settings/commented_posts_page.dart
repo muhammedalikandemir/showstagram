@@ -48,7 +48,7 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
           )
         else
           CachedNetworkImage(
-            imageUrl: post.imageUrl,
+            imageUrl: post.effectiveImageThumbUrl,
             fit: BoxFit.cover,
             placeholder: (_, _) => Container(color: Colors.grey.shade200),
             errorWidget: (_, _, _) => Container(
@@ -128,7 +128,9 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
                           timeAgo: date,
                           imagePaths: const [],
                           imageUrls: [
-                            post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                            post.isVideo
+                                ? post.effectivePlaybackUrl
+                                : post.effectiveImageFullUrl,
                           ],
                           mediaType: post.mediaType,
                           postId: post.postId,
