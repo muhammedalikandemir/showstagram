@@ -527,7 +527,7 @@ class _ReelsPageState extends State<ReelsPage> {
                 fit: BoxFit.contain,
                 muted: _isMuted,
                 tapBehavior: NetworkVideoTapBehavior.toggleMute,
-                showMuteBadge: true,
+                showMuteBadge: false,
                 onInitialized: () {
                   if (!mounted || _currentReelIndex != index) return;
                   _schedulePrefetchFrom(index);
@@ -802,43 +802,6 @@ class _ReelsPageState extends State<ReelsPage> {
                     ),
                   );
                 },
-              ),
-            ),
-            Positioned(
-              right: 16,
-              top: 16,
-              child: IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: 1,
-                  duration: const Duration(milliseconds: 150),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black45,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _isMuted ? Icons.volume_off : Icons.volume_up,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _isMuted ? 'Sessiz' : 'Ses Açık',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ),
             ),
           ],
