@@ -29,7 +29,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
   bool _isLoadingData = true;
   bool _showPasswordSection = false;
   bool _isDeleting = false;
-  bool _isBackfillingThumbnails = false;
   bool _showCurrentPw = false;
   bool _showNewPw = false;
   bool _showConfirmPw = false;
@@ -290,59 +289,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
     }
   }
 
-  Future<void> _runVideoThumbnailBackfill() async {
-    final user = _auth.currentUser;
-    if (user == null || _isBackfillingThumbnails) return;
-
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Eski Video Kapakları'),
-        content: const Text(
-          'Eksik video kapakları üretilecek ve kalıcı olarak kaydedilecek. Devam edilsin mi?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('İptal'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Başlat'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true || !mounted) return;
-
-    setState(() => _isBackfillingThumbnails = true);
-    try {
-      final result = await _databaseService.backfillMissingVideoThumbnailsForUser(
-        userId: user.uid,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Tamamlandı • Taranan: ${result['scanned']} • Güncellenen: ${result['updated']} • Başarısız: ${result['failed']}',
-          ),
-          backgroundColor: Colors.green,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Backfill başarısız: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isBackfillingThumbnails = false);
-    }
-  }
-
   @override
   void dispose() {
     _usernameController.dispose();
@@ -442,32 +388,6 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               ),
               maxLines: 3,
               maxLength: 150,
-            ),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.blue.shade200),
-                borderRadius: BorderRadius.circular(8),
-                color: Colors.blue.withAlpha(12),
-              ),
-              child: ListTile(
-                leading: _isBackfillingThumbnails
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.video_settings_outlined, color: Colors.blue),
-                title: const Text(
-                  'Eski Videolar için Kapak Oluştur',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  'thumbnailUrl olmayan eski video postları düzeltir.',
-                  style: TextStyle(fontSize: 12),
-                ),
-                onTap: _isBackfillingThumbnails ? null : _runVideoThumbnailBackfill,
-              ),
             ),
             const Divider(height: 32),
             Row(
