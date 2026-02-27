@@ -37,6 +37,10 @@ class PostModel {
   /// Firestore document'ten PostModel oluştur
   factory PostModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    final rawLikes = data['likes'];
+    final rawCommentCount = data['commentCount'];
+    final likes = rawLikes is int ? rawLikes : 0;
+    final commentCount = rawCommentCount is int ? rawCommentCount : 0;
     
     return PostModel(
       postId: data['postId'] ?? doc.id,
@@ -47,8 +51,8 @@ class PostModel {
       authorUsername: data['authorUsername'] ?? '',
       authorPhotoUrl: data['authorPhotoUrl'] ?? '',
       caption: data['caption'] ?? '',
-      likes: data['likes'] ?? 0,
-      commentCount: data['commentCount'] ?? 0,
+      likes: likes < 0 ? 0 : likes,
+      commentCount: commentCount < 0 ? 0 : commentCount,
       taggedUserIds: (data['taggedUserIds'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)
@@ -64,6 +68,11 @@ class PostModel {
 
   /// JSON'dan PostModel oluştur
   factory PostModel.fromJson(Map<String, dynamic> json) {
+    final rawLikes = json['likes'];
+    final rawCommentCount = json['commentCount'];
+    final likes = rawLikes is int ? rawLikes : 0;
+    final commentCount = rawCommentCount is int ? rawCommentCount : 0;
+
     return PostModel(
       postId: json['postId'] ?? '',
       userId: json['userId'] ?? '',
@@ -73,8 +82,8 @@ class PostModel {
       authorUsername: json['authorUsername'] ?? '',
       authorPhotoUrl: json['authorPhotoUrl'] ?? '',
       caption: json['caption'] ?? '',
-      likes: json['likes'] ?? 0,
-      commentCount: json['commentCount'] ?? 0,
+      likes: likes < 0 ? 0 : likes,
+      commentCount: commentCount < 0 ? 0 : commentCount,
       taggedUserIds: (json['taggedUserIds'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .where((e) => e.isNotEmpty)

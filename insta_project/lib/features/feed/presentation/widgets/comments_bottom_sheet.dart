@@ -36,7 +36,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   @override
   void initState() {
     super.initState();
-    _count = widget.initialCount;
+    _count = widget.initialCount < 0 ? 0 : widget.initialCount;
   }
 
   @override
@@ -272,11 +272,12 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   }
 
   void _syncCount(int newCount) {
-    if (_count == newCount) return;
+    final safeCount = newCount < 0 ? 0 : newCount;
+    if (_count == safeCount) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() => _count = newCount);
-      widget.onCountChanged?.call(newCount);
+      setState(() => _count = safeCount);
+      widget.onCountChanged?.call(safeCount);
     });
   }
 

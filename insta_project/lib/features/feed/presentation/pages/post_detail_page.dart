@@ -66,7 +66,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   void initState() {
     super.initState();
     _displayLikeCount = widget.likeCount;
-    _displayCommentCount = widget.commentCount;
+    _displayCommentCount = widget.commentCount < 0 ? 0 : widget.commentCount;
     _displayCaption = widget.caption;
 
     if (widget.openCommentsOnOpen) {
@@ -86,7 +86,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
       _displayLikeCount = widget.likeCount;
     }
     if (oldWidget.commentCount != widget.commentCount) {
-      _displayCommentCount = widget.commentCount;
+      _displayCommentCount = widget.commentCount < 0 ? 0 : widget.commentCount;
     }
     if (oldWidget.caption != widget.caption) {
       _displayCaption = widget.caption;
@@ -407,7 +407,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
           icon: _buildLikeButton(),
         ),
         _buildIconWithCount(
-          count: _displayCommentCount,
+          count: _displayCommentCount < 0 ? 0 : _displayCommentCount,
           countStyle: countStyle,
           icon: IconButton(
             tooltip: 'Open comments',
@@ -500,10 +500,10 @@ class _PostDetailPageState extends State<PostDetailPage> {
         child: CommentsBottomSheet(
           postId: postId,
           currentUserId: currentUserId,
-          initialCount: _displayCommentCount,
+          initialCount: _displayCommentCount < 0 ? 0 : _displayCommentCount,
           onCountChanged: (value) {
             if (!mounted) return;
-            setState(() => _displayCommentCount = value);
+            setState(() => _displayCommentCount = value < 0 ? 0 : value);
           },
         ),
       ),

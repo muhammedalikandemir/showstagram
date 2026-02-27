@@ -68,6 +68,7 @@ class _PostCardState extends State<PostCard> {
   bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
   late String _displayCaption;
+  int get _safeCommentCount => widget.commentCount < 0 ? 0 : widget.commentCount;
 
   @override
   void initState() {
@@ -115,7 +116,7 @@ class _PostCardState extends State<PostCard> {
         child: CommentsBottomSheet(
           postId: postId,
           currentUserId: currentUserId,
-          initialCount: widget.commentCount,
+          initialCount: _safeCommentCount,
         ),
       ),
     );
@@ -369,7 +370,7 @@ class _PostCardState extends State<PostCard> {
               ),
               const SizedBox(width: 4),
               _buildIconWithCount(
-                count: widget.commentCount,
+                count: _safeCommentCount,
                 countStyle: countStyle,
                 icon: IconButton(
                   tooltip: 'Open comments',
