@@ -6,6 +6,7 @@ import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import 'comments_bottom_sheet.dart';
@@ -122,6 +123,28 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
+  Future<void> _handleMediaTap({
+    required List<String> displayImages,
+    required int pageCount,
+  }) async {
+    if (widget.mediaType == 'video' && widget.onOpenReel != null) {
+      final safeIndex = _currentPage.clamp(0, pageCount - 1);
+      final videoUrl = displayImages[safeIndex];
+      if (videoUrl.startsWith('http://') || videoUrl.startsWith('https://')) {
+        try {
+          await NetworkVideoPlayer.prefetch(
+            videoUrl,
+          ).timeout(const Duration(milliseconds: 260));
+        } catch (_) {
+          // Prefetch best-effort; navigation should not be blocked by errors.
+        }
+      }
+      widget.onOpenReel?.call();
+      return;
+    }
+    widget.onOpenPost?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -205,9 +228,10 @@ class _PostCardState extends State<PostCard> {
           label: '${widget.username} post image',
           hint: 'Opens post detail page',
           child: GestureDetector(
-            onTap: widget.mediaType == 'video' && widget.onOpenReel != null
-                ? widget.onOpenReel
-                : widget.onOpenPost,
+            onTap: () => _handleMediaTap(
+              displayImages: displayImages,
+              pageCount: pageCount,
+            ),
             child: SizedBox(
               height: imageHeight,
               child: Stack(

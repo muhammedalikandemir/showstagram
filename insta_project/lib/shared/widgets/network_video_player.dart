@@ -426,7 +426,7 @@ class _CachedControllerEntry {
 }
 
 class _NetworkVideoControllerCache {
-  static const int _maxCachedControllers = 3;
+  static const int _maxCachedControllers = 5;
   static final LinkedHashMap<String, _CachedControllerEntry> _entries =
       LinkedHashMap<String, _CachedControllerEntry>();
   static final Map<String, Future<VideoPlayerController>> _pending =
