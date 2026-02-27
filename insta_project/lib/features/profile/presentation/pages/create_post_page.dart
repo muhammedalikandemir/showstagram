@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
@@ -19,6 +21,14 @@ class CreatePostPage extends StatefulWidget {
 }
 
 class _CreatePostPageState extends State<CreatePostPage> {
+  static const Duration _maxVideoDuration = Duration(seconds: 20);
+  static const int _maxVideoBytes = 20 * 1024 * 1024; // 20 MB
+  static const Set<String> _supportedVideoExtensions = <String>{
+    '.mp4',
+    '.m4v',
+    '.webm',
+  };
+
   final ImagePicker _imagePicker = ImagePicker();
   final StorageService _storageService = StorageService();
   final DatabaseService _databaseService = DatabaseService();
@@ -48,8 +58,24 @@ class _CreatePostPageState extends State<CreatePostPage> {
   }
 
   Future<void> _pickVideo(ImageSource source) async {
-    final picked = await _imagePicker.pickVideo(source: source);
+    final picked = await _imagePicker.pickVideo(
+      source: source,
+      maxDuration: _maxVideoDuration,
+    );
     if (picked == null) return;
+    final ext = path.extension(picked.path).toLowerCase();
+    if (ext.isNotEmpty && !_supportedVideoExtensions.contains(ext)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Bu video formatı desteklenmiyor. Lütfen MP4/M4V/WEBM seçin.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _selectedMedia = picked;
@@ -118,18 +144,48 @@ class _CreatePostPageState extends State<CreatePostPage> {
     setState(() => _isUploading = true);
 
     try {
+      if (_selectedMediaType == 'video') {
+        final length = await _selectedMedia!.length();
+        if (length > _maxVideoBytes) {
+          throw Exception(
+            'Video çok büyük (${(length / (1024 * 1024)).toStringAsFixed(1)} MB). '
+            'Lütfen 20 MB altı ve 20 sn altı bir video seçin.',
+          );
+        }
+      }
       final draftPostId = DateTime.now().millisecondsSinceEpoch.toString();
       final mediaUrl = await _storageService.uploadPostMedia(
         file: _selectedMedia!,
         userId: widget.userId,
         postId: draftPostId,
       );
+      String thumbnailUrl = mediaUrl;
+      if (_selectedMediaType == 'video') {
+        try {
+          final thumbBytes = await VideoThumbnail.thumbnailData(
+            video: _selectedMedia!.path,
+            imageFormat: ImageFormat.JPEG,
+            maxWidth: 720,
+            quality: 70,
+          );
+          if (thumbBytes != null && thumbBytes.isNotEmpty) {
+            thumbnailUrl = await _storageService.uploadPostThumbnailBytes(
+              bytes: thumbBytes,
+              userId: widget.userId,
+              postId: draftPostId,
+            );
+          }
+        } catch (_) {
+          // Thumbnail üretimi başarısız olsa da paylaşım devam etsin.
+        }
+      }
 
       await _databaseService.createPost(
         userId: widget.userId,
         mediaUrl: mediaUrl,
         mediaType: _selectedMediaType,
         caption: _captionController.text.trim(),
+        thumbnailUrl: thumbnailUrl,
       );
 
       if (!mounted) return;

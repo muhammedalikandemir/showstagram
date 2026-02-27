@@ -6,6 +6,9 @@ class PostModel {
   final String userId;
   final String imageUrl;
   final String mediaType; // 'image' veya 'video'
+  final String thumbnailUrl;
+  final String authorUsername;
+  final String authorPhotoUrl;
   final String caption;
   final int likes;
   final int commentCount;
@@ -19,6 +22,9 @@ class PostModel {
     required this.userId,
     required this.imageUrl,
     required this.mediaType,
+    this.thumbnailUrl = '',
+    this.authorUsername = '',
+    this.authorPhotoUrl = '',
     this.caption = '',
     this.likes = 0,
     this.commentCount = 0,
@@ -37,6 +43,9 @@ class PostModel {
       userId: data['userId'] ?? '',
       imageUrl: data['imageUrl'] ?? '',
       mediaType: data['mediaType'] ?? 'image',
+      thumbnailUrl: data['thumbnailUrl'] ?? '',
+      authorUsername: data['authorUsername'] ?? '',
+      authorPhotoUrl: data['authorPhotoUrl'] ?? '',
       caption: data['caption'] ?? '',
       likes: data['likes'] ?? 0,
       commentCount: data['commentCount'] ?? 0,
@@ -60,6 +69,9 @@ class PostModel {
       userId: json['userId'] ?? '',
       imageUrl: json['imageUrl'] ?? '',
       mediaType: json['mediaType'] ?? 'image',
+      thumbnailUrl: json['thumbnailUrl'] ?? '',
+      authorUsername: json['authorUsername'] ?? '',
+      authorPhotoUrl: json['authorPhotoUrl'] ?? '',
       caption: json['caption'] ?? '',
       likes: json['likes'] ?? 0,
       commentCount: json['commentCount'] ?? 0,
@@ -87,6 +99,9 @@ class PostModel {
       'userId': userId,
       'imageUrl': imageUrl,
       'mediaType': mediaType,
+      'thumbnailUrl': thumbnailUrl,
+      'authorUsername': authorUsername,
+      'authorPhotoUrl': authorPhotoUrl,
       'caption': caption,
       'likes': likes,
       'commentCount': commentCount,
@@ -104,6 +119,9 @@ class PostModel {
       'userId': userId,
       'imageUrl': imageUrl,
       'mediaType': mediaType,
+      'thumbnailUrl': thumbnailUrl,
+      'authorUsername': authorUsername,
+      'authorPhotoUrl': authorPhotoUrl,
       'caption': caption,
       'likes': likes,
       'commentCount': commentCount,
@@ -119,6 +137,9 @@ class PostModel {
     String? userId,
     String? imageUrl,
     String? mediaType,
+    String? thumbnailUrl,
+    String? authorUsername,
+    String? authorPhotoUrl,
     String? caption,
     int? likes,
     int? commentCount,
@@ -132,6 +153,9 @@ class PostModel {
       userId: userId ?? this.userId,
       imageUrl: imageUrl ?? this.imageUrl,
       mediaType: mediaType ?? this.mediaType,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      authorUsername: authorUsername ?? this.authorUsername,
+      authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
       caption: caption ?? this.caption,
       likes: likes ?? this.likes,
       commentCount: commentCount ?? this.commentCount,

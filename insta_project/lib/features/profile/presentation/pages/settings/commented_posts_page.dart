@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../models/post_model.dart';
 import '../../../../../services/database_service.dart';
-import '../../../../../shared/widgets/network_video_player.dart';
+import '../../../../../shared/widgets/video_cover_image.dart';
 import '../../../../feed/presentation/pages/post_detail_page.dart';
 
 /// Kullanıcının yorum attığı postları gösteren sayfa
@@ -32,6 +32,41 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
   void _load() {
     final uid = _auth.currentUser?.uid ?? '';
     _future = _databaseService.getCommentedPosts(uid);
+  }
+
+  Widget _buildGridTile(PostModel post) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (post.mediaType == 'video')
+          VideoCoverImage(
+            videoUrl: post.imageUrl,
+            thumbnailUrl: post.thumbnailUrl,
+            fit: BoxFit.cover,
+          )
+        else
+          CachedNetworkImage(
+            imageUrl: post.imageUrl,
+            fit: BoxFit.cover,
+            placeholder: (_, _) => Container(color: Colors.grey.shade200),
+            errorWidget: (_, _, _) => Container(
+              color: Colors.grey.shade300,
+              alignment: Alignment.center,
+              child: const Icon(Icons.broken_image, color: Colors.grey),
+            ),
+          ),
+        if (post.mediaType == 'video')
+          const Positioned(
+            right: 6,
+            top: 6,
+            child: Icon(
+              Icons.movie_creation_outlined,
+              color: Colors.white,
+              size: 16,
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -99,42 +134,7 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
                       ),
                     );
                   },
-                  child: post.mediaType == 'video'
-                      ? Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            IgnorePointer(
-                              child: NetworkVideoPlayer(
-                                videoUrl: post.imageUrl,
-                                autoPlay: false,
-                                looping: false,
-                                muted: true,
-                                showPlayOverlay: false,
-                                tapBehavior: NetworkVideoTapBehavior.none,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                            const Positioned(
-                              right: 6,
-                              top: 6,
-                              child: Icon(
-                                Icons.movie_creation_outlined,
-                                color: Colors.white,
-                                size: 16,
-                              ),
-                            ),
-                          ],
-                        )
-                      : CachedNetworkImage(
-                          imageUrl: post.imageUrl,
-                          fit: BoxFit.cover,
-                          placeholder: (_, _) =>
-                              Container(color: Colors.grey.shade200),
-                          errorWidget: (_, _, _) => const Icon(
-                            Icons.broken_image,
-                            color: Colors.grey,
-                          ),
-                        ),
+                  child: _buildGridTile(post),
                 );
               },
             ),

@@ -70,6 +70,7 @@ class StorageService {
     required String postId,
   }) async {
     try {
+      final uploadWatch = Stopwatch()..start();
       final mimeType = file.mimeType;
       final effectiveExtension = _extractExtension(file.path);
       final extension = effectiveExtension.isNotEmpty
@@ -94,12 +95,20 @@ class StorageService {
       );
 
       final UploadTask uploadTask;
+      int fileSizeBytes = 0;
       if (kIsWeb) {
         final bytes = await file.readAsBytes();
+        fileSizeBytes = bytes.length;
         uploadTask = storageRef.putData(bytes, metadata);
       } else {
+        fileSizeBytes = await file.length();
         uploadTask = storageRef.putFile(File(file.path), metadata);
       }
+      debugPrint(
+        '[VideoUpload] start postId=$postId sizeMB='
+        '${(fileSizeBytes / (1024 * 1024)).toStringAsFixed(2)} '
+        'mime=${mimeType ?? 'unknown'}',
+      );
       
       // Yükleme ilerlemesini izle
       uploadTask.snapshotEvents.listen((TaskSnapshot snapshot) {
@@ -109,12 +118,49 @@ class StorageService {
 
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();
+      debugPrint(
+        '[VideoUpload] done postId=$postId '
+        'ms=${uploadWatch.elapsedMilliseconds}',
+      );
       
       return downloadUrl;
     } on FirebaseException catch (e) {
       throw Exception('Post medyası yüklenemedi: ${e.message}');
     } catch (e) {
       throw Exception('Post medyası yüklenemedi: $e');
+    }
+  }
+
+  Future<String> uploadPostThumbnailBytes({
+    required Uint8List bytes,
+    required String userId,
+    required String postId,
+  }) async {
+    try {
+      final fileName = 'thumb_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final storageRef = _storage
+          .ref()
+          .child('posts')
+          .child(userId)
+          .child(postId)
+          .child(fileName);
+
+      final metadata = SettableMetadata(
+        contentType: 'image/jpeg',
+        customMetadata: {
+          'userId': userId,
+          'postId': postId,
+          'type': 'thumbnail',
+          'uploadedAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      final snapshot = await storageRef.putData(bytes, metadata);
+      return snapshot.ref.getDownloadURL();
+    } on FirebaseException catch (e) {
+      throw Exception('Video kapağı yüklenemedi: ${e.message}');
+    } catch (e) {
+      throw Exception('Video kapağı yüklenemedi: $e');
     }
   }
 

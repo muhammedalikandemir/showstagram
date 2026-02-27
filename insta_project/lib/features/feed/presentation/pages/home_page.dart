@@ -329,17 +329,16 @@ class _HomePageState extends State<HomePage> {
                       );
                     });
 
-                    final userIds = feedPosts.map((post) => post.userId).toSet().toList();
+                    final missingAuthorUserIds = feedPosts
+                        .where((post) => post.authorUsername.trim().isEmpty)
+                        .map((post) => post.userId)
+                        .toSet()
+                        .toList();
                     return FutureBuilder<List<UserModel>>(
-                      future: _databaseService.getUsersByIds(userIds),
+                      future: missingAuthorUserIds.isEmpty
+                          ? Future.value(const <UserModel>[])
+                          : _databaseService.getUsersByIds(missingAuthorUserIds),
                       builder: (context, usersSnapshot) {
-                        if (usersSnapshot.connectionState == ConnectionState.waiting) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
-                            child: Center(child: CircularProgressIndicator()),
-                          );
-                        }
-
                         final userMap = <String, UserModel>{
                           for (final user in (usersSnapshot.data ?? <UserModel>[]))
                             user.uid: user,
@@ -348,12 +347,16 @@ class _HomePageState extends State<HomePage> {
                         return Column(
                           children: feedPosts.map((post) {
                             final author = userMap[post.userId];
-                            final username = (author?.username.isNotEmpty ?? false)
+                            final username = post.authorUsername.trim().isNotEmpty
+                                ? post.authorUsername.trim()
+                                : (author?.username.isNotEmpty ?? false)
                                 ? author!.username
                                 : (author?.displayName.isNotEmpty ?? false)
                                     ? author!.displayName
                                     : 'user';
-                            final avatarUrl = (author?.photoUrl.isNotEmpty ?? false)
+                            final avatarUrl = post.authorPhotoUrl.trim().isNotEmpty
+                                ? post.authorPhotoUrl.trim()
+                                : (author?.photoUrl.isNotEmpty ?? false)
                                 ? author!.photoUrl
                                 : null;
                             final imageUrls = post.imageUrl.isNotEmpty
@@ -372,6 +375,7 @@ class _HomePageState extends State<HomePage> {
                               imagePaths: const [],
                               imageUrls: imageUrls,
                               mediaType: post.mediaType,
+                              thumbnailUrl: post.thumbnailUrl,
                               avatarUrl: avatarUrl,
                               onOpenUserProfile: () => openUserProfile(
                                 username,

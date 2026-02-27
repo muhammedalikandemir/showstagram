@@ -6,8 +6,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
-import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/video_cover_image.dart';
 import 'mention_text.dart';
 
 class PostCard extends StatefulWidget {
@@ -24,6 +24,7 @@ class PostCard extends StatefulWidget {
     this.currentUserId,
     this.postOwnerId,
     this.mediaType = 'image',
+    this.thumbnailUrl,
     this.onOpenPost,
     this.onOpenReel,
     this.onOpenUserProfile,
@@ -44,6 +45,7 @@ class PostCard extends StatefulWidget {
   final String? currentUserId;
   final String? postOwnerId;
   final String mediaType;
+  final String? thumbnailUrl;
   final VoidCallback? onOpenPost;
   final VoidCallback? onOpenReel;
   final VoidCallback? onOpenUserProfile;
@@ -433,19 +435,19 @@ class _PostCardState extends State<PostCard> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            IgnorePointer(
-              child: NetworkVideoPlayer(
-                videoUrl: imagePath,
-                autoPlay: true,
-                looping: true,
-                fit: BoxFit.cover,
-                tapBehavior: NetworkVideoTapBehavior.none,
-              ),
+            VideoCoverImage(
+              videoUrl: imagePath,
+              thumbnailUrl: widget.thumbnailUrl,
+              fit: BoxFit.cover,
             ),
             const Positioned(
               right: 10,
               bottom: 10,
-              child: Icon(Icons.videocam, color: Colors.white70),
+              child: Icon(
+                Icons.play_circle_fill_rounded,
+                color: Colors.white70,
+                size: 28,
+              ),
             ),
           ],
         );
@@ -472,8 +474,6 @@ class _PostCardState extends State<PostCard> {
             color: index.isEven
                 ? AppColors.imagePlaceholder
                 : AppColors.imagePlaceholderDark,
-            alignment: Alignment.center,
-            child: const CircularProgressIndicator(),
           ),
           errorWidget: (context, url, error) => Container(
             color: index.isEven

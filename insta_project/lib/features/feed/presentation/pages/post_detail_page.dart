@@ -161,6 +161,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                   'Post video ${index + 1} of ${displayImages.length}',
                               child: NetworkVideoPlayer(
                                 videoUrl: imagePath,
+                                isPlaybackAllowed: index == _currentPage,
                                 autoPlay: true,
                                 looping: true,
                                 fit: BoxFit.cover,

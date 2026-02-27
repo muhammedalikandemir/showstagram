@@ -8,8 +8,8 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
-import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/video_cover_image.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -747,15 +747,10 @@ class _UserVideoGrid extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  IgnorePointer(
-                    child: NetworkVideoPlayer(
-                      videoUrl: post.imageUrl,
-                      autoPlay: false,
-                      looping: true,
-                      muted: true,
-                      fit: BoxFit.cover,
-                      showPlayOverlay: false,
-                    ),
+                  VideoCoverImage(
+                    videoUrl: post.imageUrl,
+                    thumbnailUrl: post.thumbnailUrl,
+                    fit: BoxFit.cover,
                   ),
                   Container(
                     decoration: BoxDecoration(

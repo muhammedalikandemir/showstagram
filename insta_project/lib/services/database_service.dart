@@ -2,14 +2,19 @@ import 'dart:math' as math;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 import '../models/user_model.dart';
 import '../models/post_model.dart';
 import '../models/dm_message_model.dart';
 import '../models/dm_thread_model.dart';
+import 'storage_service.dart';
 
 /// Firestore database işlemlerini yöneten servis sınıfı
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final StorageService _storageService = StorageService();
+  static final Map<String, UserModel> _userCache = <String, UserModel>{};
 
   static const int _whereInBatchSize = 30;
   static final RegExp _mentionRegex = RegExp(r'@([a-zA-Z0-9._]{3,30})');
@@ -142,6 +147,8 @@ class DatabaseService {
   /// Kullanıcı bilgilerini getir
   Future<UserModel?> getUser(String userId) async {
     try {
+      final cached = _userCache[userId];
+      if (cached != null) return cached;
       final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
       if (currentUserId.isNotEmpty &&
           currentUserId != userId &&
@@ -150,7 +157,9 @@ class DatabaseService {
       }
       final doc = await _firestore.collection('users').doc(userId).get();
       if (doc.exists) {
-        return UserModel.fromDocument(doc);
+        final user = UserModel.fromDocument(doc);
+        _userCache[user.uid] = user;
+        return user;
       }
       return null;
     } catch (e) {
@@ -181,6 +190,7 @@ class DatabaseService {
 
       if (snapshot.docs.isEmpty) return null;
       final user = UserModel.fromDocument(snapshot.docs.first);
+      _userCache[user.uid] = user;
       final currentUserId = FirebaseAuth.instance.currentUser?.uid ?? '';
       if (currentUserId.isNotEmpty &&
           currentUserId != user.uid &&
@@ -198,6 +208,7 @@ class DatabaseService {
     try {
       data['updatedAt'] = FieldValue.serverTimestamp();
       await _firestore.collection('users').doc(userId).update(data);
+      _userCache.remove(userId);
     } catch (e) {
       throw Exception('Profil güncellenemedi: $e');
     }
@@ -300,12 +311,21 @@ class DatabaseService {
           : await _getBlockedUserIdsOnce(currentUserId);
 
       final Map<String, UserModel> usersById = {};
+      final missingIds = <String>[];
+      for (final id in userIds) {
+        final cached = _userCache[id];
+        if (cached != null) {
+          usersById[id] = cached;
+        } else {
+          missingIds.add(id);
+        }
+      }
 
-      for (int i = 0; i < userIds.length; i += _whereInBatchSize) {
-        final end = (i + _whereInBatchSize) > userIds.length
-            ? userIds.length
+      for (int i = 0; i < missingIds.length; i += _whereInBatchSize) {
+        final end = (i + _whereInBatchSize) > missingIds.length
+            ? missingIds.length
             : (i + _whereInBatchSize);
-        final batchIds = userIds.sublist(i, end);
+        final batchIds = missingIds.sublist(i, end);
 
         final snapshot = await _firestore
             .collection('users')
@@ -313,7 +333,9 @@ class DatabaseService {
             .get();
 
         for (final doc in snapshot.docs) {
-          usersById[doc.id] = UserModel.fromDocument(doc);
+          final user = UserModel.fromDocument(doc);
+          usersById[doc.id] = user;
+          _userCache[user.uid] = user;
         }
       }
 
@@ -460,17 +482,25 @@ class DatabaseService {
     required String mediaUrl,
     required String mediaType,
     required String caption,
+    String thumbnailUrl = '',
   }) async {
     try {
       final postRef = _firestore.collection('posts').doc();
       final taggedUserIds = await _resolveMentionUserIds(caption);
       final hashtags = _extractHashtags(caption);
+      final owner = await getUser(userId);
+      final ownerUsername = owner?.username ?? '';
+      final ownerPhotoUrl = owner?.photoUrl ?? '';
+      final effectiveThumbnailUrl = thumbnailUrl.trim();
 
       await postRef.set({
         'postId': postRef.id,
         'userId': userId,
         'imageUrl': mediaUrl,
         'mediaType': mediaType,
+        'thumbnailUrl': effectiveThumbnailUrl,
+        'authorUsername': ownerUsername,
+        'authorPhotoUrl': ownerPhotoUrl,
         'caption': caption,
         'taggedUserIds': taggedUserIds,
         'hashtags': hashtags,
@@ -501,6 +531,19 @@ class DatabaseService {
   /// Post'u sil
   Future<void> deletePost(String postId, String userId) async {
     try {
+      final postRef = _firestore.collection('posts').doc(postId);
+      final postDoc = await postRef.get();
+      if (!postDoc.exists) {
+        throw Exception('Post bulunamadı');
+      }
+      final postData = postDoc.data() ?? <String, dynamic>{};
+      final ownerId = (postData['userId'] ?? '').toString();
+      if (ownerId != userId) {
+        throw Exception('Bu postu silme yetkin yok');
+      }
+      final mediaUrl = (postData['imageUrl'] ?? '').toString().trim();
+      final thumbnailUrl = (postData['thumbnailUrl'] ?? '').toString().trim();
+
       // Bağımlı dökümanları paralel olarak çek
       final results = await Future.wait([
         _firestore.collection('likes').where('postId', isEqualTo: postId).get(),
@@ -528,14 +571,108 @@ class DatabaseService {
 
       // Post sil ve kullanıcı sayacını batch ile güncelle
       final mainBatch = _firestore.batch();
-      mainBatch.delete(_firestore.collection('posts').doc(postId));
+      mainBatch.delete(postRef);
       mainBatch.update(_firestore.collection('users').doc(userId), {
         'postCount': FieldValue.increment(-1),
       });
       await mainBatch.commit();
+
+      // Storage cleanup best-effort: URL'den tekil dosya sil.
+      if (mediaUrl.isNotEmpty) {
+        try {
+          await _storageService.deleteFileByUrl(mediaUrl);
+        } catch (_) {
+          // Firestore silme başarılıysa storage hatası akışı bozmasın.
+        }
+      }
+      if (thumbnailUrl.isNotEmpty && thumbnailUrl != mediaUrl) {
+        try {
+          await _storageService.deleteFileByUrl(thumbnailUrl);
+        } catch (_) {
+          // Best-effort cleanup.
+        }
+      }
     } catch (e) {
       throw Exception('Post silinemedi: $e');
     }
+  }
+
+  /// Eski video postlarda eksik thumbnail alanını doldurur (kalıcı backfill).
+  /// Sadece giriş yapan kullanıcının kendi postları için çalıştırılmalıdır.
+  Future<Map<String, int>> backfillMissingVideoThumbnailsForUser({
+    required String userId,
+    int maxPosts = 200,
+  }) async {
+    if (userId.isEmpty) {
+      return {
+        'scanned': 0,
+        'updated': 0,
+        'failed': 0,
+      };
+    }
+
+    if (kIsWeb) {
+      throw Exception(
+        'Video thumbnail backfill webde desteklenmiyor. Android/iOS üzerinde çalıştırın.',
+      );
+    }
+
+    int scanned = 0;
+    int updated = 0;
+    int failed = 0;
+
+    final snapshot = await _firestore
+        .collection('posts')
+        .where('userId', isEqualTo: userId)
+        .where('mediaType', isEqualTo: 'video')
+        .limit(maxPosts)
+        .get();
+
+    for (final doc in snapshot.docs) {
+      scanned++;
+      final data = doc.data();
+      final videoUrl = (data['imageUrl'] ?? '').toString().trim();
+      final currentThumb = (data['thumbnailUrl'] ?? '').toString().trim();
+
+      if (videoUrl.isEmpty || currentThumb.isNotEmpty) {
+        continue;
+      }
+
+      try {
+        final bytes = await VideoThumbnail.thumbnailData(
+          video: videoUrl,
+          imageFormat: ImageFormat.JPEG,
+          maxWidth: 480,
+          quality: 65,
+          timeMs: 0,
+        ).timeout(const Duration(seconds: 12));
+
+        if (bytes == null || bytes.isEmpty) {
+          failed++;
+          continue;
+        }
+
+        final uploadedThumbUrl = await _storageService.uploadPostThumbnailBytes(
+          bytes: bytes,
+          userId: userId,
+          postId: doc.id,
+        );
+
+        await doc.reference.update({
+          'thumbnailUrl': uploadedThumbUrl,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+        updated++;
+      } catch (_) {
+        failed++;
+      }
+    }
+
+    return {
+      'scanned': scanned,
+      'updated': updated,
+      'failed': failed,
+    };
   }
 
   /// Post açıklamasını güncelle
@@ -612,6 +749,10 @@ class DatabaseService {
         }
 
         final List<PostModel> allPosts = <PostModel>[];
+        final batchCount =
+            (feedUserIds.length / _whereInBatchSize).ceil().clamp(1, 9999);
+        final perBatchLimit =
+            (24 / batchCount).ceil().clamp(4, 12);
         for (int i = 0; i < feedUserIds.length; i += _whereInBatchSize) {
           final end = (i + _whereInBatchSize) > feedUserIds.length
               ? feedUserIds.length
@@ -622,7 +763,7 @@ class DatabaseService {
               .collection('posts')
               .where('userId', whereIn: batchIds)
               .orderBy('createdAt', descending: true)
-              .limit(20)
+              .limit(perBatchLimit)
               .get();
 
           allPosts.addAll(

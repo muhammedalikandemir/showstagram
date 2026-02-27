@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
@@ -37,6 +38,9 @@ class _ReelsPageState extends State<ReelsPage> {
   List<PostModel> _reels = [];
   bool _loading = false;
   bool _hasMore = true;
+  int _prefetchToken = 0;
+  final Map<String, Future<UserModel?>> _userFutureCache =
+      <String, Future<UserModel?>>{};
 
   static final DatabaseService _databaseService = DatabaseService();
 
@@ -58,10 +62,13 @@ class _ReelsPageState extends State<ReelsPage> {
   }
 
   Future<void> _loadReels() async {
+    const int limitForLoad = 10;
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
     try {
-      final fetchedPosts = await _databaseService.getReelPosts(limit: 10);
+      final fetchedPosts = await _databaseService.getReelPosts(
+        limit: limitForLoad,
+      );
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       final posts = currentUserId == null
           ? fetchedPosts
@@ -71,12 +78,17 @@ class _ReelsPageState extends State<ReelsPage> {
               limit: fetchedPosts.length,
             );
       if (!mounted) return;
+      final existingIds = _reels.map((p) => p.postId).toSet();
+      var addedCount = 0;
       setState(() {
-        final existingIds = _reels.map((p) => p.postId).toSet();
         for (final p in posts) {
-          if (!existingIds.contains(p.postId)) _reels.add(p);
+          if (!existingIds.contains(p.postId)) {
+            _reels.add(p);
+            existingIds.add(p.postId);
+            addedCount++;
+          }
         }
-        _hasMore = posts.length >= 10;
+        _hasMore = posts.length >= limitForLoad && addedCount > 0;
         _loading = false;
       });
       if (_currentReelStartedAt == null && _reels.isNotEmpty) {
@@ -100,6 +112,33 @@ class _ReelsPageState extends State<ReelsPage> {
       postId: _reels[index].postId,
       signalType: 'open',
     );
+  }
+
+  Future<UserModel?> _getUserFuture(String userId) {
+    return _userFutureCache.putIfAbsent(
+      userId,
+      () => _databaseService.getUser(userId),
+    );
+  }
+
+  void _prefetchAround(int index) {
+    if (_reels.isEmpty) return;
+    final nextIndexes = <int>[index + 1];
+    for (final i in nextIndexes) {
+      if (i >= 0 && i < _reels.length) {
+        unawaited(NetworkVideoPlayer.prefetch(_reels[i].imageUrl));
+      }
+    }
+  }
+
+  void _schedulePrefetchFrom(int index) {
+    final token = ++_prefetchToken;
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
+      if (token != _prefetchToken) return;
+      if (_currentReelIndex != index) return;
+      _prefetchAround(index);
+    });
   }
 
   Future<void> _flushCurrentReelWatchSignal({bool forceSkip = false}) async {
@@ -167,6 +206,58 @@ class _ReelsPageState extends State<ReelsPage> {
     );
   }
 
+  Future<void> _deleteReel(PostModel reel, int index) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null || currentUserId != reel.userId) return;
+
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Videoyu Sil'),
+          content: const Text(
+            'Bu video kalıcı olarak silinecek. Devam edilsin mi?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sil'),
+            ),
+          ],
+        );
+      },
+    );
+    if (shouldDelete != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _databaseService.deletePost(reel.postId, currentUserId);
+      if (!mounted) return;
+      setState(() {
+        _reels.removeWhere((item) => item.postId == reel.postId);
+      });
+      if (_reels.isEmpty) {
+        messenger.showSnackBar(const SnackBar(content: Text('Video silindi')));
+        return;
+      }
+      final nextIndex = index >= _reels.length ? _reels.length - 1 : index;
+      _currentReelIndex = nextIndex;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_pageController.hasClients) return;
+        _pageController.jumpToPage(nextIndex);
+        _onReelBecameVisible(nextIndex);
+      });
+      messenger.showSnackBar(const SnackBar(content: Text('Video silindi')));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   @override
   void dispose() {
     _flushCurrentReelWatchSignal();
@@ -201,8 +292,14 @@ class _ReelsPageState extends State<ReelsPage> {
     return PageView.builder(
       controller: _pageController,
       scrollDirection: Axis.vertical,
+      allowImplicitScrolling: true,
       itemCount: reels.length + (_loading ? 1 : 0),
       onPageChanged: (index) {
+        if (mounted) {
+          setState(() {
+            _currentReelIndex = index;
+          });
+        }
         _flushCurrentReelWatchSignal();
         if (index < reels.length) {
           _onReelBecameVisible(index);
@@ -224,13 +321,20 @@ class _ReelsPageState extends State<ReelsPage> {
           fit: StackFit.expand,
           children: [
             NetworkVideoPlayer(
+              key: ValueKey<String>(reel.postId),
               videoUrl: reel.imageUrl,
+              thumbnailUrl: reel.thumbnailUrl,
+              isPlaybackAllowed: index == _currentReelIndex,
               autoPlay: true,
               looping: true,
               fit: BoxFit.contain,
               muted: _isMuted,
               tapBehavior: NetworkVideoTapBehavior.toggleMute,
               showMuteBadge: true,
+              onInitialized: () {
+                if (!mounted || _currentReelIndex != index) return;
+                _schedulePrefetchFrom(index);
+              },
               onMuteChanged: (value) {
                 if (!mounted) return;
                 setState(() => _isMuted = value);
@@ -241,7 +345,7 @@ class _ReelsPageState extends State<ReelsPage> {
               right: 0,
               bottom: 0,
               child: FutureBuilder<UserModel?>(
-                future: _databaseService.getUser(reel.userId),
+                future: _getUserFuture(reel.userId),
                 builder: (context, userSnapshot) {
                   final username = userSnapshot.data?.username.isNotEmpty == true
                       ? userSnapshot.data!.username
@@ -438,14 +542,27 @@ class _ReelsPageState extends State<ReelsPage> {
                               onSelected: (value) {
                                 if (value == 'not_interested') {
                                   _markNotInterested(reel, index);
+                                } else if (value == 'delete_reel') {
+                                  _deleteReel(reel, index);
                                 }
                               },
-                              itemBuilder: (context) => const [
-                                PopupMenuItem<String>(
-                                  value: 'not_interested',
-                                  child: Text('İlgilenmiyorum'),
-                                ),
-                              ],
+                              itemBuilder: (context) {
+                                final items = <PopupMenuEntry<String>>[
+                                  const PopupMenuItem<String>(
+                                    value: 'not_interested',
+                                    child: Text('İlgilenmiyorum'),
+                                  ),
+                                ];
+                                if (currentUserId == reel.userId) {
+                                  items.add(
+                                    const PopupMenuItem<String>(
+                                      value: 'delete_reel',
+                                      child: Text('Videoyu Sil'),
+                                    ),
+                                  );
+                                }
+                                return items;
+                              },
                             ),
                           ],
                         ),
