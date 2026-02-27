@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
@@ -128,12 +129,8 @@ class _HomePageState extends State<HomePage> {
     }
 
     String formatTimeAgo(DateTime? createdAt) {
-      if (createdAt == null) return 'now';
-      final diff = DateTime.now().difference(createdAt);
-      if (diff.inMinutes < 1) return 'now';
-      if (diff.inHours < 1) return '${diff.inMinutes}m';
-      if (diff.inDays < 1) return '${diff.inHours}h';
-      return '${diff.inDays}d';
+      if (createdAt == null) return 'Tarih bilinmiyor';
+      return DateFormat('dd MMM yyyy • HH:mm').format(createdAt);
     }
 
     return SafeArea(

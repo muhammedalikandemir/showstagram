@@ -244,40 +244,21 @@ class _PostDetailPageState extends State<PostDetailPage> {
                     const SizedBox(height: AppSizes.sm2),
                     _buildActionRow(),
                     const SizedBox(height: AppSizes.sm2),
-                    Text(
-                      '$_displayLikeCount likes',
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: AppSizes.sm2),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        GestureDetector(
-                          onTap: _openPostOwnerProfile,
-                          child: Text(
-                            widget.username,
-                            style: textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                    _displayCaption.trim().isEmpty
+                        ? const SizedBox.shrink()
+                        : MentionText(
+                            text: _displayCaption,
+                            style: textTheme.bodyMedium,
+                            currentUserId: widget.currentUserId,
+                            sourcePostId: widget.postId,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        MentionText(
-                          text: ' $_displayCaption',
-                          style: textTheme.bodyMedium,
-                          currentUserId: widget.currentUserId,
-                          sourcePostId: widget.postId,
-                        ),
-                      ],
+                    SizedBox(
+                      height: _displayCaption.trim().isEmpty
+                          ? AppSizes.sm2
+                          : AppSizes.xs,
                     ),
-                    const SizedBox(height: AppSizes.xs),
-                    GestureDetector(
-                      onTap: _openCommentsSheet,
-                      child: Text(
-                        'View all $_displayCommentCount comments',
-                        style: textTheme.bodySmall,
-                      ),
-                    ),
-                    const SizedBox(height: AppSizes.xs),
                     Text(
                       widget.timeAgo,
                       style: textTheme.bodySmall?.copyWith(
@@ -415,21 +396,62 @@ class _PostDetailPageState extends State<PostDetailPage> {
   }
 
   Widget _buildActionRow() {
+    final countStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
     return Row(
       children: [
-        _buildLikeButton(),
-        IconButton(
-          tooltip: 'Open comments',
-          onPressed: _openCommentsSheet,
-          icon: const Icon(Icons.chat_bubble_outline),
+        _buildIconWithCount(
+          count: _displayLikeCount,
+          countStyle: countStyle,
+          icon: _buildLikeButton(),
         ),
-        IconButton(
-          tooltip: 'Share post',
-          onPressed: _sharePost,
-          icon: const Icon(Icons.send_outlined),
+        _buildIconWithCount(
+          count: _displayCommentCount,
+          countStyle: countStyle,
+          icon: IconButton(
+            tooltip: 'Open comments',
+            onPressed: _openCommentsSheet,
+            icon: const Icon(Icons.chat_bubble_outline),
+          ),
+        ),
+        _buildIconWithoutCount(
+          countStyle: countStyle,
+          icon: IconButton(
+            tooltip: 'Share post',
+            onPressed: _sharePost,
+            icon: const Icon(Icons.send_outlined),
+          ),
         ),
         const Spacer(),
         _buildSaveButton(),
+      ],
+    );
+  }
+
+  Widget _buildIconWithCount({
+    required Widget icon,
+    required int count,
+    required TextStyle? countStyle,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        Text('$count', style: countStyle),
+      ],
+    );
+  }
+
+  Widget _buildIconWithoutCount({
+    required Widget icon,
+    required TextStyle? countStyle,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        Text(' ', style: countStyle),
       ],
     );
   }

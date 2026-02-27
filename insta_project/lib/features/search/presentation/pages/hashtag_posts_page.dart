@@ -94,7 +94,7 @@ class HashtagPostsPage extends StatelessWidget {
                           ? owner!.displayName
                           : 'user';
                   final date = post.createdAt != null
-                      ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                      ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                       : 'Tarih bilinmiyor';
 
                   Navigator.of(context).push(

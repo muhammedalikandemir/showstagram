@@ -637,7 +637,7 @@ class _UserPostsGrid extends StatelessWidget {
           itemBuilder: (context, index) {
             final post = posts[index];
             final shareDate = post.createdAt != null
-                ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                 : 'Tarih bilinmiyor';
 
             return GestureDetector(
@@ -837,7 +837,7 @@ class _UserTaggedGrid extends StatelessWidget {
                     ? owner!.displayName
                     : 'user';
                 final shareDate = post.createdAt != null
-                    ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                    ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                     : 'Tarih bilinmiyor';
 
                 await Navigator.of(context).push(

@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -763,27 +762,40 @@ class _ProfilePageState extends State<ProfilePage>
                   horizontal: AppSizes.md,
                   vertical: AppSizes.xs,
                 ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '$displayName\n$bio',
-                    style: textTheme.titleMedium,
-                  ),
-                ),
-              ),
-              if (kDebugMode)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'DEBUG authUid=${currentUser.uid} | docUid=${user?.uid ?? "-"}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: Colors.orange.shade700,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
                       ),
                     ),
-                  ),
+                    if (bio.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 0,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          bio,
+                          style: textTheme.bodyMedium?.copyWith(
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
+              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.md,
@@ -1146,7 +1158,7 @@ class _ProfilePageState extends State<ProfilePage>
           itemBuilder: (context, index) {
             final post = posts[index];
             final shareDate = post.createdAt != null
-                ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                 : 'Tarih bilinmiyor';
 
             return GestureDetector(
@@ -1241,7 +1253,7 @@ class _ProfilePageState extends State<ProfilePage>
                     ? owner!.displayName
                     : 'user';
                 final shareDate = post.createdAt != null
-                    ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                    ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                     : 'Tarih bilinmiyor';
 
                 await Navigator.of(context).push(

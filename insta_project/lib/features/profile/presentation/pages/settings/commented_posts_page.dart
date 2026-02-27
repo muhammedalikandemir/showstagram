@@ -111,7 +111,7 @@ class _CommentedPostsPageState extends State<CommentedPostsPage> {
               itemBuilder: (context, i) {
                 final post = posts[i];
                 final date = post.createdAt != null
-                    ? DateFormat('d MMM yyyy').format(post.createdAt!)
+                    ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
                     : '';
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,

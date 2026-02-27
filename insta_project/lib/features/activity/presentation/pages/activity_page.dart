@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
@@ -20,22 +21,19 @@ class _ActivityPageState extends State<ActivityPage> {
   final _userCache = <String, UserModel>{};
 
   Future<UserModel?> _getCachedUser(String userId) async {
-    if (_userCache.containsKey(userId)) return _userCache[userId];
-    final user = await _db.getUser(userId);
-    if (user != null) _userCache[userId] = user;
+    final normalizedUserId = userId.trim();
+    if (normalizedUserId.isEmpty) return null;
+    if (_userCache.containsKey(normalizedUserId)) {
+      return _userCache[normalizedUserId];
+    }
+    final user = await _db.getUser(normalizedUserId);
+    if (user != null) _userCache[normalizedUserId] = user;
     return user;
   }
 
   /// Basit zaman geçmişi formatlayıcı (timeago paketi olmadan)
   String _formatTimeAgo(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return '${diff.inSeconds}s önce';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}d önce';
-    if (diff.inHours < 24) return '${diff.inHours}sa önce';
-    if (diff.inDays < 7) return '${diff.inDays}g önce';
-    if (diff.inDays < 30) return '${(diff.inDays / 7).floor()}hf önce';
-    if (diff.inDays < 365) return '${(diff.inDays / 30).floor()}ay önce';
-    return '${(diff.inDays / 365).floor()}y önce';
+    return DateFormat('dd MMM yyyy • HH:mm').format(dt);
   }
 
   /// Bildirim tipine göre ikon döndür
@@ -150,6 +148,7 @@ class _ActivityPageState extends State<ActivityPage> {
     required String notificationId,
     required bool isRead,
   }) async {
+    if (senderId.trim().isEmpty) return;
     await _markReadIfNeeded(notificationId: notificationId, isRead: isRead);
     if (!mounted) return;
 
@@ -295,7 +294,7 @@ class _ActivityPageState extends State<ActivityPage> {
       separatorBuilder: (context, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final notif = notifications[index];
-        final senderId = (notif['senderId'] ?? '') as String;
+        final senderId = (notif['senderId'] ?? '').toString().trim();
         final isRead = (notif['isRead'] ?? true) as bool;
         final type = (notif['type'] ?? '') as String;
         final notifId = (notif['id'] ?? '') as String;
@@ -312,12 +311,15 @@ class _ActivityPageState extends State<ActivityPage> {
         }
 
         return FutureBuilder<UserModel?>(
-          future: _getCachedUser(senderId),
+          future: senderId.isEmpty
+              ? Future<UserModel?>.value(null)
+              : _getCachedUser(senderId),
           builder: (context, userSnap) {
             final senderUser = userSnap.data;
+            final isSenderActive = senderId.isNotEmpty && senderUser != null;
             final username = senderUser?.username.isNotEmpty == true
                 ? '@${senderUser!.username}'
-                : '@kullanıcı';
+                : '@silinmis_kullanici';
             final avatarUrl = senderUser?.photoUrl.isNotEmpty == true
                 ? senderUser!.photoUrl
                 : null;
@@ -325,7 +327,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 ? senderUser!.username
                 : senderUser?.displayName.isNotEmpty == true
                 ? senderUser!.displayName
-                : 'user';
+                : '';
 
             return Container(
               color: isRead
@@ -336,7 +338,7 @@ class _ActivityPageState extends State<ActivityPage> {
               child: ListTile(
                 onLongPress: () => _confirmAndDeleteNotification(notifId),
                 leading: GestureDetector(
-                  onTap: senderId.isEmpty
+                  onTap: !isSenderActive
                       ? null
                       : () => _openSenderProfile(
                           currentUserId: currentUserId,
@@ -375,7 +377,9 @@ class _ActivityPageState extends State<ActivityPage> {
                 ),
                 title: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => _openNotificationContent(
+                  onTap: !isSenderActive
+                      ? null
+                      : () => _openNotificationContent(
                     notif: notif,
                     currentUserId: currentUserId,
                     notificationId: notifId,

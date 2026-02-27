@@ -8,6 +8,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
+import 'comments_bottom_sheet.dart';
 import 'mention_text.dart';
 
 class PostCard extends StatefulWidget {
@@ -93,6 +94,31 @@ class _PostCardState extends State<PostCard> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openComments() async {
+    final postId = widget.postId;
+    final currentUserId = widget.currentUserId;
+    if (postId == null ||
+        postId.isEmpty ||
+        currentUserId == null ||
+        currentUserId.isEmpty) {
+      widget.onOpenPost?.call();
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.78,
+        child: CommentsBottomSheet(
+          postId: postId,
+          currentUserId: currentUserId,
+          initialCount: widget.commentCount,
+        ),
+      ),
+    );
   }
 
   @override
@@ -232,44 +258,29 @@ class _PostCardState extends State<PostCard> {
             horizontal: AppSizes.md2,
             vertical: AppSizes.md2 - 2,
           ),
-          child: SizedBox(
-            height: AppSizes.icon,
-            child: _buildActions(context, pageCount),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSizes.md2),
-          child: Text('$_displayLikeCount likes', style: textTheme.titleMedium),
+          child: _buildActions(context, pageCount),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSizes.md2,
             vertical: AppSizes.sm2,
           ),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(widget.username, style: textTheme.titleMedium),
-              MentionText(
-                text: ' $_displayCaption',
-                style: textTheme.bodyMedium,
-                currentUserId: widget.currentUserId,
-              ),
-            ],
-          ),
+          child: _displayCaption.trim().isEmpty
+              ? const SizedBox.shrink()
+              : MentionText(
+                  text: _displayCaption,
+                  style: textTheme.bodyMedium,
+                  currentUserId: widget.currentUserId,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                ),
         ),
+        if (_displayCaption.trim().isEmpty)
+          const SizedBox(height: AppSizes.sm2)
+        else
+          const SizedBox(height: AppSizes.xs),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSizes.md2),
-          child: Text(
-            'View all ${widget.commentCount} comments',
-            style: textTheme.bodySmall,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSizes.md2,
-            vertical: AppSizes.sm2,
-          ),
           child: Text(
             widget.timeAgo,
             style: textTheme.bodySmall?.copyWith(color: AppColors.mutedText),
@@ -322,50 +333,65 @@ class _PostCardState extends State<PostCard> {
     required int pageCount,
     required VoidCallback? onLikeTap,
   }) {
+    final countStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+    );
+
     return Stack(
-      alignment: Alignment.center,
+      alignment: Alignment.topCenter,
       children: [
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.topLeft,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                button: true,
-                toggled: isLiked,
-                label: isLiked ? 'Unlike post' : 'Like post',
-                child: AnimatedScale(
-                  scale: _isLikeAnimating ? 1.25 : 1.0,
-                  duration: const Duration(milliseconds: 170),
-                  curve: Curves.easeOutBack,
-                  child: IconButton(
-                    tooltip: 'Like post',
-                    onPressed: onLikeTap,
-                    icon: Icon(
-                      isLiked ? Icons.favorite : Icons.favorite_border,
-                      color: isLiked ? Colors.red : null,
+              _buildIconWithCount(
+                count: _displayLikeCount,
+                countStyle: countStyle,
+                icon: Semantics(
+                  button: true,
+                  toggled: isLiked,
+                  label: isLiked ? 'Unlike post' : 'Like post',
+                  child: AnimatedScale(
+                    scale: _isLikeAnimating ? 1.25 : 1.0,
+                    duration: const Duration(milliseconds: 170),
+                    curve: Curves.easeOutBack,
+                    child: IconButton(
+                      tooltip: 'Like post',
+                      onPressed: onLikeTap,
+                      icon: Icon(
+                        isLiked ? Icons.favorite : Icons.favorite_border,
+                        color: isLiked ? Colors.red : null,
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              IconButton(
-                tooltip: 'Open comments',
-                onPressed: widget.onOpenPost,
-                icon: const Icon(Icons.chat_bubble_outline),
+              _buildIconWithCount(
+                count: widget.commentCount,
+                countStyle: countStyle,
+                icon: IconButton(
+                  tooltip: 'Open comments',
+                  onPressed: _openComments,
+                  icon: const Icon(Icons.chat_bubble_outline),
+                ),
               ),
               const SizedBox(width: 4),
-              IconButton(
-                tooltip: 'Share post',
-                onPressed: _sharePost,
-                icon: const Icon(Icons.send_outlined),
+              _buildIconWithoutCount(
+                icon: IconButton(
+                  tooltip: 'Share post',
+                  onPressed: _sharePost,
+                  icon: const Icon(Icons.send_outlined),
+                ),
+                countStyle: countStyle,
               ),
             ],
           ),
         ),
         if (pageCount > 1)
           Align(
-            alignment: Alignment.center,
+            alignment: Alignment.topCenter,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(
@@ -388,8 +414,41 @@ class _PostCardState extends State<PostCard> {
             ),
           ),
         Align(
-          alignment: Alignment.centerRight,
+          alignment: Alignment.topRight,
           child: _buildSaveButton(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIconWithCount({
+    required Widget icon,
+    required int count,
+    required TextStyle? countStyle,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        Text(
+          '$count',
+          style: countStyle,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIconWithoutCount({
+    required Widget icon,
+    required TextStyle? countStyle,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        icon,
+        Text(
+          ' ',
+          style: countStyle,
         ),
       ],
     );

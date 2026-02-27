@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../models/post_model.dart';
@@ -323,7 +324,6 @@ class _SearchPageState extends State<SearchPage> {
             final sortedPosts = rankedSnapshot.data ?? posts;
             final reelPosts =
                 sortedPosts.where((post) => post.mediaType == 'video').toList();
-            final now = DateTime.now();
             final authorIds =
                 sortedPosts.map((post) => post.userId).toSet().toList();
 
@@ -365,8 +365,8 @@ class _SearchPageState extends State<SearchPage> {
                               ? author!.displayName
                               : 'user';
                       final shareDate = post.createdAt != null
-                          ? _formatTimeAgo(post.createdAt!, now: now)
-                          : 'now';
+                          ? _formatTimeAgo(post.createdAt!)
+                          : 'Tarih bilinmiyor';
 
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -547,8 +547,8 @@ class _SearchPageState extends State<SearchPage> {
                         likeCount: post.likes,
                         commentCount: post.commentCount,
                         timeAgo: post.createdAt != null
-                            ? _formatTimeAgo(post.createdAt!, now: DateTime.now())
-                            : 'now',
+                            ? _formatTimeAgo(post.createdAt!)
+                            : 'Tarih bilinmiyor',
                         imagePaths: const [],
                         imageUrls: <String>[post.imageUrl],
                         mediaType: post.mediaType,
@@ -609,11 +609,7 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  String _formatTimeAgo(DateTime createdAt, {required DateTime now}) {
-    final diff = now.difference(createdAt);
-    if (diff.inMinutes < 1) return 'now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m';
-    if (diff.inDays < 1) return '${diff.inHours}h';
-    return '${diff.inDays}d';
+  String _formatTimeAgo(DateTime createdAt) {
+    return DateFormat('dd MMM yyyy • HH:mm').format(createdAt);
   }
 }
