@@ -7,9 +7,11 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/terms_provider.dart';
+import 'providers/language_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/auth/auth_gate.dart';
 import 'core/navigation/app_route_observer.dart';
@@ -31,8 +33,8 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     NotificationService.instance.attachNavigatorKey(appNavigatorKey);
-    return Consumer<ThemeProvider>(
-      builder: (context, themeProvider, _) {
+    return Consumer2<ThemeProvider, LanguageProvider>(
+      builder: (context, themeProvider, languageProvider, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: appNavigatorKey,
@@ -40,6 +42,16 @@ class App extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeProvider.themeMode,
+          locale: languageProvider.locale,
+          supportedLocales: const [
+            Locale('tr'),
+            Locale('en'),
+          ],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           home: const _TermsGate(),
         );
       },

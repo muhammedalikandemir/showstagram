@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:insta_project/l10n/app_strings.dart';
 
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
@@ -20,13 +21,13 @@ class AppBottomNavBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       items: [
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.home_filled),
-          label: 'Home',
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.home_filled),
+          label: context.tr('home'),
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.search),
-          label: 'Search',
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.search),
+          label: context.tr('search'),
         ),
         const BottomNavigationBarItem(
           icon: Icon(Icons.movie_outlined),
@@ -41,11 +42,11 @@ class AppBottomNavBar extends StatelessWidget {
             ),
             child: const Icon(Icons.favorite_border),
           ),
-          label: 'Activity',
+          label: context.tr('activity'),
         ),
-        const BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          label: 'Profile',
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person_outline),
+          label: context.tr('profile'),
         ),
       ],
     );

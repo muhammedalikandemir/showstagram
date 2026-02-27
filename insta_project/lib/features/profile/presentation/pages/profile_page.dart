@@ -14,6 +14,7 @@ import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
+import '../../../../l10n/app_strings.dart';
 import 'create_post_page.dart';
 import 'edit_profile_page.dart';
 import 'follow_list_page.dart';
@@ -81,43 +82,43 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Hesap Ayarları'),
+                  title: Text(context.tr('account_settings')),
                   onTap: () => go(const AccountSettingsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.bookmark_outline),
-                  title: const Text('Kaydedilen Postlar'),
+                  title: Text(context.tr('saved_posts')),
                   onTap: () => go(const SavedPostsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.favorite_outline),
-                  title: const Text('Beğenilenler'),
+                  title: Text(context.tr('liked_posts')),
                   onTap: () => go(const LikedPostsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.block),
-                  title: const Text('Engellenenler'),
+                  title: Text(context.tr('blocked_users')),
                   onTap: () => go(const BlockedUsersPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.chat_bubble_outline),
-                  title: const Text('Yorum Atılan Postlar'),
+                  title: Text(context.tr('commented_posts')),
                   onTap: () => go(const CommentedPostsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.local_offer_outlined),
-                  title: const Text('İlgi Alanlarım'),
+                  title: Text(context.tr('interests')),
                   onTap: () => go(const OnboardingInterestsPage()),
                 ),
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Görünüm & Dil'),
+                  title: Text(context.tr('appearance_and_language')),
                   onTap: () => go(const AppPreferencesPage()),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.logout, color: Colors.red),
-                  title: const Text('Çıkış Yap',
+                  title: Text(context.tr('sign_out'),
                       style: TextStyle(color: Colors.red)),
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -137,16 +138,16 @@ class _ProfilePageState extends State<ProfilePage>
     final confirm = await showDialog<bool>(
       context: ctx,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('Çıkış Yap'),
-        content: const Text('Hesabınızdan çıkış yapmak istiyor musunuz?'),
+        title: Text(ctx.tr('sign_out')),
+        content: Text(ctx.tr('sign_out_confirm')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('İptal'),
+            child: Text(ctx.tr('cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Çıkış Yap',
+            child: Text(ctx.tr('sign_out'),
                 style: TextStyle(color: Colors.red)),
           ),
         ],

@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/theme_provider.dart';
 import 'providers/terms_provider.dart';
+import 'providers/language_provider.dart';
 import 'app.dart';
 import 'services/notification_service.dart';
 
@@ -25,6 +26,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => TermsProvider()),
       ],
       child: const App(),

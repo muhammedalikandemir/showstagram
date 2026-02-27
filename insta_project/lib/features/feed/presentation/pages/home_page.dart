@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:insta_project/l10n/app_strings.dart';
 
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
@@ -129,7 +130,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     String formatTimeAgo(DateTime? createdAt) {
-      if (createdAt == null) return 'Tarih bilinmiyor';
+      if (createdAt == null) return context.tr('date_unknown');
       return DateFormat('dd MMM yyyy • HH:mm').format(createdAt);
     }
 
@@ -152,7 +153,7 @@ class _HomePageState extends State<HomePage> {
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'Likes',
+                          tooltip: context.tr('likes'),
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
@@ -184,7 +185,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                         ),
                         IconButton(
-                          tooltip: 'Messages',
+                          tooltip: context.tr('messages'),
                           onPressed: () {
                             Navigator.of(context).push(
                               MaterialPageRoute(
@@ -202,10 +203,10 @@ class _HomePageState extends State<HomePage> {
               SizedBox(
                 height: storyHeight,
                 child: Semantics(
-                  label: 'Stories list',
+                  label: context.tr('stories_list'),
                   child: currentUser == null
-                      ? const Center(
-                          child: Text('Storyleri görmek için giriş yapın'),
+                      ? Center(
+                          child: Text(context.tr('see_stories_login')),
                         )
                       : StreamBuilder<List<String>>(
                           stream: _databaseService.getFollowing(currentUser.uid),
@@ -223,8 +224,8 @@ class _HomePageState extends State<HomePage> {
 
                             final followingIds = followingSnapshot.data ?? <String>[];
                             if (followingIds.isEmpty) {
-                              return const Center(
-                                child: Text('Henüz kimseyi takip etmiyorsun'),
+                              return Center(
+                                child: Text(context.tr('follow_none')),
                               );
                             }
 
@@ -244,8 +245,8 @@ class _HomePageState extends State<HomePage> {
 
                                 final followedUsers = usersSnapshot.data ?? <UserModel>[];
                                 if (followedUsers.isEmpty) {
-                                  return const Center(
-                                    child: Text('Takip edilen kullanıcı bulunamadı'),
+                                  return Center(
+                                    child: Text(context.tr('followed_users_not_found')),
                                   );
                                 }
 
@@ -286,10 +287,10 @@ class _HomePageState extends State<HomePage> {
               ),
               const Divider(height: 20),
               if (currentUser == null)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
                   child: Center(
-                    child: Text('Feed görmek için giriş yapın'),
+                    child: Text(context.tr('feed_login_required')),
                   ),
                 )
               else
@@ -308,11 +309,11 @@ class _HomePageState extends State<HomePage> {
                         .where((post) => !_hiddenPostIds.contains(post.postId))
                         .toList();
                     if (feedPosts.isEmpty) {
-                      return const Padding(
+                      return Padding(
                         padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
                         child: Center(
                           child: Text(
-                            'Feed boş. Takip ettiğin hesapların postları burada görünecek.',
+                            context.tr('feed_empty'),
                           ),
                         ),
                       );

@@ -117,65 +117,14 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: theme.primaryColor,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.primaryColor.withValues(alpha: 0.15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Icon(Icons.camera_alt, color: theme.backgroundColor, size: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Kullanım Şartları',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: theme.primaryColor,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                Text(
-                  'Gizlilik ve Güvenlik Politikası',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: theme.secondaryColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.surfaceColor,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: theme.borderColor),
-            ),
-            child: Text(
-              'v1.0',
-              style: TextStyle(
-                fontSize: 11,
-                color: theme.secondaryColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        'Kullanım Şartları',
+        style: TextStyle(
+          fontSize: 20,
+          color: theme.primaryColor,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
       ),
     );
   }
@@ -217,11 +166,10 @@ class _TermsContent extends StatelessWidget {
                   icon: Icons.info_outline,
                   title: '1. Genel Hükümler',
                   body:
-                      'Bu uygulama ("Instagram Clone"), kullanıcıların fotoğraf ve video paylaşabileceği, '
-                      'diğer kullanıcıları takip edebileceği ve sosyal etkileşimde bulunabileceği bir platformdur. '
-                      'Uygulamayı kullanmak, bu Kullanım Şartlarını ve Gizlilik Politikasını okuduğunuzu, '
-                      'anladığınızı ve kabul ettiğinizi gösterir. '
-                      'Şartları kabul etmiyorsanız uygulamayı kullanmayınız.',
+                      'Showstagram kullanmaya başladığınızda bunları kabul etmiş olursunuz:\n'
+                      '• Yanıltıcı, sahte, uygunsuz ve nefret söylemi barındıran paylaşımlar yapmayacağım.\n'
+                      '• Paylaştıklarım diğer kullanıcılar tarafından görülebilecek ve paylaşılabilecek.\n'
+                      '• İyi biri olun, beni yormayın lütfen :)',
                 ),
                 _section(
                   theme,
@@ -299,36 +247,10 @@ class _TermsContent extends StatelessWidget {
                   title: '8. İletişim ve Destek',
                   body:
                       'Herhangi bir sorunuz, şikayetiniz veya veri işleme talepleriniz için:\n\n'
-                      '• E-posta: destek@instagramclone.app\n'
-                      '• Uygulama içi destek formu aracılığıyla bizimle iletişime geçebilirsiniz.\n'
-                      '• Yanıt süresi iş günleri dahilinde en fazla 72 saattir.',
+                      '• E-posta: kandemirmuhammedali0@gmail.com\n'
+                      '• E-posta: bilalizzettin05@gmail.com',
                 ),
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.surfaceColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: theme.borderColor),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.calendar_today_outlined,
-                          color: theme.secondaryColor, size: 18),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Son güncelleme: 24 Şubat 2026  •  Sürüm 1.0',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.secondaryColor,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 8),
               ],
             ),

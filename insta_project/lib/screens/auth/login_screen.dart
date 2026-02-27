@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:insta_project/services/auth_service.dart';
+import 'package:insta_project/l10n/app_strings.dart';
 import 'package:insta_project/providers/theme_provider.dart';
 import 'package:insta_project/widgets/theme_toggle_button.dart';
 import 'signup_screen.dart';
@@ -103,10 +104,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ],
                             ),
-                            child: Icon(
-                              Icons.camera_alt,
-                              size: 45,
-                              color: themeProvider.buttonTextColor,
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/images/app_logo.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Icon(
+                                    Icons.camera_alt,
+                                    size: 40,
+                                    color: themeProvider.buttonTextColor,
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -117,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   
                   // App Name
                   Text(
-                    'Instagram Clone',
+                    'Showstagram',
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w900,
@@ -127,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Hesabına giriş yap',
+                    context.tr('login_subtitle'),
                     style: TextStyle(
                       fontSize: 15,
                       color: themeProvider.secondaryColor,
@@ -141,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
-                      labelText: 'Email',
+                      labelText: context.tr('email'),
                       labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'example@email.com',
                       hintStyle: TextStyle(color: themeProvider.secondaryColor.withValues(alpha: 0.5)),
@@ -168,10 +177,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Email gerekli';
+                        return context.tr('email_required');
                       }
                       if (!value.contains('@')) {
-                        return 'Geçerli bir email girin';
+                        return context.tr('email_invalid');
                       }
                       return null;
                     },
@@ -184,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _obscurePassword,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
-                      labelText: 'Şifre',
+                      labelText: context.tr('password'),
                       labelStyle: TextStyle(color: themeProvider.secondaryColor, fontSize: 15),
                       hintText: 'En az 6 karakter',
                       hintStyle: TextStyle(color: themeProvider.secondaryColor.withValues(alpha: 0.5)),
@@ -224,10 +233,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Şifre gerekli';
+                        return context.tr('password_required');
                       }
                       if (value.length < 6) {
-                        return 'Şifre en az 6 karakter olmalı';
+                        return context.tr('password_min_6');
                       }
                       return null;
                     },
@@ -268,9 +277,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                             )
-                          : const Text(
-                              'Giriş Yap',
-                              style: TextStyle(
+                          : Text(
+                              context.tr('login'),
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.3,
@@ -290,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       );
                     },
                     child: Text(
-                      'Şifreni mi unuttun?',
+                      context.tr('forgot_password'),
                       style: TextStyle(
                         color: themeProvider.primaryColor,
                         fontWeight: FontWeight.w600,
@@ -312,7 +321,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Text(
-                          'VEYA',
+                          context.tr('or'),
                           style: TextStyle(
                             color: themeProvider.secondaryColor,
                             fontWeight: FontWeight.w600,
@@ -335,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Hesabın yok mu? ',
+                        context.tr('no_account'),
                         style: TextStyle(
                           color: themeProvider.secondaryColor,
                           fontSize: 15,
@@ -350,7 +359,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           );
                         },
                         child: Text(
-                          'Kayıt Ol',
+                          context.tr('sign_up'),
                           style: TextStyle(
                             color: themeProvider.primaryColor,
                             fontWeight: FontWeight.w700,
