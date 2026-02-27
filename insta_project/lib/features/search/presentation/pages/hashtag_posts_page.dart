@@ -72,8 +72,20 @@ class HashtagPostsPage extends StatelessWidget {
                   }
 
                   if (post.mediaType == 'video') {
+                    if (!post.isReadyForPlayback) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Video işleniyor. Birazdan izlenebilir olacak.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final videoPosts =
-                        posts.where((p) => p.mediaType == 'video').toList();
+                        posts
+                            .where((p) => p.mediaType == 'video' && p.isReadyForPlayback)
+                            .toList();
                     final initialIndex =
                         videoPosts.indexWhere((p) => p.postId == post.postId);
                     Navigator.of(context).push(
@@ -106,11 +118,15 @@ class HashtagPostsPage extends StatelessWidget {
                         commentCount: post.commentCount,
                         timeAgo: date,
                         imagePaths: const [],
-                        imageUrls: [post.imageUrl],
+                        imageUrls: [
+                          post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                        ],
                         mediaType: post.mediaType,
                         postId: post.postId,
                         currentUserId: currentUserId,
                         postOwnerId: post.userId,
+                        posterUrl: post.effectivePosterUrl,
+                        isMediaReadyForPlayback: post.isReadyForPlayback,
                       ),
                     ),
                   );
@@ -124,8 +140,10 @@ class HashtagPostsPage extends StatelessWidget {
                     children: [
                       if (post.mediaType == 'video')
                         VideoCoverImage(
-                          videoUrl: post.imageUrl,
-                          thumbnailUrl: post.thumbnailUrl,
+                          videoUrl: post.effectivePlaybackUrl.isNotEmpty
+                              ? post.effectivePlaybackUrl
+                              : post.imageUrl,
+                          thumbnailUrl: post.effectivePosterUrl,
                           fit: BoxFit.cover,
                         )
                       else

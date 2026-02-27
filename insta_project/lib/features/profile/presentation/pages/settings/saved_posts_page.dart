@@ -40,8 +40,10 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
       children: [
         if (post.mediaType == 'video')
           VideoCoverImage(
-            videoUrl: post.imageUrl,
-            thumbnailUrl: post.thumbnailUrl,
+            videoUrl: post.effectivePlaybackUrl.isNotEmpty
+                ? post.effectivePlaybackUrl
+                : post.imageUrl,
+            thumbnailUrl: post.effectivePosterUrl,
             fit: BoxFit.cover,
           )
         else
@@ -125,11 +127,15 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
                           commentCount: post.commentCount,
                           timeAgo: date,
                           imagePaths: const [],
-                          imageUrls: [post.imageUrl],
+                          imageUrls: [
+                            post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                          ],
                           mediaType: post.mediaType,
                           postId: post.postId,
                           currentUserId: _auth.currentUser?.uid ?? '',
                           postOwnerId: post.userId,
+                          posterUrl: post.effectivePosterUrl,
+                          isMediaReadyForPlayback: post.isReadyForPlayback,
                         ),
                       ),
                     );

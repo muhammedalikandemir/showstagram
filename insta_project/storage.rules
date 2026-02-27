@@ -26,6 +26,12 @@ service firebase.storage {
                    );
     }
 
+    // İşlenmiş video çıktıları (HLS + poster) - sadece okuma
+    match /processed/{userId}/{postId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Story medya dosyaları - herkese okuma, sadece sahibi yazar
     // Resimler: max 40 MB | Videolar: max 150 MB
     match /stories/{userId}/{storyId}/{allPaths=**} {

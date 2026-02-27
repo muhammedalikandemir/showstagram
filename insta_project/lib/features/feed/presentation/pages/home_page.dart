@@ -108,6 +108,8 @@ class _HomePageState extends State<HomePage> {
       String? currentUserId,
       String? postOwnerId,
       String? location,
+      String? posterUrl,
+      bool isMediaReadyForPlayback = true,
     }) {
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -124,6 +126,8 @@ class _HomePageState extends State<HomePage> {
             currentUserId: currentUserId,
             postOwnerId: postOwnerId,
             location: location,
+            posterUrl: posterUrl,
+            isMediaReadyForPlayback: isMediaReadyForPlayback,
           ),
         ),
       );
@@ -358,8 +362,11 @@ class _HomePageState extends State<HomePage> {
                                 : post.authorPhotoUrl.trim().isNotEmpty
                                     ? post.authorPhotoUrl.trim()
                                     : null;
-                            final imageUrls = post.imageUrl.isNotEmpty
-                                ? <String>[post.imageUrl]
+                            final mediaUrlForOpen = post.isVideo
+                                ? post.effectivePlaybackUrl
+                                : post.imageUrl;
+                            final imageUrls = mediaUrlForOpen.isNotEmpty
+                                ? <String>[mediaUrlForOpen]
                                 : const <String>[];
 
                             return PostCard(
@@ -374,7 +381,7 @@ class _HomePageState extends State<HomePage> {
                               imagePaths: const [],
                               imageUrls: imageUrls,
                               mediaType: post.mediaType,
-                              thumbnailUrl: post.thumbnailUrl,
+                              thumbnailUrl: post.effectivePosterUrl,
                               avatarUrl: avatarUrl,
                               onOpenUserProfile: () => openUserProfile(
                                 username,
@@ -402,10 +409,23 @@ class _HomePageState extends State<HomePage> {
                                   postId: post.postId,
                                   currentUserId: currentUser.uid,
                                   postOwnerId: post.userId,
+                                  posterUrl: post.effectivePosterUrl,
+                                  isMediaReadyForPlayback:
+                                      post.isReadyForPlayback,
                                 );
                               },
                               onOpenReel: () {
                                 if (post.mediaType != 'video') return;
+                                if (!post.isReadyForPlayback) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Video işleniyor. Birazdan izlenebilir olacak.',
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
                                 _databaseService.trackFeedEvent(
                                   userId: currentUser.uid,
                                   eventType: 'open_reel',

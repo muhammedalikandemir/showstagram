@@ -528,6 +528,7 @@ class DatabaseService {
 
   /// Yeni post oluştur
   Future<String> createPost({
+    String? postId,
     required String userId,
     required String mediaUrl,
     required String mediaType,
@@ -535,20 +536,31 @@ class DatabaseService {
     String thumbnailUrl = '',
   }) async {
     try {
-      final postRef = _firestore.collection('posts').doc();
+      final normalizedMediaType = mediaType.trim().toLowerCase();
+      final postRef = (postId != null && postId.trim().isNotEmpty)
+          ? _firestore.collection('posts').doc(postId.trim())
+          : _firestore.collection('posts').doc();
       final taggedUserIds = await _resolveMentionUserIds(caption);
       final hashtags = _extractHashtags(caption);
       final owner = await getUser(userId);
       final ownerUsername = owner?.username ?? '';
       final ownerPhotoUrl = owner?.photoUrl ?? '';
       final effectiveThumbnailUrl = thumbnailUrl.trim();
+      final isVideo = normalizedMediaType == 'video';
 
       await postRef.set({
         'postId': postRef.id,
         'userId': userId,
         'imageUrl': mediaUrl,
-        'mediaType': mediaType,
+        'mediaType': normalizedMediaType,
         'thumbnailUrl': effectiveThumbnailUrl,
+        'posterUrl': isVideo ? '' : effectiveThumbnailUrl,
+        'processingStatus': isVideo ? 'processing' : 'ready',
+        'playback': {
+          'type': isVideo ? 'none' : 'mp4',
+          'url': isVideo ? '' : mediaUrl,
+        },
+        'variants': <String, String>{},
         'authorUsername': ownerUsername,
         'authorPhotoUrl': ownerPhotoUrl,
         'caption': caption,
@@ -996,6 +1008,7 @@ class DatabaseService {
           .where(
             (post) =>
                 post.imageUrl.isNotEmpty &&
+                post.isReadyForPlayback &&
                 (currentUserId.isEmpty ||
                     post.userId == currentUserId ||
                     !blockedIds.contains(post.userId)),

@@ -7,6 +7,11 @@ class PostModel {
   final String imageUrl;
   final String mediaType; // 'image' veya 'video'
   final String thumbnailUrl;
+  final String posterUrl;
+  final String processingStatus; // processing | ready | failed
+  final String playbackType; // none | hls | mp4
+  final String playbackUrl;
+  final Map<String, String> variants; // 360p/480p/720p -> URL
   final String authorUsername;
   final String authorPhotoUrl;
   final String caption;
@@ -23,6 +28,11 @@ class PostModel {
     required this.imageUrl,
     required this.mediaType,
     this.thumbnailUrl = '',
+    this.posterUrl = '',
+    this.processingStatus = 'ready',
+    this.playbackType = 'none',
+    this.playbackUrl = '',
+    this.variants = const <String, String>{},
     this.authorUsername = '',
     this.authorPhotoUrl = '',
     this.caption = '',
@@ -42,12 +52,33 @@ class PostModel {
     final likes = rawLikes is int ? rawLikes : 0;
     final commentCount = rawCommentCount is int ? rawCommentCount : 0;
     
+    final mediaType = (data['mediaType'] ?? 'image').toString();
+    final thumbnailUrl = (data['thumbnailUrl'] ?? '').toString();
+    final posterUrlRaw = (data['posterUrl'] ?? '').toString();
+    final playbackRaw = data['playback'] as Map<String, dynamic>? ?? const {};
+    final playbackType = (playbackRaw['type'] ?? 'none').toString().trim();
+    final playbackUrl = (playbackRaw['url'] ?? '').toString().trim();
+    final variantsRaw = data['variants'] as Map<String, dynamic>? ?? const {};
+    final processingStatusRaw = (data['processingStatus'] ?? '').toString().trim();
+    final processingStatus = processingStatusRaw.isNotEmpty
+        ? processingStatusRaw
+        : mediaType == 'video'
+            ? 'ready'
+            : 'ready';
+
     return PostModel(
       postId: data['postId'] ?? doc.id,
       userId: data['userId'] ?? '',
       imageUrl: data['imageUrl'] ?? '',
-      mediaType: data['mediaType'] ?? 'image',
-      thumbnailUrl: data['thumbnailUrl'] ?? '',
+      mediaType: mediaType,
+      thumbnailUrl: thumbnailUrl,
+      posterUrl: posterUrlRaw.isNotEmpty ? posterUrlRaw : thumbnailUrl,
+      processingStatus: processingStatus,
+      playbackType: playbackType,
+      playbackUrl: playbackUrl,
+      variants: variantsRaw.map(
+        (key, value) => MapEntry(key, value.toString()),
+      ),
       authorUsername: data['authorUsername'] ?? '',
       authorPhotoUrl: data['authorPhotoUrl'] ?? '',
       caption: data['caption'] ?? '',
@@ -73,12 +104,33 @@ class PostModel {
     final likes = rawLikes is int ? rawLikes : 0;
     final commentCount = rawCommentCount is int ? rawCommentCount : 0;
 
+    final mediaType = (json['mediaType'] ?? 'image').toString();
+    final thumbnailUrl = (json['thumbnailUrl'] ?? '').toString();
+    final posterUrlRaw = (json['posterUrl'] ?? '').toString();
+    final playbackRaw = json['playback'] as Map<String, dynamic>? ?? const {};
+    final playbackType = (playbackRaw['type'] ?? 'none').toString().trim();
+    final playbackUrl = (playbackRaw['url'] ?? '').toString().trim();
+    final variantsRaw = json['variants'] as Map<String, dynamic>? ?? const {};
+    final processingStatusRaw = (json['processingStatus'] ?? '').toString().trim();
+    final processingStatus = processingStatusRaw.isNotEmpty
+        ? processingStatusRaw
+        : mediaType == 'video'
+            ? 'ready'
+            : 'ready';
+
     return PostModel(
       postId: json['postId'] ?? '',
       userId: json['userId'] ?? '',
       imageUrl: json['imageUrl'] ?? '',
-      mediaType: json['mediaType'] ?? 'image',
-      thumbnailUrl: json['thumbnailUrl'] ?? '',
+      mediaType: mediaType,
+      thumbnailUrl: thumbnailUrl,
+      posterUrl: posterUrlRaw.isNotEmpty ? posterUrlRaw : thumbnailUrl,
+      processingStatus: processingStatus,
+      playbackType: playbackType,
+      playbackUrl: playbackUrl,
+      variants: variantsRaw.map(
+        (key, value) => MapEntry(key, value.toString()),
+      ),
       authorUsername: json['authorUsername'] ?? '',
       authorPhotoUrl: json['authorPhotoUrl'] ?? '',
       caption: json['caption'] ?? '',
@@ -109,6 +161,13 @@ class PostModel {
       'imageUrl': imageUrl,
       'mediaType': mediaType,
       'thumbnailUrl': thumbnailUrl,
+      'posterUrl': posterUrl,
+      'processingStatus': processingStatus,
+      'playback': {
+        'type': playbackType,
+        'url': playbackUrl,
+      },
+      'variants': variants,
       'authorUsername': authorUsername,
       'authorPhotoUrl': authorPhotoUrl,
       'caption': caption,
@@ -129,6 +188,13 @@ class PostModel {
       'imageUrl': imageUrl,
       'mediaType': mediaType,
       'thumbnailUrl': thumbnailUrl,
+      'posterUrl': posterUrl,
+      'processingStatus': processingStatus,
+      'playback': {
+        'type': playbackType,
+        'url': playbackUrl,
+      },
+      'variants': variants,
       'authorUsername': authorUsername,
       'authorPhotoUrl': authorPhotoUrl,
       'caption': caption,
@@ -147,6 +213,11 @@ class PostModel {
     String? imageUrl,
     String? mediaType,
     String? thumbnailUrl,
+    String? posterUrl,
+    String? processingStatus,
+    String? playbackType,
+    String? playbackUrl,
+    Map<String, String>? variants,
     String? authorUsername,
     String? authorPhotoUrl,
     String? caption,
@@ -163,6 +234,11 @@ class PostModel {
       imageUrl: imageUrl ?? this.imageUrl,
       mediaType: mediaType ?? this.mediaType,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      posterUrl: posterUrl ?? this.posterUrl,
+      processingStatus: processingStatus ?? this.processingStatus,
+      playbackType: playbackType ?? this.playbackType,
+      playbackUrl: playbackUrl ?? this.playbackUrl,
+      variants: variants ?? this.variants,
       authorUsername: authorUsername ?? this.authorUsername,
       authorPhotoUrl: authorPhotoUrl ?? this.authorPhotoUrl,
       caption: caption ?? this.caption,
@@ -177,6 +253,16 @@ class PostModel {
 
   /// Video mu kontrol et
   bool get isVideo => mediaType == 'video';
+
+  bool get isReadyForPlayback => !isVideo || processingStatus == 'ready';
+
+  String get effectivePosterUrl =>
+      posterUrl.trim().isNotEmpty ? posterUrl.trim() : thumbnailUrl.trim();
+
+  String get effectivePlaybackUrl {
+    if (playbackUrl.trim().isNotEmpty) return playbackUrl.trim();
+    return imageUrl.trim();
+  }
 
   /// Image mı kontrol et
   bool get isImage => mediaType == 'image';

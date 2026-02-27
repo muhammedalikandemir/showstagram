@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
-import 'package:video_thumbnail/video_thumbnail.dart';
 
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
@@ -22,7 +22,7 @@ class CreatePostPage extends StatefulWidget {
 
 class _CreatePostPageState extends State<CreatePostPage> {
   static const Duration _maxVideoDuration = Duration(seconds: 20);
-  static const int _maxVideoBytes = 20 * 1024 * 1024; // 20 MB
+  static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
   static const Set<String> _supportedVideoExtensions = <String>{
     '.mp4',
     '.m4v',
@@ -149,38 +149,20 @@ class _CreatePostPageState extends State<CreatePostPage> {
         if (length > _maxVideoBytes) {
           throw Exception(
             'Video çok büyük (${(length / (1024 * 1024)).toStringAsFixed(1)} MB). '
-            'Lütfen 20 MB altı ve 20 sn altı bir video seçin.',
+            'Lütfen 150 MB altı ve 20 sn altı bir video seçin.',
           );
         }
       }
-      final draftPostId = DateTime.now().millisecondsSinceEpoch.toString();
+      final draftPostId = FirebaseFirestore.instance.collection('posts').doc().id;
       final mediaUrl = await _storageService.uploadPostMedia(
         file: _selectedMedia!,
         userId: widget.userId,
         postId: draftPostId,
       );
-      String thumbnailUrl = mediaUrl;
-      if (_selectedMediaType == 'video') {
-        try {
-          final thumbBytes = await VideoThumbnail.thumbnailData(
-            video: _selectedMedia!.path,
-            imageFormat: ImageFormat.JPEG,
-            maxWidth: 720,
-            quality: 70,
-          );
-          if (thumbBytes != null && thumbBytes.isNotEmpty) {
-            thumbnailUrl = await _storageService.uploadPostThumbnailBytes(
-              bytes: thumbBytes,
-              userId: widget.userId,
-              postId: draftPostId,
-            );
-          }
-        } catch (_) {
-          // Thumbnail üretimi başarısız olsa da paylaşım devam etsin.
-        }
-      }
+      final thumbnailUrl = _selectedMediaType == 'image' ? mediaUrl : '';
 
       await _databaseService.createPost(
+        postId: draftPostId,
         userId: widget.userId,
         mediaUrl: mediaUrl,
         mediaType: _selectedMediaType,
@@ -193,7 +175,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
         SnackBar(
           content: Text(
             _selectedMediaType == 'video'
-                ? 'Video post paylaşıldı'
+                ? 'Video yüklemeye alındı. İşlenince izlenebilir olacak.'
                 : 'Fotoğraf postu paylaşıldı',
           ),
           backgroundColor: Colors.green,

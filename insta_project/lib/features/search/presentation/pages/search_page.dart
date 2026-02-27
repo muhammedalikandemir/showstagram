@@ -322,8 +322,9 @@ class _SearchPageState extends State<SearchPage> {
           ),
           builder: (context, rankedSnapshot) {
             final sortedPosts = rankedSnapshot.data ?? posts;
-            final reelPosts =
-                sortedPosts.where((post) => post.mediaType == 'video').toList();
+            final reelPosts = sortedPosts
+                .where((post) => post.mediaType == 'video' && post.isReadyForPlayback)
+                .toList();
             final authorIds =
                 sortedPosts.map((post) => post.userId).toSet().toList();
 
@@ -372,6 +373,16 @@ class _SearchPageState extends State<SearchPage> {
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           if (post.mediaType == 'video') {
+                            if (!post.isReadyForPlayback) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Video işleniyor. Birazdan izlenebilir olacak.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
                             final initialIndex = reelPosts.indexWhere(
                               (reel) => reel.postId == post.postId,
                             );
@@ -395,11 +406,17 @@ class _SearchPageState extends State<SearchPage> {
                                 commentCount: post.commentCount,
                                 timeAgo: shareDate,
                                 imagePaths: const [],
-                                imageUrls: <String>[post.imageUrl],
+                                imageUrls: <String>[
+                                  post.isVideo
+                                      ? post.effectivePlaybackUrl
+                                      : post.imageUrl,
+                                ],
                                 mediaType: post.mediaType,
                                 postId: post.postId,
                                 currentUserId: currentUser.uid,
                                 postOwnerId: post.userId,
+                                posterUrl: post.effectivePosterUrl,
+                                isMediaReadyForPlayback: post.isReadyForPlayback,
                               ),
                             ),
                           );
@@ -409,8 +426,10 @@ class _SearchPageState extends State<SearchPage> {
                                 fit: StackFit.expand,
                                 children: [
                                   VideoCoverImage(
-                                    videoUrl: post.imageUrl,
-                                    thumbnailUrl: post.thumbnailUrl,
+                                    videoUrl: post.effectivePlaybackUrl.isNotEmpty
+                                        ? post.effectivePlaybackUrl
+                                        : post.imageUrl,
+                                    thumbnailUrl: post.effectivePosterUrl,
                                     fit: BoxFit.cover,
                                   ),
                                   Positioned.fill(
@@ -498,7 +517,9 @@ class _SearchPageState extends State<SearchPage> {
           );
         }
 
-        final reelPosts = posts.where((p) => p.mediaType == 'video').toList();
+        final reelPosts = posts
+            .where((p) => p.mediaType == 'video' && p.isReadyForPlayback)
+            .toList();
         final userIds = posts.map((post) => post.userId).toSet().toList();
         return FutureBuilder<List<UserModel>>(
           future: _databaseService.getUsersByIds(userIds),
@@ -526,6 +547,16 @@ class _SearchPageState extends State<SearchPage> {
                         : 'user';
                 void openPost() {
                   if (post.mediaType == 'video') {
+                    if (!post.isReadyForPlayback) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Video işleniyor. Birazdan izlenebilir olacak.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
                     final initialIndex =
                         reelPosts.indexWhere((r) => r.postId == post.postId);
                     Navigator.of(context).push(
@@ -550,11 +581,15 @@ class _SearchPageState extends State<SearchPage> {
                             ? _formatTimeAgo(post.createdAt!)
                             : 'Tarih bilinmiyor',
                         imagePaths: const [],
-                        imageUrls: <String>[post.imageUrl],
+                        imageUrls: <String>[
+                          post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                        ],
                         mediaType: post.mediaType,
                         postId: post.postId,
                         currentUserId: currentUser.uid,
                         postOwnerId: post.userId,
+                        posterUrl: post.effectivePosterUrl,
+                        isMediaReadyForPlayback: post.isReadyForPlayback,
                       ),
                     ),
                   );
@@ -568,8 +603,10 @@ class _SearchPageState extends State<SearchPage> {
                           fit: StackFit.expand,
                           children: [
                             VideoCoverImage(
-                              videoUrl: post.imageUrl,
-                              thumbnailUrl: post.thumbnailUrl,
+                              videoUrl: post.effectivePlaybackUrl.isNotEmpty
+                                  ? post.effectivePlaybackUrl
+                                  : post.imageUrl,
+                              thumbnailUrl: post.effectivePosterUrl,
                               fit: BoxFit.cover,
                             ),
                             Positioned.fill(

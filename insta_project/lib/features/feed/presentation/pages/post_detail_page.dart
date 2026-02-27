@@ -27,6 +27,8 @@ class PostDetailPage extends StatefulWidget {
     this.currentUserId,
     this.postOwnerId,
     this.location,
+    this.posterUrl,
+    this.isMediaReadyForPlayback = true,
     this.openedFromUserProfile = false,
     this.openCommentsOnOpen = false,
   });
@@ -43,6 +45,8 @@ class PostDetailPage extends StatefulWidget {
   final String? currentUserId;
   final String? postOwnerId;
   final String? location;
+  final String? posterUrl;
+  final bool isMediaReadyForPlayback;
   final bool openedFromUserProfile;
   final bool openCommentsOnOpen;
 
@@ -153,6 +157,29 @@ class _PostDetailPageState extends State<PostDetailPage> {
                       itemBuilder: (context, index) {
                         final imagePath = displayImages[index];
                         if (widget.mediaType == 'video') {
+                          if (!widget.isMediaReadyForPlayback) {
+                            final poster = (widget.posterUrl ?? '').trim();
+                            return Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (poster.isNotEmpty)
+                                  CachedNetworkImage(
+                                    imageUrl: poster,
+                                    fit: BoxFit.cover,
+                                  )
+                                else
+                                  Container(color: AppColors.imagePlaceholder),
+                                Container(
+                                  color: Colors.black45,
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'Video işleniyor...',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }
                           if (imagePath.startsWith('http://') ||
                               imagePath.startsWith('https://')) {
                             return Semantics(
@@ -160,6 +187,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                   'Post video ${index + 1} of ${displayImages.length}',
                               child: NetworkVideoPlayer(
                                 videoUrl: imagePath,
+                                thumbnailUrl: widget.posterUrl,
                                 isPlaybackAllowed: index == _currentPage,
                                 autoPlay: true,
                                 looping: true,

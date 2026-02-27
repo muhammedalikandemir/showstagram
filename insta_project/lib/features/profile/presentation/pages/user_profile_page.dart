@@ -762,8 +762,10 @@ class _UserVideoGrid extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   VideoCoverImage(
-                    videoUrl: post.imageUrl,
-                    thumbnailUrl: post.thumbnailUrl,
+                    videoUrl: post.effectivePlaybackUrl.isNotEmpty
+                        ? post.effectivePlaybackUrl
+                        : post.imageUrl,
+                    thumbnailUrl: post.effectivePosterUrl,
                     fit: BoxFit.cover,
                   ),
                   Container(
@@ -863,11 +865,15 @@ class _UserTaggedGrid extends StatelessWidget {
                       commentCount: post.commentCount,
                       timeAgo: shareDate,
                       imagePaths: const [],
-                      imageUrls: <String>[post.imageUrl],
+                      imageUrls: <String>[
+                        post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                      ],
                       mediaType: post.mediaType,
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: post.userId,
+                      posterUrl: post.effectivePosterUrl,
+                      isMediaReadyForPlayback: post.isReadyForPlayback,
                     ),
                   ),
                 );

@@ -11,8 +11,8 @@ class VideoCoverImage extends StatefulWidget {
     required this.videoUrl,
     this.thumbnailUrl,
     this.fit = BoxFit.cover,
-    this.allowRuntimeGeneration = true,
-    this.allowVideoFrameFallback = true,
+    this.allowRuntimeGeneration = false,
+    this.allowVideoFrameFallback = false,
   });
 
   final String videoUrl;

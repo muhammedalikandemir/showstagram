@@ -2,11 +2,15 @@ const admin = require("firebase-admin");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {logger} = require("firebase-functions");
+const {TranscoderServiceClient} = require("@google-cloud/video-transcoder").v1;
+const {randomUUID} = require("node:crypto");
 
 admin.initializeApp();
 
 const db = admin.firestore();
 const storage = admin.storage().bucket();
+const transcoderClient = new TranscoderServiceClient();
+const transcoderLocation = process.env.TRANSCODER_LOCATION || "europe-west1";
 
 exports.cleanupExpiredStories = onSchedule(
   {
@@ -261,6 +265,358 @@ exports.sendSocialPushNotification = onDocumentCreated(
         type,
         error: err?.message || err,
       });
+    }
+  },
+);
+
+function buildDownloadUrl(bucketName, objectPath, token) {
+  return `https://firebasestorage.googleapis.com/v0/b/${bucketName}/o/` +
+    `${encodeURIComponent(objectPath)}?alt=media&token=${token}`;
+}
+
+async function ensureDownloadToken(file) {
+  const [meta] = await file.getMetadata();
+  const existing = meta?.metadata?.firebaseStorageDownloadTokens;
+  if (existing) return String(existing).split(",")[0];
+
+  const token = randomUUID();
+  await file.setMetadata({
+    metadata: {
+      ...(meta?.metadata || {}),
+      firebaseStorageDownloadTokens: token,
+    },
+  });
+  return token;
+}
+
+async function rewritePlaylistWithTokenizedUrls(bucketName, prefix) {
+  const [files] = await storage.getFiles({prefix});
+  if (!files.length) return;
+
+  const tokensByPath = {};
+  for (const file of files) {
+    const token = await ensureDownloadToken(file);
+    tokensByPath[file.name] = token;
+  }
+
+  const playlistFiles = files.filter((f) => f.name.endsWith(".m3u8"));
+  for (const file of playlistFiles) {
+    const [rawBuffer] = await file.download();
+    const content = rawBuffer.toString("utf8");
+    const lines = content.split("\n");
+    let changed = false;
+
+    const rewritten = lines.map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) return line;
+      if (/^https?:\/\//i.test(trimmed)) return line;
+
+      const baseDir = file.name.split("/").slice(0, -1).join("/");
+      const normalizedPath = `${baseDir}/${trimmed}`.replace(/\/+/g, "/");
+      const token = tokensByPath[normalizedPath];
+      if (!token) return line;
+      changed = true;
+      return buildDownloadUrl(bucketName, normalizedPath, token);
+    });
+
+    if (!changed) continue;
+    const token = tokensByPath[file.name];
+    await file.save(rewritten.join("\n"), {
+      resumable: false,
+      contentType: "application/vnd.apple.mpegurl",
+      metadata: {
+        metadata: {
+          firebaseStorageDownloadTokens: token,
+          rewritten: "true",
+        },
+      },
+    });
+  }
+}
+
+function parseStorageObjectPath(mediaUrl, fallbackBucketName) {
+  const raw = String(mediaUrl || "").trim();
+  if (!raw) return null;
+  if (raw.startsWith("gs://")) {
+    const noScheme = raw.replace("gs://", "");
+    const firstSlash = noScheme.indexOf("/");
+    if (firstSlash < 0) return null;
+    return {
+      bucketName: noScheme.slice(0, firstSlash),
+      objectPath: noScheme.slice(firstSlash + 1),
+    };
+  }
+
+  try {
+    const parsed = new URL(raw);
+    const pathMatch = parsed.pathname.match(/\/o\/(.+)$/);
+    if (!pathMatch) return null;
+    return {
+      bucketName: fallbackBucketName,
+      objectPath: decodeURIComponent(pathMatch[1]),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function startTranscoderForPost({postId, postData}) {
+  const userId = String(postData.userId || "").trim();
+  const mediaType = String(postData.mediaType || "").trim().toLowerCase();
+  const mediaUrl = String(postData.imageUrl || "").trim();
+  if (!userId || mediaType !== "video" || !mediaUrl) return;
+  if (String(postData.processingStatus || "") === "ready") return;
+  if (String(postData.transcoderJobName || "").trim()) return;
+
+  const source = parseStorageObjectPath(mediaUrl, storage.name);
+  if (!source?.objectPath || !source?.bucketName) {
+    logger.warn("Video source path parse failed", {postId, mediaUrl});
+    return;
+  }
+
+  const projectId = process.env.GCLOUD_PROJECT || process.env.GCP_PROJECT;
+  if (!projectId) {
+    logger.error("Project ID not found for transcoder");
+    return;
+  }
+
+  const postRef = db.collection("posts").doc(postId);
+  const outputPrefix = `processed/${userId}/${postId}`;
+  const parent = `projects/${projectId}/locations/${transcoderLocation}`;
+  const inputUri = `gs://${source.bucketName}/${source.objectPath}`;
+  const outputUri = `gs://${source.bucketName}/${outputPrefix}/`;
+
+  const [job] = await transcoderClient.createJob({
+    parent,
+    job: {
+      inputUri,
+      outputUri,
+      config: {
+        elementaryStreams: [
+          {
+            key: "video-360p",
+            videoStream: {
+              h264: {
+                heightPixels: 360,
+                widthPixels: 640,
+                bitrateBps: 600000,
+                frameRate: 30,
+              },
+            },
+          },
+          {
+            key: "video-480p",
+            videoStream: {
+              h264: {
+                heightPixels: 480,
+                widthPixels: 854,
+                bitrateBps: 1000000,
+                frameRate: 30,
+              },
+            },
+          },
+          {
+            key: "video-720p",
+            videoStream: {
+              h264: {
+                heightPixels: 720,
+                widthPixels: 1280,
+                bitrateBps: 2200000,
+                frameRate: 30,
+              },
+            },
+          },
+          {
+            key: "audio-aac",
+            audioStream: {
+              codec: "aac",
+              bitrateBps: 128000,
+            },
+          },
+        ],
+        muxStreams: [
+          {
+            key: "360p",
+            container: "ts",
+            elementaryStreams: ["video-360p", "audio-aac"],
+            segmentSettings: {segmentDuration: {seconds: 6}},
+          },
+          {
+            key: "480p",
+            container: "ts",
+            elementaryStreams: ["video-480p", "audio-aac"],
+            segmentSettings: {segmentDuration: {seconds: 6}},
+          },
+          {
+            key: "720p",
+            container: "ts",
+            elementaryStreams: ["video-720p", "audio-aac"],
+            segmentSettings: {segmentDuration: {seconds: 6}},
+          },
+        ],
+        manifests: [
+          {
+            fileName: "master.m3u8",
+            type: "HLS",
+            muxStreams: ["360p", "480p", "720p"],
+          },
+        ],
+        spriteSheets: [
+          {
+            filePrefix: "poster",
+            spriteWidthPixels: 720,
+            spriteHeightPixels: 1280,
+            columnCount: 1,
+            rowCount: 1,
+            quality: 90,
+            extractionStrategy: "EXTRACT_FIRST_FRAME",
+          },
+        ],
+      },
+    },
+  });
+
+  await postRef.set({
+    processingStatus: "processing",
+    transcoderJobName: String(job.name || ""),
+    transcoderOutputPrefix: outputPrefix,
+    playback: {
+      type: "none",
+      url: "",
+    },
+    posterUrl: "",
+    variants: {},
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, {merge: true});
+}
+
+async function finalizeProcessedPost({postId, postData}) {
+  const userId = String(postData.userId || "").trim();
+  if (!userId) return false;
+
+  const outputPrefix = String(postData.transcoderOutputPrefix || "").trim() ||
+    `processed/${userId}/${postId}`;
+  const prefix = `${outputPrefix}/`;
+
+  await rewritePlaylistWithTokenizedUrls(storage.name, prefix);
+  const [files] = await storage.getFiles({prefix});
+  if (!files.length) return false;
+
+  const filesByName = {};
+  for (const file of files) {
+    filesByName[file.name] = file;
+  }
+
+  const masterPath = `${prefix}master.m3u8`;
+  const masterFile = filesByName[masterPath];
+  if (!masterFile) return false;
+
+  const masterToken = await ensureDownloadToken(masterFile);
+  const playbackUrl = buildDownloadUrl(storage.name, masterPath, masterToken);
+
+  const variants = {};
+  for (const key of ["360p", "480p", "720p"]) {
+    const variantPath = `${prefix}${key}.m3u8`;
+    const variantFile = filesByName[variantPath];
+    if (!variantFile) continue;
+    const token = await ensureDownloadToken(variantFile);
+    variants[key] = buildDownloadUrl(storage.name, variantPath, token);
+  }
+
+  const posterFile = files.find((f) =>
+    f.name.startsWith(`${prefix}poster`) &&
+      (f.name.endsWith(".jpeg") ||
+        f.name.endsWith(".jpg") ||
+        f.name.endsWith(".png")),
+  );
+
+  let posterUrl = "";
+  if (posterFile) {
+    const posterToken = await ensureDownloadToken(posterFile);
+    posterUrl = buildDownloadUrl(storage.name, posterFile.name, posterToken);
+  }
+
+  await db.collection("posts").doc(postId).set({
+    processingStatus: "ready",
+    posterUrl,
+    thumbnailUrl: posterUrl,
+    playback: {
+      type: "hls",
+      url: playbackUrl,
+    },
+    variants,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, {merge: true});
+  return true;
+}
+
+exports.startVideoTranscoding = onDocumentCreated(
+  {
+    region: "europe-west1",
+    document: "posts/{postId}",
+    retry: false,
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+    const postId = String(event.params.postId || "").trim();
+    if (!postId) return;
+    const postData = snap.data() || {};
+    try {
+      await startTranscoderForPost({postId, postData});
+    } catch (error) {
+      logger.error("Video transcoding job creation failed", {
+        postId,
+        error: error?.message || error,
+      });
+      await db.collection("posts").doc(postId).set({
+        processingStatus: "failed",
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      }, {merge: true});
+    }
+  },
+);
+
+exports.finalizeVideoProcessing = onSchedule(
+  {
+    schedule: "every 1 minutes",
+    timeZone: "Etc/UTC",
+    region: "europe-west1",
+    retry: false,
+  },
+  async () => {
+    const processingSnap = await db
+      .collection("posts")
+      .where("mediaType", "==", "video")
+      .where("processingStatus", "==", "processing")
+      .limit(20)
+      .get();
+
+    if (processingSnap.empty) return;
+    for (const doc of processingSnap.docs) {
+      const postId = doc.id;
+      const postData = doc.data() || {};
+      const jobName = String(postData.transcoderJobName || "").trim();
+      if (!jobName) continue;
+
+      try {
+        const [job] = await transcoderClient.getJob({name: jobName});
+        const state = String(job.state || "").toUpperCase();
+        if (state === "SUCCEEDED") {
+          await finalizeProcessedPost({postId, postData});
+        } else if (state === "FAILED") {
+          await doc.ref.set({
+            processingStatus: "failed",
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          }, {merge: true});
+        }
+      } catch (error) {
+        logger.warn("Transcoder job poll failed", {
+          postId,
+          jobName,
+          error: error?.message || error,
+        });
+      }
     }
   },
 );

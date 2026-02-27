@@ -126,7 +126,11 @@ class _ReelsPageState extends State<ReelsPage> {
     final nextIndexes = <int>[index + 1];
     for (final i in nextIndexes) {
       if (i >= 0 && i < _reels.length) {
-        unawaited(NetworkVideoPlayer.prefetch(_reels[i].imageUrl));
+        final reel = _reels[i];
+        if (!reel.isReadyForPlayback) continue;
+        final url = reel.effectivePlaybackUrl;
+        if (url.isEmpty) continue;
+        unawaited(NetworkVideoPlayer.prefetch(url));
       }
     }
   }
@@ -512,26 +516,48 @@ class _ReelsPageState extends State<ReelsPage> {
         return Stack(
           fit: StackFit.expand,
           children: [
-            NetworkVideoPlayer(
-              key: ValueKey<String>(reel.postId),
-              videoUrl: reel.imageUrl,
-              thumbnailUrl: reel.thumbnailUrl,
-              isPlaybackAllowed: index == _currentReelIndex,
-              autoPlay: true,
-              looping: true,
-              fit: BoxFit.contain,
-              muted: _isMuted,
-              tapBehavior: NetworkVideoTapBehavior.toggleMute,
-              showMuteBadge: true,
-              onInitialized: () {
-                if (!mounted || _currentReelIndex != index) return;
-                _schedulePrefetchFrom(index);
-              },
-              onMuteChanged: (value) {
-                if (!mounted) return;
-                setState(() => _isMuted = value);
-              },
-            ),
+            if (reel.isReadyForPlayback && reel.effectivePlaybackUrl.isNotEmpty)
+              NetworkVideoPlayer(
+                key: ValueKey<String>(reel.postId),
+                videoUrl: reel.effectivePlaybackUrl,
+                thumbnailUrl: reel.effectivePosterUrl,
+                isPlaybackAllowed: index == _currentReelIndex,
+                autoPlay: true,
+                looping: true,
+                fit: BoxFit.contain,
+                muted: _isMuted,
+                tapBehavior: NetworkVideoTapBehavior.toggleMute,
+                showMuteBadge: true,
+                onInitialized: () {
+                  if (!mounted || _currentReelIndex != index) return;
+                  _schedulePrefetchFrom(index);
+                },
+                onMuteChanged: (value) {
+                  if (!mounted) return;
+                  setState(() => _isMuted = value);
+                },
+              )
+            else
+              Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (reel.effectivePosterUrl.isNotEmpty)
+                    Image.network(
+                      reel.effectivePosterUrl,
+                      fit: BoxFit.cover,
+                    )
+                  else
+                    Container(color: Colors.black),
+                  Container(
+                    color: Colors.black45,
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'Video işleniyor...',
+                      style: TextStyle(color: Colors.white, fontSize: 16),
+                    ),
+                  ),
+                ],
+              ),
             Positioned(
               left: 0,
               right: 0,

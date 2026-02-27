@@ -1074,8 +1074,10 @@ class _ProfilePageState extends State<ProfilePage>
                 fit: StackFit.expand,
                 children: [
                   VideoCoverImage(
-                    videoUrl: videoPost.imageUrl,
-                    thumbnailUrl: videoPost.thumbnailUrl,
+                    videoUrl: videoPost.effectivePlaybackUrl.isNotEmpty
+                        ? videoPost.effectivePlaybackUrl
+                        : videoPost.imageUrl,
+                    thumbnailUrl: videoPost.effectivePosterUrl,
                     fit: BoxFit.cover,
                   ),
                   Container(
@@ -1256,11 +1258,15 @@ class _ProfilePageState extends State<ProfilePage>
                       commentCount: post.commentCount,
                       timeAgo: shareDate,
                       imagePaths: const [],
-                      imageUrls: <String>[post.imageUrl],
+                      imageUrls: <String>[
+                        post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+                      ],
                       mediaType: post.mediaType,
                       postId: post.postId,
                       currentUserId: currentUserId,
                       postOwnerId: post.userId,
+                      posterUrl: post.effectivePosterUrl,
+                      isMediaReadyForPlayback: post.isReadyForPlayback,
                     ),
                   ),
                 );

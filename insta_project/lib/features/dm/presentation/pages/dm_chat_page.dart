@@ -164,6 +164,14 @@ class _DmChatPageState extends State<DmChatPage> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
 
     if (post.mediaType == 'video') {
+      if (!post.isReadyForPlayback) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Video işleniyor. Birazdan izlenebilir olacak.'),
+          ),
+        );
+        return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ReelsPage(initialReels: [post], initialIndex: 0),
@@ -183,11 +191,15 @@ class _DmChatPageState extends State<DmChatPage> {
               ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
               : 'now',
           imagePaths: const [],
-          imageUrls: <String>[post.imageUrl],
+          imageUrls: <String>[
+            post.isVideo ? post.effectivePlaybackUrl : post.imageUrl,
+          ],
           mediaType: post.mediaType,
           postId: post.postId,
           currentUserId: currentUserId,
           postOwnerId: post.userId,
+          posterUrl: post.effectivePosterUrl,
+          isMediaReadyForPlayback: post.isReadyForPlayback,
         ),
       ),
     );
