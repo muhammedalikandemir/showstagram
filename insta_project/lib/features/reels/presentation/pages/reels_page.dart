@@ -527,6 +527,7 @@ class _ReelsPageState extends State<ReelsPage> {
                 fit: BoxFit.contain,
                 muted: _isMuted,
                 tapBehavior: NetworkVideoTapBehavior.toggleMute,
+                showPlayOverlay: false,
                 showMuteBadge: false,
                 onInitialized: () {
                   if (!mounted || _currentReelIndex != index) return;
