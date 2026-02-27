@@ -151,7 +151,7 @@ class _HomePageState extends State<HomePage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Instagram', style: textTheme.headlineSmall),
+                    Text('Showstagram', style: textTheme.headlineSmall),
                     Row(
                       children: [
                         IconButton(
