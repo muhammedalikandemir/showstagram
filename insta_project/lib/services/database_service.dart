@@ -206,11 +206,61 @@ class DatabaseService {
   /// Kullanıcı profilini güncelle
   Future<void> updateUser(String userId, Map<String, dynamic> data) async {
     try {
+      final usernameChanged = data.containsKey('username');
+      final photoChanged = data.containsKey('photoUrl');
       data['updatedAt'] = FieldValue.serverTimestamp();
       await _firestore.collection('users').doc(userId).update(data);
       _userCache.remove(userId);
+      if (usernameChanged || photoChanged) {
+        await _syncUserIdentityInPosts(
+          userId: userId,
+          username: (data['username'] ?? '').toString().trim(),
+          photoUrl: (data['photoUrl'] ?? '').toString().trim(),
+          updateUsername: usernameChanged,
+          updatePhotoUrl: photoChanged,
+        );
+      }
     } catch (e) {
       throw Exception('Profil güncellenemedi: $e');
+    }
+  }
+
+  Future<void> _syncUserIdentityInPosts({
+    required String userId,
+    required String username,
+    required String photoUrl,
+    required bool updateUsername,
+    required bool updatePhotoUrl,
+  }) async {
+    if (userId.isEmpty || (!updateUsername && !updatePhotoUrl)) return;
+
+    try {
+      final snapshot = await _firestore
+          .collection('posts')
+          .where('userId', isEqualTo: userId)
+          .get();
+      if (snapshot.docs.isEmpty) return;
+
+      final updatePayload = <String, dynamic>{
+        if (updateUsername) 'authorUsername': username,
+        if (updatePhotoUrl) 'authorPhotoUrl': photoUrl,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      const batchLimit = 400;
+      for (int i = 0; i < snapshot.docs.length; i += batchLimit) {
+        final end = (i + batchLimit) > snapshot.docs.length
+            ? snapshot.docs.length
+            : (i + batchLimit);
+        final chunk = snapshot.docs.sublist(i, end);
+        final batch = _firestore.batch();
+        for (final doc in chunk) {
+          batch.update(doc.reference, updatePayload);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      debugPrint('Post author snapshot sync failed for $userId: $e');
     }
   }
 

@@ -327,15 +327,15 @@ class _HomePageState extends State<HomePage> {
                       );
                     });
 
-                    final missingAuthorUserIds = feedPosts
-                        .where((post) => post.authorUsername.trim().isEmpty)
+                    final authorUserIds = feedPosts
                         .map((post) => post.userId)
+                        .where((id) => id.trim().isNotEmpty)
                         .toSet()
                         .toList();
                     return FutureBuilder<List<UserModel>>(
-                      future: missingAuthorUserIds.isEmpty
+                      future: authorUserIds.isEmpty
                           ? Future.value(const <UserModel>[])
-                          : _databaseService.getUsersByIds(missingAuthorUserIds),
+                          : _databaseService.getUsersByIds(authorUserIds),
                       builder: (context, usersSnapshot) {
                         final userMap = <String, UserModel>{
                           for (final user in (usersSnapshot.data ?? <UserModel>[]))
@@ -345,18 +345,19 @@ class _HomePageState extends State<HomePage> {
                         return Column(
                           children: feedPosts.map((post) {
                             final author = userMap[post.userId];
-                            final username = post.authorUsername.trim().isNotEmpty
-                                ? post.authorUsername.trim()
-                                : (author?.username.isNotEmpty ?? false)
+                            final username = (author?.username.isNotEmpty ?? false)
                                 ? author!.username
                                 : (author?.displayName.isNotEmpty ?? false)
                                     ? author!.displayName
-                                    : 'user';
-                            final avatarUrl = post.authorPhotoUrl.trim().isNotEmpty
-                                ? post.authorPhotoUrl.trim()
-                                : (author?.photoUrl.isNotEmpty ?? false)
+                                    : post.authorUsername.trim().isNotEmpty
+                                        ? post.authorUsername.trim()
+                                        : 'user';
+                            final String? avatarUrl =
+                                (author?.photoUrl.isNotEmpty ?? false)
                                 ? author!.photoUrl
-                                : null;
+                                : post.authorPhotoUrl.trim().isNotEmpty
+                                    ? post.authorPhotoUrl.trim()
+                                    : null;
                             final imageUrls = post.imageUrl.isNotEmpty
                                 ? <String>[post.imageUrl]
                                 : const <String>[];
