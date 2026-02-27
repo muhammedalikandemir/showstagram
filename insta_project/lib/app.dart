@@ -12,6 +12,7 @@ import 'providers/theme_provider.dart';
 import 'providers/terms_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/auth/auth_gate.dart';
+import 'core/navigation/app_route_observer.dart';
 import 'screens/terms/terms_of_service_screen.dart';
 import 'features/activity/presentation/pages/activity_page.dart';
 import 'features/feed/presentation/pages/home_page.dart';
@@ -35,6 +36,7 @@ class App extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorKey: appNavigatorKey,
+          navigatorObservers: [appRouteObserver],
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeProvider.themeMode,

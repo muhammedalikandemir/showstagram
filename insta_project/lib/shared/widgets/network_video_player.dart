@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/navigation/app_route_observer.dart';
+
 enum NetworkVideoTapBehavior {
   togglePlay,
   toggleMute,
@@ -49,7 +51,7 @@ class NetworkVideoPlayer extends StatefulWidget {
 }
 
 class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   static const int _maxInitRetryCount = 1;
   static const Duration _retryDelay = Duration(milliseconds: 700);
   static int _nextPlayerId = 0;
@@ -62,8 +64,10 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
   int _initGeneration = 0;
   bool _isAppActive = true;
   bool _isTickerModeActive = true;
+  bool _isRouteVisible = true;
   bool _pausedBySystem = false;
   int _initRetryCount = 0;
+  ModalRoute<dynamic>? _subscribedRoute;
 
   @override
   void initState() {
@@ -81,6 +85,16 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
     if (_isTickerModeActive != isTickerModeActive) {
       _isTickerModeActive = isTickerModeActive;
       _syncPlaybackState();
+    }
+    final route = ModalRoute.of(context);
+    if (_subscribedRoute != route) {
+      if (_subscribedRoute is PageRoute<dynamic>) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      if (route is PageRoute<dynamic>) {
+        appRouteObserver.subscribe(this, route);
+      }
     }
   }
 
@@ -208,8 +222,36 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
   void dispose() {
     _initGeneration++;
     WidgetsBinding.instance.removeObserver(this);
+    if (_subscribedRoute is PageRoute<dynamic>) {
+      appRouteObserver.unsubscribe(this);
+    }
     _releaseCurrentController();
     super.dispose();
+  }
+
+  @override
+  void didPush() {
+    _isRouteVisible = true;
+    _syncPlaybackState();
+  }
+
+  @override
+  void didPushNext() {
+    _isRouteVisible = false;
+    _syncPlaybackState();
+  }
+
+  @override
+  void didPopNext() {
+    _isRouteVisible = true;
+    _pausedBySystem = true;
+    _syncPlaybackState();
+  }
+
+  @override
+  void didPop() {
+    _isRouteVisible = false;
+    _syncPlaybackState();
   }
 
   @override
@@ -224,7 +266,10 @@ class _NetworkVideoPlayerState extends State<NetworkVideoPlayer>
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) return;
     final shouldPause =
-        !_isAppActive || !_isTickerModeActive || !widget.isPlaybackAllowed;
+        !_isAppActive ||
+        !_isTickerModeActive ||
+        !_isRouteVisible ||
+        !widget.isPlaybackAllowed;
     if (shouldPause) {
       await _pauseCurrent();
       _pausedBySystem = true;
@@ -508,6 +553,9 @@ class _GlobalPlaybackCoordinator {
     int playerId,
     VideoPlayerController controller,
   ) async {
+    if (controller.value.isInitialized && controller.value.isPlaying) {
+      await controller.pause();
+    }
     if (_activePlayerId == playerId && identical(_activeController, controller)) {
       _activePlayerId = null;
       _activeController = null;
