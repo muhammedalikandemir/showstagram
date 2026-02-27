@@ -579,8 +579,9 @@ class _ProfilePageState extends State<ProfilePage>
                 }
               }
 
-              return Column(
-                children: [
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSizes.md,
@@ -774,22 +775,11 @@ class _ProfilePageState extends State<ProfilePage>
                     ),
                     if (bio.trim().isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 0,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest
-                              .withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          bio,
-                          style: textTheme.bodyMedium?.copyWith(
-                            height: 1.4,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      Text(
+                        bio,
+                        style: textTheme.bodyMedium?.copyWith(
+                          height: 1.4,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -813,7 +803,7 @@ class _ProfilePageState extends State<ProfilePage>
                               builder: (_) => EditProfilePage(
                                 userId: currentUser.uid,
                                 initialUsername: username,
-                                initialDisplayName: displayName,
+                                initialDisplayName: user?.displayName ?? '',
                                 initialBio: user?.bio ?? '',
                                 initialPhotoUrl: user?.photoUrl ?? '',
                               ),

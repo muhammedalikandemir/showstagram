@@ -344,6 +344,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                 child: AdaptivePageContainer(
                   builder: (context, viewportWidth) {
                     return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Padding(
                           padding: const EdgeInsets.fromLTRB(
@@ -429,14 +430,27 @@ class _UserProfilePageState extends State<UserProfilePage>
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              profileBio.isNotEmpty
-                                  ? '$profileName\n$profileBio'
-                                  : profileName,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                profileName,
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                              if (profileBio.trim().isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  profileBio,
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         if (canMessage)
