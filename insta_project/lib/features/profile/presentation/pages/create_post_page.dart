@@ -21,6 +21,7 @@ class CreatePostPage extends StatefulWidget {
 }
 
 class _CreatePostPageState extends State<CreatePostPage> {
+  static const int _maxCaptionLength = 50;
   static const Duration _maxVideoDuration = Duration(seconds: 20);
   static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
   static const Set<String> _supportedVideoExtensions = <String>{
@@ -144,6 +145,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
     setState(() => _isUploading = true);
 
     try {
+      final caption = _captionController.text.trim();
+      if (caption.length > _maxCaptionLength) {
+        throw Exception('Açıklama en fazla $_maxCaptionLength karakter olabilir');
+      }
       if (_selectedMediaType == 'video') {
         final length = await _selectedMedia!.length();
         if (length > _maxVideoBytes) {
@@ -166,7 +171,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
         userId: widget.userId,
         mediaUrl: mediaUrl,
         mediaType: _selectedMediaType,
-        caption: _captionController.text.trim(),
+        caption: caption,
         thumbnailUrl: thumbnailUrl,
       );
 
@@ -254,7 +259,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _captionController,
-            maxLength: 2200,
+            maxLength: _maxCaptionLength,
             minLines: 2,
             maxLines: 5,
             decoration: const InputDecoration(

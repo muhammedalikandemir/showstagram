@@ -17,6 +17,7 @@ class DatabaseService {
   static final Map<String, UserModel> _userCache = <String, UserModel>{};
 
   static const int _whereInBatchSize = 30;
+  static const int _maxPostCaptionLength = 50;
   static final RegExp _mentionRegex = RegExp(r'@([a-zA-Z0-9._]{3,30})');
   static final RegExp _hashtagRegex = RegExp(r'#([a-zA-Z0-9_]{1,50})');
 
@@ -536,12 +537,18 @@ class DatabaseService {
     String thumbnailUrl = '',
   }) async {
     try {
+      final trimmedCaption = caption.trim();
+      if (trimmedCaption.length > _maxPostCaptionLength) {
+        throw Exception(
+          'Açıklama en fazla $_maxPostCaptionLength karakter olabilir',
+        );
+      }
       final normalizedMediaType = mediaType.trim().toLowerCase();
       final postRef = (postId != null && postId.trim().isNotEmpty)
           ? _firestore.collection('posts').doc(postId.trim())
           : _firestore.collection('posts').doc();
-      final taggedUserIds = await _resolveMentionUserIds(caption);
-      final hashtags = _extractHashtags(caption);
+      final taggedUserIds = await _resolveMentionUserIds(trimmedCaption);
+      final hashtags = _extractHashtags(trimmedCaption);
       final owner = await getUser(userId);
       final ownerUsername = owner?.username ?? '';
       final ownerPhotoUrl = owner?.photoUrl ?? '';
@@ -563,7 +570,7 @@ class DatabaseService {
         'variants': <String, String>{},
         'authorUsername': ownerUsername,
         'authorPhotoUrl': ownerPhotoUrl,
-        'caption': caption,
+        'caption': trimmedCaption,
         'taggedUserIds': taggedUserIds,
         'hashtags': hashtags,
         'likes': 0,
@@ -579,7 +586,7 @@ class DatabaseService {
 
       await _notifyMentions(
         senderId: userId,
-        text: caption,
+        text: trimmedCaption,
         postId: postRef.id,
         mentionSource: 'caption',
       );
@@ -744,6 +751,11 @@ class DatabaseService {
     required String caption,
   }) async {
     final trimmedCaption = caption.trim();
+    if (trimmedCaption.length > _maxPostCaptionLength) {
+      throw Exception(
+        'Açıklama en fazla $_maxPostCaptionLength karakter olabilir',
+      );
+    }
     if (postId.isEmpty || userId.isEmpty) {
       throw Exception('Post güncelleme için gerekli bilgiler eksik');
     }

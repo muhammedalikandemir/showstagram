@@ -55,6 +55,7 @@ class PostDetailPage extends StatefulWidget {
 }
 
 class _PostDetailPageState extends State<PostDetailPage> {
+  static const int _maxCaptionLength = 50;
   final DatabaseService _databaseService = DatabaseService();
   int _currentPage = 0;
   bool? _isLikedOverride;
@@ -846,6 +847,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
         title: const Text('Açıklamayı Düzenle'),
         content: TextField(
           controller: controller,
+          maxLength: _maxCaptionLength,
           maxLines: 3,
           decoration: const InputDecoration(
             hintText: 'Yeni açıklama',
@@ -867,6 +869,15 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
     if (!mounted || result == null) return;
     final newCaption = result.trim();
+    if (newCaption.length > _maxCaptionLength) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Açıklama en fazla 50 karakter olabilir'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     if (newCaption == _displayCaption.trim()) return;
 
     setState(() => _isPostActionLoading = true);

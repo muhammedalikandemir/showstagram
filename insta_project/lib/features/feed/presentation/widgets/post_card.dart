@@ -59,6 +59,7 @@ class PostCard extends StatefulWidget {
 }
 
 class _PostCardState extends State<PostCard> {
+  static const int _maxCaptionLength = 50;
   final DatabaseService _databaseService = DatabaseService();
   late final PageController _pageController;
   int _currentPage = 0;
@@ -915,6 +916,7 @@ class _PostCardState extends State<PostCard> {
         title: const Text('Açıklamayı Düzenle'),
         content: TextField(
           controller: controller,
+          maxLength: _maxCaptionLength,
           maxLines: 3,
           decoration: const InputDecoration(
             hintText: 'Yeni açıklama',
@@ -936,6 +938,15 @@ class _PostCardState extends State<PostCard> {
 
     if (!mounted || result == null) return;
     final newCaption = result.trim();
+    if (newCaption.length > _maxCaptionLength) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Açıklama en fazla 50 karakter olabilir'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
     if (newCaption == _displayCaption.trim()) return;
 
     setState(() => _isPostActionLoading = true);
