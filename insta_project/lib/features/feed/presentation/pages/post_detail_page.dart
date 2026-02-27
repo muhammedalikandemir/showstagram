@@ -1,6 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
@@ -511,24 +510,212 @@ class _PostDetailPageState extends State<PostDetailPage> {
   }
 
   Future<void> _sharePost() async {
-    final images = widget.imageUrls.isNotEmpty
-        ? widget.imageUrls
-        : widget.imagePaths;
-    final firstImage = images.isNotEmpty ? images.first : '';
-    final hasNetworkImage =
-        firstImage.startsWith('http://') || firstImage.startsWith('https://');
-
-    final buffer = StringBuffer()
-      ..writeln('Check out this post by @${widget.username}')
-      ..writeln(widget.caption);
-
-    if (hasNetworkImage) {
-      buffer.writeln(firstImage);
+    final currentUserId = widget.currentUserId;
+    final postId = widget.postId;
+    if (currentUserId == null ||
+        currentUserId.isEmpty ||
+        postId == null ||
+        postId.isEmpty) {
+      return;
     }
 
-    await Share.share(
-      buffer.toString().trim(),
-      subject: 'Post by @${widget.username}',
+    final images = widget.imageUrls.isNotEmpty ? widget.imageUrls : widget.imagePaths;
+    final mediaUrl = images.firstWhere(
+      (url) => url.startsWith('http://') || url.startsWith('https://'),
+      orElse: () => '',
+    );
+    if (mediaUrl.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bu post DM üzerinden paylaşılamadı')),
+      );
+      return;
+    }
+
+    String searchQuery = '';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (modalContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 480,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade400,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'DM ile Paylaş',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: TextField(
+                          onChanged: (value) {
+                            setModalState(() {
+                              searchQuery = value.trim().toLowerCase();
+                            });
+                          },
+                          decoration: const InputDecoration(
+                            hintText: 'Takip ettiklerinde ara',
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 12,
+                            ),
+                            suffixIcon: Icon(Icons.search),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Expanded(
+                        child: StreamBuilder<List<String>>(
+                          stream: _databaseService.getFollowing(currentUserId),
+                          builder: (context, followingSnapshot) {
+                            if (followingSnapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+
+                            final followedIds =
+                                followingSnapshot.data ?? <String>[];
+                            if (followedIds.isEmpty) {
+                              return const Center(
+                                child: Text(
+                                  'Paylaşmak için önce birini takip et',
+                                ),
+                              );
+                            }
+
+                            return FutureBuilder<List<UserModel>>(
+                              future: _databaseService.getUsersByIds(followedIds),
+                              builder: (context, usersSnapshot) {
+                                if (usersSnapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                }
+
+                                final users = (usersSnapshot.data ?? <UserModel>[])
+                                    .where((u) => u.uid != currentUserId)
+                                    .where((u) {
+                                      if (searchQuery.isEmpty) return true;
+                                      final username = u.username.toLowerCase();
+                                      final displayName =
+                                          u.displayName.toLowerCase();
+                                      return username.contains(searchQuery) ||
+                                          displayName.contains(searchQuery);
+                                    })
+                                    .toList();
+
+                                if (users.isEmpty) {
+                                  return const Center(
+                                    child: Text(
+                                      'Takip ettiklerin arasında sonuç yok',
+                                    ),
+                                  );
+                                }
+
+                                return ListView.builder(
+                                  itemCount: users.length,
+                                  itemBuilder: (context, index) {
+                                    final user = users[index];
+                                    final avatarUrl = user.photoUrl.isNotEmpty
+                                        ? user.photoUrl
+                                        : null;
+                                    return ListTile(
+                                      leading: CircleAvatar(
+                                        backgroundImage: avatarUrl != null
+                                            ? NetworkImage(avatarUrl)
+                                            : null,
+                                        child: avatarUrl == null
+                                            ? const Icon(Icons.person_outline)
+                                            : null,
+                                      ),
+                                      title: Text(user.username),
+                                      subtitle: Text(user.displayName),
+                                      onTap: () async {
+                                        final messenger =
+                                            ScaffoldMessenger.of(this.context);
+                                        try {
+                                          final threadId =
+                                              await _databaseService
+                                                  .getOrCreateDmThread(
+                                            currentUserId: currentUserId,
+                                            otherUserId: user.uid,
+                                          );
+                                          await _databaseService.sendDmPostMessage(
+                                            threadId: threadId,
+                                            senderId: currentUserId,
+                                            postId: postId,
+                                            postOwnerId:
+                                                (widget.postOwnerId ?? '').trim(),
+                                            postOwnerUsername: widget.username,
+                                            mediaType: widget.mediaType,
+                                            mediaUrl: mediaUrl,
+                                            caption: widget.caption,
+                                          );
+                                          if (!mounted) return;
+                                          Navigator.of(this.context).pop();
+                                          messenger.showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                '@${user.username} kullanıcısına gönderildi',
+                                              ),
+                                            ),
+                                          );
+                                        } catch (e) {
+                                          if (!mounted) return;
+                                          messenger.showSnackBar(
+                                            SnackBar(content: Text('$e')),
+                                          );
+                                        }
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../../models/dm_message_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../feed/presentation/pages/post_detail_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 
 class DmChatPage extends StatefulWidget {
   const DmChatPage({
@@ -130,6 +132,143 @@ class _DmChatPageState extends State<DmChatPage> {
                       color: isMine ? colorScheme.onPrimary : colorScheme.onSurface,
                     ),
                   ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSharedPost(DmMessageModel message) async {
+    final postId = (message.sharedPostId ?? '').trim();
+    if (postId.isEmpty) return;
+
+    final post = await _databaseService.getPostById(postId);
+    if (!mounted) return;
+    if (post == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Paylaşılan post bulunamadı')));
+      return;
+    }
+
+    final author = await _databaseService.getUser(post.userId);
+    if (!mounted) return;
+    final authorUsername = (author?.username.isNotEmpty ?? false)
+        ? author!.username
+        : (author?.displayName.isNotEmpty ?? false)
+        ? author!.displayName
+        : 'user';
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+
+    if (post.mediaType == 'video') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ReelsPage(initialReels: [post], initialIndex: 0),
+        ),
+      );
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PostDetailPage(
+          username: authorUsername,
+          caption: post.caption,
+          likeCount: post.likes,
+          commentCount: post.commentCount,
+          timeAgo: post.createdAt != null
+              ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
+              : 'now',
+          imagePaths: const [],
+          imageUrls: <String>[post.imageUrl],
+          mediaType: post.mediaType,
+          postId: post.postId,
+          currentUserId: currentUserId,
+          postOwnerId: post.userId,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostShareContent({
+    required DmMessageModel message,
+    required bool isMine,
+    required ColorScheme colorScheme,
+  }) {
+    final ownerUsername = (message.sharedPostOwnerUsername ?? '').trim();
+    final mediaType = (message.sharedPostMediaType ?? '').trim();
+    final mediaUrl = (message.sharedPostMediaUrl ?? '').trim();
+    final thumbUrl = (message.sharedPostThumbnailUrl ?? '').trim();
+    final previewUrl = mediaType == 'video'
+        ? (thumbUrl.isNotEmpty ? thumbUrl : mediaUrl)
+        : mediaUrl;
+    final caption = (message.sharedPostCaption ?? '').trim();
+
+    return InkWell(
+      onTap: () => _openSharedPost(message),
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: previewUrl.isNotEmpty
+                    ? Image.network(previewUrl, fit: BoxFit.cover)
+                    : Container(
+                        color: colorScheme.surfaceContainerHighest,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          mediaType == 'video'
+                              ? Icons.play_circle_outline_rounded
+                              : Icons.image_outlined,
+                          size: 20,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    mediaType == 'video' ? 'Paylaşılan video' : 'Paylaşılan post',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isMine
+                          ? colorScheme.onPrimary.withValues(alpha: 0.75)
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    ownerUsername.isNotEmpty ? '@$ownerUsername' : 'Post',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: isMine ? colorScheme.onPrimary : colorScheme.onSurface,
+                    ),
+                  ),
+                  if (caption.isNotEmpty)
+                    Text(
+                      caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isMine
+                            ? colorScheme.onPrimary.withValues(alpha: 0.85)
+                            : colorScheme.onSurface,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -304,6 +443,12 @@ class _DmChatPageState extends State<DmChatPage> {
                             children: [
                               if (message.type == 'profile')
                                 _buildProfileShareContent(
+                                  message: message,
+                                  isMine: isMine,
+                                  colorScheme: colorScheme,
+                                )
+                              else if (message.type == 'post')
+                                _buildPostShareContent(
                                   message: message,
                                   isMine: isMine,
                                   colorScheme: colorScheme,

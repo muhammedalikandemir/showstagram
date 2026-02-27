@@ -11,6 +11,13 @@ class DmMessageModel {
     this.sharedProfileUserId,
     this.sharedProfileUsername,
     this.sharedProfilePhotoUrl,
+    this.sharedPostId,
+    this.sharedPostOwnerId,
+    this.sharedPostOwnerUsername,
+    this.sharedPostMediaType,
+    this.sharedPostMediaUrl,
+    this.sharedPostThumbnailUrl,
+    this.sharedPostCaption,
   });
 
   final String messageId;
@@ -22,6 +29,13 @@ class DmMessageModel {
   final String? sharedProfileUserId;
   final String? sharedProfileUsername;
   final String? sharedProfilePhotoUrl;
+  final String? sharedPostId;
+  final String? sharedPostOwnerId;
+  final String? sharedPostOwnerUsername;
+  final String? sharedPostMediaType;
+  final String? sharedPostMediaUrl;
+  final String? sharedPostThumbnailUrl;
+  final String? sharedPostCaption;
 
   factory DmMessageModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? <String, dynamic>{};
@@ -45,6 +59,30 @@ class DmMessageModel {
           (data['sharedProfilePhotoUrl'] ?? '').toString().isEmpty
               ? null
               : (data['sharedProfilePhotoUrl'] ?? '').toString(),
+      sharedPostId: (data['sharedPostId'] ?? '').toString().isEmpty
+          ? null
+          : (data['sharedPostId'] ?? '').toString(),
+      sharedPostOwnerId: (data['sharedPostOwnerId'] ?? '').toString().isEmpty
+          ? null
+          : (data['sharedPostOwnerId'] ?? '').toString(),
+      sharedPostOwnerUsername:
+          (data['sharedPostOwnerUsername'] ?? '').toString().isEmpty
+              ? null
+              : (data['sharedPostOwnerUsername'] ?? '').toString(),
+      sharedPostMediaType:
+          (data['sharedPostMediaType'] ?? '').toString().isEmpty
+              ? null
+              : (data['sharedPostMediaType'] ?? '').toString(),
+      sharedPostMediaUrl: (data['sharedPostMediaUrl'] ?? '').toString().isEmpty
+          ? null
+          : (data['sharedPostMediaUrl'] ?? '').toString(),
+      sharedPostThumbnailUrl:
+          (data['sharedPostThumbnailUrl'] ?? '').toString().isEmpty
+              ? null
+              : (data['sharedPostThumbnailUrl'] ?? '').toString(),
+      sharedPostCaption: (data['sharedPostCaption'] ?? '').toString().isEmpty
+          ? null
+          : (data['sharedPostCaption'] ?? '').toString(),
     );
   }
 }

@@ -81,6 +81,9 @@ exports.sendDmPushNotification = onDocumentCreated(
     const senderId = String(messageData.senderId || "");
     const messageType = String(messageData.type || "text");
     const rawText = String(messageData.text || "").trim();
+    const sharedPostMediaType = String(messageData.sharedPostMediaType || "")
+      .trim()
+      .toLowerCase();
 
     if (!threadId || !senderId) return;
 
@@ -109,6 +112,10 @@ exports.sendDmPushNotification = onDocumentCreated(
     let body = "Sana yeni bir mesaj gönderdi";
     if (messageType === "profile") {
       body = "Sana bir profil paylaştı";
+    } else if (messageType === "post") {
+      body = sharedPostMediaType === "video" ?
+        "Sana bir video paylaştı" :
+        "Sana bir post paylaştı";
     } else if (rawText) {
       body = rawText.length > 120 ? `${rawText.slice(0, 117)}...` : rawText;
     }

@@ -1936,6 +1936,93 @@ class DatabaseService {
     }
   }
 
+  Future<void> sendDmPostMessage({
+    required String threadId,
+    required String senderId,
+    required String postId,
+    required String postOwnerId,
+    required String postOwnerUsername,
+    required String mediaType,
+    required String mediaUrl,
+    String? thumbnailUrl,
+    String? caption,
+  }) async {
+    if (threadId.isEmpty ||
+        senderId.isEmpty ||
+        postId.isEmpty ||
+        postOwnerId.isEmpty ||
+        postOwnerUsername.trim().isEmpty ||
+        mediaType.trim().isEmpty ||
+        mediaUrl.trim().isEmpty) {
+      return;
+    }
+
+    try {
+      final threadRef = _firestore.collection('dm_threads').doc(threadId);
+      final messageRef = threadRef.collection('messages').doc();
+
+      final threadDoc = await threadRef.get();
+      if (!threadDoc.exists) {
+        throw Exception('DM thread bulunamadı');
+      }
+
+      final data = threadDoc.data() ?? <String, dynamic>{};
+      final participantsRaw =
+          data['participants'] as List<dynamic>? ?? <dynamic>[];
+      final participants = participantsRaw.map((e) => e.toString()).toList();
+      final otherUserId = participants.firstWhere(
+        (id) => id != senderId,
+        orElse: () => '',
+      );
+      if (otherUserId.isNotEmpty &&
+          await _isBlockedBetween(senderId, otherUserId)) {
+        throw Exception('Bu kullanıcıyla mesajlaşamazsın');
+      }
+
+      final normalizedThumb = (thumbnailUrl ?? '').trim();
+      final normalizedCaption = (caption ?? '').trim();
+      final normalizedMediaType = mediaType.trim().toLowerCase();
+      final batch = _firestore.batch();
+
+      batch.set(messageRef, {
+        'senderId': senderId,
+        'text': 'Post paylaşıldı',
+        'type': 'post',
+        'sharedPostId': postId,
+        'sharedPostOwnerId': postOwnerId,
+        'sharedPostOwnerUsername': postOwnerUsername.trim(),
+        'sharedPostMediaType': normalizedMediaType,
+        'sharedPostMediaUrl': mediaUrl.trim(),
+        'sharedPostThumbnailUrl': normalizedThumb,
+        'sharedPostCaption': normalizedCaption,
+        'createdAt': FieldValue.serverTimestamp(),
+        'readBy': [senderId],
+      });
+
+      batch.set(threadRef, {
+        'lastMessage': normalizedMediaType == 'video'
+            ? 'Video paylaşıldı'
+            : 'Post paylaşıldı',
+        'lastSenderId': senderId,
+        'deletedFor': {
+          senderId: false,
+          if (otherUserId.isNotEmpty) otherUserId: false,
+        },
+        'lastMessageAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (otherUserId.isNotEmpty) {
+        batch.set(threadRef, {
+          'unreadCount': {otherUserId: FieldValue.increment(1)},
+        }, SetOptions(merge: true));
+      }
+
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Post mesajı gönderilemedi: $e');
+    }
+  }
+
   Future<void> markDmAsRead({
     required String threadId,
     required String currentUserId,
