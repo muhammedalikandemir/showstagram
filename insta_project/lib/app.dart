@@ -19,17 +19,22 @@ import 'features/profile/presentation/pages/profile_page.dart';
 import 'features/reels/presentation/pages/reels_page.dart';
 import 'features/search/presentation/pages/search_page.dart';
 import 'services/database_service.dart';
+import 'services/notification_service.dart';
 import 'shared/widgets/bottom_nav_bar.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class App extends StatelessWidget {
   const App({super.key});
 
   @override
   Widget build(BuildContext context) {
+    NotificationService.instance.attachNavigatorKey(appNavigatorKey);
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          navigatorKey: appNavigatorKey,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeProvider.themeMode,

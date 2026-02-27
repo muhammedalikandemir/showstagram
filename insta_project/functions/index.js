@@ -132,6 +132,7 @@ exports.sendDmPushNotification = onDocumentCreated(
           priority: "high",
           notification: {
             channelId: "high_importance_channel",
+            icon: "ic_launcher",
           },
         },
         apns: {
@@ -147,6 +148,110 @@ exports.sendDmPushNotification = onDocumentCreated(
         threadId,
         senderId,
         recipientId,
+        error: err?.message || err,
+      });
+    }
+  },
+);
+
+exports.sendSocialPushNotification = onDocumentCreated(
+  {
+    document: "notifications/{notificationId}",
+    region: "europe-west1",
+    retry: false,
+  },
+  async (event) => {
+    const snap = event.data;
+    if (!snap) return;
+
+    const notif = snap.data() || {};
+    const recipientId = String(notif.recipientId || "");
+    const senderId = String(notif.senderId || "");
+    const type = String(notif.type || "");
+    const postId = String(notif.postId || "");
+    const mentionSource = String(notif.mentionSource || "");
+    const commentText = String(notif.commentText || "").trim();
+    if (!recipientId || !senderId || !type) return;
+    if (recipientId === senderId) return;
+
+    const [recipientDoc, senderDoc] = await Promise.all([
+      db.collection("users").doc(recipientId).get(),
+      db.collection("users").doc(senderId).get(),
+    ]);
+
+    if (!recipientDoc.exists) return;
+    const token = String((recipientDoc.data() || {}).fcmToken || "").trim();
+    if (!token) return;
+
+    const senderData = senderDoc.exists ? (senderDoc.data() || {}) : {};
+    const senderUsername = String(senderData.username || "showstagram");
+    const senderPhotoUrl = String(senderData.photoUrl || "");
+
+    let body = "Yeni bir bildirimin var";
+    let route = "activity";
+    if (type === "follow") {
+      body = "seni takip etmeye başladı";
+      route = "user_profile";
+    } else if (type === "unfollow") {
+      body = "seni takipten çıktı";
+      route = "user_profile";
+    } else if (type === "like") {
+      body = "gönderini beğendi";
+      route = postId ? "post_detail" : "activity";
+    } else if (type === "comment") {
+      body = commentText ? `yorum yaptı: ${commentText}` : "gönderine yorum yaptı";
+      route = postId ? "post_detail" : "activity";
+    } else if (type === "mention") {
+      body = mentionSource === "caption" ?
+        "açıklamada senden bahsetti" :
+        "yorumda senden bahsetti";
+      route = postId ? "post_detail" : "activity";
+    }
+
+    if (body.length > 120) {
+      body = `${body.slice(0, 117)}...`;
+    }
+
+    try {
+      await admin.messaging().send({
+        token,
+        notification: {
+          title: `@${senderUsername}`,
+          body,
+        },
+        data: {
+          type,
+          route,
+          postId,
+          senderId,
+          mentionSource,
+          openCommentsOnOpen: `${type === "comment" || mentionSource === "comment"}`,
+          username: senderUsername,
+          avatarUrl: senderPhotoUrl,
+          title: `@${senderUsername}`,
+          body,
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: "high_importance_channel",
+            icon: "ic_launcher",
+          },
+        },
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+            },
+          },
+        },
+      });
+    } catch (err) {
+      logger.error("Sosyal bildirim push gönderilemedi", {
+        notificationId: event.params.notificationId,
+        recipientId,
+        senderId,
+        type,
         error: err?.message || err,
       });
     }
