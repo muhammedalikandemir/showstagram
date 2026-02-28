@@ -57,8 +57,9 @@ service cloud.firestore {
       allow read: if isAuth();
       allow create: if isAuth() && request.resource.data.userId == request.auth.uid;
       allow update: if isAuth() && (
-        // Post sahibi her alanı güncelleyebilir
+        // Post sahibi veya admin/developer her alanı güncelleyebilir
         resource.data.userId == request.auth.uid ||
+        isAdmin() ||
         // Herhangi bir giriş yapmış kullanıcı sadece sayaç alanlarını güncelleyebilir
         // (beğeni ve yorum sayacı için)
         request.resource.data.diff(resource.data).affectedKeys()
@@ -136,7 +137,9 @@ service cloud.firestore {
         // Yorum sahibi silebilir
         resource.data.userId == request.auth.uid ||
         // Post sahibi de kendi postundaki yorumları silebilir
-        get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.userId == request.auth.uid
+        get(/databases/$(database)/documents/posts/$(resource.data.postId)).data.userId == request.auth.uid ||
+        // Admin/developer tüm yorumları silebilir
+        isAdmin()
       );
       allow update: if false;
     }

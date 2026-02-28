@@ -372,16 +372,18 @@ function buildRatioPreservingProfiles(width, height) {
 
   if (!hasReliableSize) {
     return [
-      {key: "360p", width: 640, height: 360, bitrate: 600000},
-      {key: "480p", width: 854, height: 480, bitrate: 1000000},
-      {key: "720p", width: 1280, height: 720, bitrate: 2200000},
+      {key: "240p", width: 426, height: 240, bitrate: 450000},
+      {key: "360p", width: 640, height: 360, bitrate: 900000},
+      {key: "480p", width: 854, height: 480, bitrate: 1500000},
+      {key: "720p", width: 1280, height: 720, bitrate: 3000000},
+      {key: "1080p", width: 1920, height: 1080, bitrate: 5000000},
     ];
   }
 
   const isPortrait = safeHeight > safeWidth;
   const ratio = safeWidth / safeHeight;
-  const longEdgeTargets = [640, 960, 1280];
-  const bitrates = [700000, 1300000, 2400000];
+  const longEdgeTargets = [426, 640, 960, 1280, 1920];
+  const bitrates = [450000, 900000, 1800000, 3200000, 5200000];
 
   const profiles = [];
   const seen = new Set();
@@ -412,9 +414,11 @@ function buildRatioPreservingProfiles(width, height) {
   }
 
   return profiles.length > 0 ? profiles : [
-    {key: "360p", width: 640, height: 360, bitrate: 600000},
-    {key: "480p", width: 854, height: 480, bitrate: 1000000},
-    {key: "720p", width: 1280, height: 720, bitrate: 2200000},
+    {key: "240p", width: 426, height: 240, bitrate: 450000},
+    {key: "360p", width: 640, height: 360, bitrate: 900000},
+    {key: "480p", width: 854, height: 480, bitrate: 1500000},
+    {key: "720p", width: 1280, height: 720, bitrate: 3000000},
+    {key: "1080p", width: 1920, height: 1080, bitrate: 5000000},
   ];
 }
 
@@ -444,7 +448,7 @@ function buildAdaptiveTranscoderConfig(width, height) {
     key: profile.key,
     container: "ts",
     elementaryStreams: [`video-${profile.key}`, "audio-aac"],
-    segmentSettings: {segmentDuration: {seconds: 6}},
+    segmentSettings: {segmentDuration: {seconds: 4}},
   }));
 
   return {

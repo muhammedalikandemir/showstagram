@@ -9,9 +9,12 @@ import 'package:insta_project/features/feed/presentation/pages/post_detail_page.
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
+import '../../../../screens/admin/admin_panel_screen.dart';
+import '../../../../services/admin_service.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -41,6 +44,7 @@ class _ProfilePageState extends State<ProfilePage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final DatabaseService _databaseService = DatabaseService();
+  final AdminService _adminService = AdminService();
   final StorageService _storageService = StorageService();
   final ImagePicker _imagePicker = ImagePicker();
   bool _isStoryUploading = false;
@@ -114,6 +118,18 @@ class _ProfilePageState extends State<ProfilePage>
                   leading: const Icon(Icons.palette_outlined),
                   title: Text(context.tr('appearance_and_language')),
                   onTap: () => go(const AppPreferencesPage()),
+                ),
+                FutureBuilder<bool>(
+                  future: _adminService.isAdmin(),
+                  builder: (context, snapshot) {
+                    final isAdmin = snapshot.data ?? false;
+                    if (!isAdmin) return const SizedBox.shrink();
+                    return ListTile(
+                      leading: const Icon(Icons.admin_panel_settings_outlined),
+                      title: const Text('Admin Panel'),
+                      onTap: () => go(const AdminPanelScreen()),
+                    );
+                  },
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -343,7 +359,14 @@ class _ProfilePageState extends State<ProfilePage>
                                             ? const Icon(Icons.person_outline)
                                             : null,
                                       ),
-                                      title: Text(user.username),
+                                      title: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(child: Text(user.username, overflow: TextOverflow.ellipsis)),
+                                          const SizedBox(width: 6),
+                                          UserRoleBadges(user: user, iconSize: 14),
+                                        ],
+                                      ),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
                                         final navigator = Navigator.of(context);
@@ -593,7 +616,20 @@ class _ProfilePageState extends State<ProfilePage>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(username, style: textTheme.titleLarge),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            username,
+                            style: textTheme.titleLarge,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        UserRoleBadges(user: user, iconSize: 16),
+                      ],
+                    ),
                     Row(
                       children: [
                         IconButton(

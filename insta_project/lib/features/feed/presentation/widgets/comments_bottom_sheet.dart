@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../models/user_model.dart';
+import '../../../../services/admin_service.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import 'mention_text.dart';
@@ -79,10 +81,12 @@ class CommentsBottomSheet extends StatefulWidget {
 class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   static const double _dismissDragDistance = 68;
   final DatabaseService _databaseService = DatabaseService();
+  final AdminService _adminService = AdminService();
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _commentsScrollController = ScrollController();
   bool _isCommentSending = false;
   int _count = 0;
+  bool _canModerateComments = false;
   double _pullDownAccumulated = 0;
   String _userIdsCacheKey = '';
   Future<List<UserModel>>? _usersFuture;
@@ -91,6 +95,31 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   void initState() {
     super.initState();
     _count = widget.initialCount < 0 ? 0 : widget.initialCount;
+    _loadModerationAccess();
+  }
+
+  Future<void> _loadModerationAccess() async {
+    try {
+      final isAdmin = await _adminService.isAdmin();
+      bool isPostOwner = false;
+      final postDoc = await FirebaseFirestore.instance
+          .collection('posts')
+          .doc(widget.postId)
+          .get();
+      if (postDoc.exists) {
+        final ownerId = (postDoc.data()?['userId'] ?? '').toString();
+        isPostOwner = ownerId == widget.currentUserId;
+      }
+      if (!mounted) return;
+      setState(() {
+        _canModerateComments = isAdmin || isPostOwner;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _canModerateComments = false;
+      });
+    }
   }
 
   @override
@@ -235,7 +264,8 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                             final commentId = (comment['commentId'] ?? '')
                                 .toString();
                             final canDelete =
-                                commenterId == widget.currentUserId;
+                              commenterId == widget.currentUserId ||
+                              _canModerateComments;
                             final avatarUrl =
                                 (commenter?.photoUrl.isNotEmpty ?? false)
                                 ? commenter!.photoUrl
@@ -289,15 +319,26 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                                       username: commenterName,
                                                       avatarUrl: avatarUrl,
                                                     ),
-                                              child: Text(
-                                                commenterName,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    commenterName,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  UserRoleBadges(
+                                                    user: commenter,
+                                                    iconSize: 13,
+                                                    spacing: 2,
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                             Text(

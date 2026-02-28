@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../models/dm_message_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -349,7 +350,19 @@ class _DmChatPageState extends State<DmChatPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(username),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                username,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              UserRoleBadges(user: user, iconSize: 14),
+                            ],
+                          ),
                           Text(
                             isOnline ? 'Aktif' : 'Aktif değil',
                             style: TextStyle(

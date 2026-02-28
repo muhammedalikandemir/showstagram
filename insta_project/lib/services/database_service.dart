@@ -143,6 +143,18 @@ class DatabaseService {
     }
   }
 
+  Future<bool> _isAdminOrDeveloper(String userId) async {
+    if (userId.trim().isEmpty) return false;
+    try {
+      final userDoc = await _firestore.collection('users').doc(userId).get();
+      if (!userDoc.exists) return false;
+      final role = (userDoc.data()?['role'] ?? '').toString().toLowerCase();
+      return role == 'admin' || role == 'developer';
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ==================== USER OPERATIONS ====================
 
   /// Kullanıcı bilgilerini getir
@@ -618,7 +630,10 @@ class DatabaseService {
       final postData = postDoc.data() ?? <String, dynamic>{};
       final ownerId = (postData['userId'] ?? '').toString();
       if (ownerId != userId) {
-        throw Exception('Bu postu silme yetkin yok');
+        final canModerate = await _isAdminOrDeveloper(userId);
+        if (!canModerate) {
+          throw Exception('Bu postu silme yetkin yok');
+        }
       }
       final mediaUrl = (postData['imageUrl'] ?? '').toString().trim();
       final thumbnailUrl = (postData['thumbnailUrl'] ?? '').toString().trim();
@@ -651,7 +666,7 @@ class DatabaseService {
       // Post sil ve kullanıcı sayacını batch ile güncelle
       final mainBatch = _firestore.batch();
       mainBatch.delete(postRef);
-      mainBatch.update(_firestore.collection('users').doc(userId), {
+      mainBatch.update(_firestore.collection('users').doc(ownerId), {
         'postCount': FieldValue.increment(-1),
       });
       await mainBatch.commit();
@@ -781,7 +796,10 @@ class DatabaseService {
       final postData = postDoc.data() ?? <String, dynamic>{};
       final ownerId = (postData['userId'] ?? '').toString();
       if (ownerId != userId) {
-        throw Exception('Bu postu düzenleme yetkin yok');
+        final canModerate = await _isAdminOrDeveloper(userId);
+        if (!canModerate) {
+          throw Exception('Bu postu düzenleme yetkin yok');
+        }
       }
 
       final taggedUserIds = await _resolveMentionUserIds(trimmedCaption);

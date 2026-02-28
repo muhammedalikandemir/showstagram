@@ -45,12 +45,12 @@ GÜN-4 25.02
 - YAPILDI Seçenekler ve Hesap ayarları kısmı için görsel iyileştirmeler yapılacak.
 - Uygulamadaki temel sayfalar elden geçirilmeli bazı noktaları düzenlemeli.
 - Uygulama ismi değiştirilmeli.
-* Takip sistemi optimize edilmeli şuan için yapıtığm teste çalışmadı 
-*    HATA: "Exception: Takip işlemi başarısız: [cloud_firestore/permission-denied] The caller does not have permission to execute the specified operation".
+- ÇÖZÜLDÜ Takip sistemi optimize edilmeli şuan için yapıtığm teste çalışmadı 
+- ÇÖZÜLDÜ    HATA: "Exception: Takip işlemi başarısız: [cloud_firestore/permission-denied] The caller does not have permission to execute the specified operation".
 * Videoların ve gönderilerin yüklenme hızı optimize edilmeli cash ve çerez işlemleri kontorl edilmeli.
-* Beğenilen gönderiler kısmında videolar yüklenmiyor.
-* Beğeni Sekronizasyonu kontorl edilmeli geçikme durumu ve bazen beğeni sayaçı hatalı gösteriyor. bu konuda genel bir optimizasyon sağlanmalı.
-* Keşfeteki postlarda profile gidilmesi için profil fotoğrafı işlevsel hale getirilmeli.
+- ÇÖZÜLDÜ Beğenilen gönderiler kısmında videolar yüklenmiyor.
+- ÇÖZÜLDÜ Beğeni Sekronizasyonu kontorl edilmeli geçikme durumu ve bazen beğeni sayaçı hatalı gösteriyor. bu konuda genel bir optimizasyon sağlanmalı.
+- ÇÖZÜLDÜ Keşfeteki postlarda profile gidilmesi için profil fotoğrafı işlevsel hale getirilmeli.
 - Admin sayfası uygulama geçrilmeli ve optimize edilmeli.
 - Bildirim sistemi çalışır hale getirilmeli.
 - Storiye galariden veya dosya yöneticisinden fotoğraf veya video yükleme.

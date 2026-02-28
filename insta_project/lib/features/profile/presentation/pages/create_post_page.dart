@@ -56,6 +56,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
   static const int _maxCaptionLength = 50;
   static const Duration _maxVideoDuration = Duration(seconds: 20);
   static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
+  static const int _imageFullMaxLongEdge = 2560;
+  static const int _imageFullQuality = 88;
+  static const int _imageThumbMaxLongEdge = 1080;
+  static const int _imageThumbQuality = 84;
   static const CropAspectRatio _fixedPostAspectRatio = CropAspectRatio(
     ratioX: 4,
     ratioY: 5,
@@ -272,13 +276,13 @@ class _CreatePostPageState extends State<CreatePostPage> {
         final compressed = await Future.wait([
           _compressImageBytes(
             originalBytes,
-            maxLongEdge: 2048,
-            quality: 82,
+            maxLongEdge: _imageFullMaxLongEdge,
+            quality: _imageFullQuality,
           ),
           _compressImageBytes(
             originalBytes,
-            maxLongEdge: 720,
-            quality: 76,
+            maxLongEdge: _imageThumbMaxLongEdge,
+            quality: _imageThumbQuality,
           ),
         ]);
         final fullBytes = compressed[0];

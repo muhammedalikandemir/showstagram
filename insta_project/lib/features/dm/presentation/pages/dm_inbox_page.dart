@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../models/dm_thread_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import 'dm_chat_page.dart';
 
 class DmInboxPage extends StatefulWidget {
@@ -191,11 +192,21 @@ class _DmInboxPageState extends State<DmInboxPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    username,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          username,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      UserRoleBadges(user: user, iconSize: 14),
+                                    ],
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
@@ -376,7 +387,14 @@ class _StartDmSheetState extends State<_StartDmSheet> {
                                       ? const Icon(Icons.person_outline)
                                       : null,
                                 ),
-                                title: Text(user.username),
+                                title: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(child: Text(user.username, overflow: TextOverflow.ellipsis)),
+                                    const SizedBox(width: 6),
+                                    UserRoleBadges(user: user, iconSize: 14),
+                                  ],
+                                ),
                                 subtitle: Text(user.displayName),
                                 onTap: () async {
                                   final navigator = Navigator.of(context);

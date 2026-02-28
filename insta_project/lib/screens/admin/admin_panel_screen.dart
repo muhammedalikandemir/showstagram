@@ -23,11 +23,13 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   List<UserModel> _users = [];
   Map<String, dynamic>? _stats;
   bool _isLoading = true;
+  bool _accessChecked = false;
+  bool _hasAdminAccess = false;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _initializeAccessAndData();
   }
 
   @override
@@ -37,6 +39,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
   }
 
   Future<void> _loadData() async {
+    if (!_hasAdminAccess) return;
     setState(() => _isLoading = true);
     try {
       final users = await _adminService.getAllUsers(limit: 100);
@@ -54,6 +57,28 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         );
       }
     }
+  }
+
+  Future<void> _initializeAccessAndData() async {
+    setState(() {
+      _isLoading = true;
+      _accessChecked = false;
+    });
+
+    final isAdminUser = await _adminService.isAdmin();
+    if (!mounted) return;
+
+    setState(() {
+      _hasAdminAccess = isAdminUser;
+      _accessChecked = true;
+    });
+
+    if (_hasAdminAccess) {
+      await _loadData();
+      return;
+    }
+
+    setState(() => _isLoading = false);
   }
 
   Future<void> _searchUsers(String query) async {
@@ -171,16 +196,42 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.refresh, color: themeProvider.primaryColor),
-            onPressed: _loadData,
+            onPressed: _hasAdminAccess ? _loadData : null,
           ),
         ],
       ),
-      body: _isLoading
+      body: !_accessChecked || _isLoading
           ? Center(
               child: CircularProgressIndicator(
                 color: themeProvider.primaryColor,
               ),
             )
+          : !_hasAdminAccess
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 48,
+                          color: themeProvider.secondaryColor,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Bu ekran için admin yetkisi gerekli.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: themeProvider.primaryColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
           : CustomScrollView(
               slivers: [
                 // İstatistikler

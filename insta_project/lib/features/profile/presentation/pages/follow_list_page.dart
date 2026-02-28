@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 
 enum FollowListType { followers, following }
 
@@ -102,7 +103,18 @@ class FollowListPage extends StatelessWidget {
                         onTapNoStory: selectUser,
                       ),
                     ),
-                    title: Text('@$username'),
+                    title: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            '@$username',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        UserRoleBadges(user: user),
+                      ],
+                    ),
                     subtitle: user.displayName.isNotEmpty
                         ? Text(user.displayName)
                         : null,

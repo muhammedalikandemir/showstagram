@@ -9,6 +9,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/network_video_player.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../widgets/comments_bottom_sheet.dart';
 import '../widgets/mention_text.dart';
@@ -63,6 +64,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   bool _isLikeUpdating = false;
   bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
+  bool _isCurrentUserAdmin = false;
   late int _displayLikeCount;
   late int _displayCommentCount;
   late String _displayCaption;
@@ -73,6 +75,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _displayLikeCount = widget.likeCount;
     _displayCommentCount = widget.commentCount < 0 ? 0 : widget.commentCount;
     _displayCaption = widget.caption;
+    _loadCurrentUserAdminState();
 
     if (widget.openCommentsOnOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -85,6 +88,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
   @override
   void didUpdateWidget(covariant PostDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentUserId != widget.currentUserId) {
+      _loadCurrentUserAdminState();
+    }
     if (!_isLikeUpdating &&
         _isLikedOverride == null &&
         oldWidget.likeCount != widget.likeCount) {
@@ -95,6 +101,30 @@ class _PostDetailPageState extends State<PostDetailPage> {
     }
     if (oldWidget.caption != widget.caption) {
       _displayCaption = widget.caption;
+    }
+  }
+
+  Future<void> _loadCurrentUserAdminState() async {
+    final currentUserId = widget.currentUserId;
+    if (currentUserId == null || currentUserId.isEmpty) {
+      if (mounted && _isCurrentUserAdmin) {
+        setState(() => _isCurrentUserAdmin = false);
+      }
+      return;
+    }
+
+    try {
+      final currentUser = await _databaseService.getUser(currentUserId);
+      final isAdmin = currentUser?.isAdmin ?? false;
+      if (!mounted) return;
+      if (_isCurrentUserAdmin != isAdmin) {
+        setState(() => _isCurrentUserAdmin = isAdmin);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (_isCurrentUserAdmin) {
+        setState(() => _isCurrentUserAdmin = false);
+      }
     }
   }
 
@@ -111,7 +141,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty &&
         widget.postOwnerId != null &&
-        widget.postOwnerId == widget.currentUserId;
+      (widget.postOwnerId == widget.currentUserId || _isCurrentUserAdmin);
 
     return Scaffold(
       appBar: AppBar(
@@ -328,6 +358,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
         return _buildHeaderTitleContent(
           username: username,
           avatarUrl: avatarUrl,
+          user: user,
           isClickable: true,
         );
       },
@@ -337,6 +368,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
   Widget _buildHeaderTitleContent({
     required String username,
     required String? avatarUrl,
+    UserModel? user,
     required bool isClickable,
   }) {
     final title = Row(
@@ -351,6 +383,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
         ),
         const SizedBox(width: AppSizes.sm),
         Flexible(child: Text(username, overflow: TextOverflow.ellipsis)),
+        const SizedBox(width: 4),
+        UserRoleBadges(user: user),
       ],
     );
 
@@ -691,8 +725,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                       title: Text(user.username),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
-                                        final navigator = Navigator.of(context);
-                                        final messenger = ScaffoldMessenger.of(context);
+                                        final messenger =
+                                            ScaffoldMessenger.of(this.context);
                                         try {
                                           final threadId =
                                               await _databaseService
@@ -712,7 +746,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                             caption: widget.caption,
                                           );
                                           if (!mounted) return;
-                                          navigator.pop();
+                                          Navigator.of(this.context).pop();
                                           messenger.showSnackBar(
                                             SnackBar(
                                               content: Text(

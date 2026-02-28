@@ -8,6 +8,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import 'comments_bottom_sheet.dart';
 import 'mention_text.dart';
@@ -72,6 +73,7 @@ class _PostCardState extends State<PostCard>
   bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
   bool _isHeartLooping = false;
+  bool _isCurrentUserAdmin = false;
   late String _displayCaption;
   late final AnimationController _likeFxController;
   late final Animation<double> _heartBeatScale;
@@ -118,11 +120,15 @@ class _PostCardState extends State<PostCard>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat();
+    _loadCurrentUserAdminState();
   }
 
   @override
   void didUpdateWidget(covariant PostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentUserId != widget.currentUserId) {
+      _loadCurrentUserAdminState();
+    }
     if (!_isLikeUpdating &&
         _isLikedOverride == null &&
         oldWidget.likeCount != widget.likeCount) {
@@ -139,6 +145,30 @@ class _PostCardState extends State<PostCard>
     _likeFxController.dispose();
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCurrentUserAdminState() async {
+    final currentUserId = widget.currentUserId;
+    if (currentUserId == null || currentUserId.isEmpty) {
+      if (mounted && _isCurrentUserAdmin) {
+        setState(() => _isCurrentUserAdmin = false);
+      }
+      return;
+    }
+
+    try {
+      final currentUser = await _databaseService.getUser(currentUserId);
+      final isAdmin = currentUser?.isAdmin ?? false;
+      if (!mounted) return;
+      if (_isCurrentUserAdmin != isAdmin) {
+        setState(() => _isCurrentUserAdmin = isAdmin);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (_isCurrentUserAdmin) {
+        setState(() => _isCurrentUserAdmin = false);
+      }
+    }
   }
 
   Future<void> _openComments() async {
@@ -199,8 +229,8 @@ class _PostCardState extends State<PostCard>
         widget.postId!.isNotEmpty &&
         widget.currentUserId != null &&
         widget.currentUserId!.isNotEmpty &&
-        widget.postOwnerId != null &&
-        widget.postOwnerId == widget.currentUserId;
+      widget.postOwnerId != null &&
+      (widget.postOwnerId == widget.currentUserId || _isCurrentUserAdmin);
     final screenWidth = MediaQuery.sizeOf(context).width;
     final imageHeight = Responsive.isExpanded(screenWidth)
         ? 460.0
@@ -224,7 +254,30 @@ class _PostCardState extends State<PostCard>
               onTapNoStory: widget.onOpenUserProfile,
             ),
           ),
-          title: Text(widget.username, style: textTheme.titleMedium),
+          title: StreamBuilder<UserModel?>(
+            stream: (widget.postOwnerId == null || widget.postOwnerId!.isEmpty)
+                ? Stream.value(null)
+                : _databaseService.getUserStream(widget.postOwnerId!),
+            builder: (context, snapshot) {
+              final author = snapshot.data;
+              final username = (author?.username.isNotEmpty ?? false)
+                  ? author!.username
+                  : widget.username;
+              return Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      username,
+                      style: textTheme.titleMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  UserRoleBadges(user: author),
+                ],
+              );
+            },
+          ),
           subtitle: widget.location != null
               ? Text(widget.location!, style: textTheme.bodySmall)
               : null,

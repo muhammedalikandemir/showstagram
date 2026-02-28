@@ -9,6 +9,7 @@ import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import '../../../dm/presentation/pages/dm_chat_page.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
@@ -178,7 +179,14 @@ class _UserProfilePageState extends State<UserProfilePage>
                                             ? const Icon(Icons.person_outline)
                                             : null,
                                       ),
-                                      title: Text(user.username),
+                                      title: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(child: Text(user.username, overflow: TextOverflow.ellipsis)),
+                                          const SizedBox(width: 6),
+                                          UserRoleBadges(user: user, iconSize: 14),
+                                        ],
+                                      ),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
                                         final navigator = Navigator.of(context);
@@ -339,7 +347,21 @@ class _UserProfilePageState extends State<UserProfilePage>
                 : (widget.avatarUrl ?? '');
 
             return Scaffold(
-              appBar: AppBar(title: Text(profileUsername)),
+              appBar: AppBar(
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        profileUsername,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    UserRoleBadges(user: liveUser, iconSize: 16),
+                  ],
+                ),
+              ),
               body: SafeArea(
                 child: AdaptivePageContainer(
                   builder: (context, viewportWidth) {

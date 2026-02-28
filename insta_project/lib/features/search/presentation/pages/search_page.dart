@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:insta_project/l10n/app_strings.dart';
 
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/story_aware_avatar.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/video_cover_image.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
@@ -115,13 +117,13 @@ class _SearchPageState extends State<SearchPage> {
                 padding: const EdgeInsets.all(AppSizes.md2),
                 child: Semantics(
                   textField: true,
-                  label: 'Search input',
-                  hint: 'Type to search accounts or posts',
+                  label: context.tr('search_input_label'),
+                  hint: context.tr('search_input_hint'),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (value) => setState(() => _searchQuery = value),
                     decoration: InputDecoration(
-                      hintText: 'Search',
+                      hintText: context.tr('search_placeholder'),
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: trimmedQuery.isEmpty
                           ? null
@@ -151,7 +153,7 @@ class _SearchPageState extends State<SearchPage> {
                           if (snapshot.hasError) {
                             return Center(
                               child: Text(
-                                'Arama hatası: ${snapshot.error}',
+                                '${context.tr('search_error')}: ${snapshot.error}',
                                 textAlign: TextAlign.center,
                               ),
                             );
@@ -162,8 +164,8 @@ class _SearchPageState extends State<SearchPage> {
                               .toList();
 
                           if (users.isEmpty) {
-                            return const Center(
-                              child: Text('Kullanıcı bulunamadı'),
+                            return Center(
+                              child: Text(context.tr('search_user_not_found')),
                             );
                           }
 
@@ -205,7 +207,18 @@ class _SearchPageState extends State<SearchPage> {
                                     );
                                   },
                                 ),
-                                title: Text('@$username'),
+                                title: Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        '@$username',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    UserRoleBadges(user: user),
+                                  ],
+                                ),
                                 subtitle: user.displayName.isNotEmpty
                                     ? Text(user.displayName)
                                     : null,
@@ -283,7 +296,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildExploreGrid(User? currentUser) {
     if (currentUser == null) {
-      return const Center(child: Text('Keşfet için giriş yapın'));
+      return Center(child: Text(context.tr('explore_login_required')));
     }
 
     if (_explorePosts.isEmpty && _exploreLoading) {
@@ -295,11 +308,11 @@ class _SearchPageState extends State<SearchPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Keşfette gösterilecek post yok'),
+            Text(context.tr('explore_empty')),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () => _loadExplorePosts(refresh: true),
-              child: const Text('Yenile'),
+              child: Text(context.tr('refresh')),
             ),
           ],
         ),
@@ -352,7 +365,7 @@ class _SearchPageState extends State<SearchPage> {
                               : 'user';
                       final shareDate = post.createdAt != null
                           ? _formatTimeAgo(post.createdAt!)
-                          : 'Tarih bilinmiyor';
+                          : context.tr('date_unknown');
 
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -360,10 +373,8 @@ class _SearchPageState extends State<SearchPage> {
                   if (post.mediaType == 'video') {
                     if (!post.isReadyForPlayback) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Video işleniyor. Birazdan izlenebilir olacak.',
-                          ),
+                        SnackBar(
+                          content: Text(context.tr('video_processing_wait')),
                         ),
                       );
                       return;
@@ -472,12 +483,12 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildHashtagResults(User? currentUser, String query) {
     if (currentUser == null) {
-      return const Center(child: Text('Hashtag araması için giriş yapın'));
+      return Center(child: Text(context.tr('hashtag_login_required')));
     }
 
     final hashtag = query.replaceFirst('#', '').trim().toLowerCase();
     if (hashtag.isEmpty) {
-      return const Center(child: Text('Hashtag yazın. Örnek: #flutter'));
+      return Center(child: Text(context.tr('hashtag_hint')));
     }
 
     return StreamBuilder<List<PostModel>>(
@@ -488,14 +499,16 @@ class _SearchPageState extends State<SearchPage> {
         }
         if (snapshot.hasError) {
           return Center(
-            child: Text('Hashtag sonuçları yüklenemedi: ${snapshot.error}'),
+            child: Text(
+              '${context.tr('hashtag_results_error')}: ${snapshot.error}',
+            ),
           );
         }
 
         final posts = snapshot.data ?? <PostModel>[];
         if (posts.isEmpty) {
           return Center(
-            child: Text('#$hashtag için gönderi bulunamadı'),
+            child: Text('#$hashtag ${context.tr('hashtag_posts_not_found')}'),
           );
         }
 
@@ -531,10 +544,8 @@ class _SearchPageState extends State<SearchPage> {
                   if (post.mediaType == 'video') {
                     if (!post.isReadyForPlayback) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Video işleniyor. Birazdan izlenebilir olacak.',
-                          ),
+                        SnackBar(
+                          content: Text(context.tr('video_processing_wait')),
                         ),
                       );
                       return;
@@ -561,7 +572,7 @@ class _SearchPageState extends State<SearchPage> {
                         commentCount: post.commentCount,
                         timeAgo: post.createdAt != null
                             ? _formatTimeAgo(post.createdAt!)
-                            : 'Tarih bilinmiyor',
+                          : context.tr('date_unknown'),
                         imagePaths: const [],
                         imageUrls: <String>[
                           post.isVideo

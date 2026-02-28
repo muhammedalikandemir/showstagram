@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
+import '../../../../services/admin_service.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/widgets/comments_bottom_sheet.dart';
 import '../../../feed/presentation/widgets/mention_text.dart';
@@ -43,16 +45,19 @@ class _ReelsPageState extends State<ReelsPage> {
   bool _loading = false;
   bool _hasMore = true;
   int _prefetchToken = 0;
+  bool _canModerateReels = false;
   final Map<String, Future<UserModel?>> _userFutureCache =
       <String, Future<UserModel?>>{};
 
   static final DatabaseService _databaseService = DatabaseService();
+  static final AdminService _adminService = AdminService();
 
   @override
   void initState() {
     super.initState();
     _currentReelIndex = widget.initialIndex < 0 ? 0 : widget.initialIndex;
     _pageController = PageController(initialPage: _currentReelIndex);
+    _loadModerationAccess();
     if (widget.initialReels != null) {
       _reels = List.from(widget.initialReels!);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -62,6 +67,17 @@ class _ReelsPageState extends State<ReelsPage> {
       });
     } else {
       _loadReels();
+    }
+  }
+
+  Future<void> _loadModerationAccess() async {
+    try {
+      final canModerate = await _adminService.isAdmin();
+      if (!mounted) return;
+      setState(() => _canModerateReels = canModerate);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _canModerateReels = false);
     }
   }
 
@@ -127,7 +143,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   void _prefetchAround(int index) {
     if (_reels.isEmpty) return;
-    final nextIndexes = <int>[index + 1];
+    final nextIndexes = <int>[index + 1, index + 2];
     for (final i in nextIndexes) {
       if (i >= 0 && i < _reels.length) {
         final reel = _reels[i];
@@ -216,7 +232,9 @@ class _ReelsPageState extends State<ReelsPage> {
 
   Future<void> _deleteReel(PostModel reel, int index) async {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    if (currentUserId == null || currentUserId != reel.userId) return;
+    if (currentUserId == null) return;
+    final canDelete = currentUserId == reel.userId || _canModerateReels;
+    if (!canDelete) return;
 
     final shouldDelete = await showDialog<bool>(
       context: context,
@@ -400,7 +418,17 @@ class _ReelsPageState extends State<ReelsPage> {
                                             ? const Icon(Icons.person_outline)
                                             : null,
                                       ),
-                                      title: Text(user.username),
+                                      title: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(child: Text(user.username)),
+                                          const SizedBox(width: 6),
+                                          UserRoleBadges(
+                                            user: user,
+                                            iconSize: 16,
+                                          ),
+                                        ],
+                                      ),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
                                         final navigator = Navigator.of(context);
@@ -651,6 +679,11 @@ class _ReelsPageState extends State<ReelsPage> {
                                                 fontSize: 16,
                                               ),
                                             ),
+                                            const SizedBox(width: 6),
+                                            UserRoleBadges(
+                                              user: userSnapshot.data,
+                                              iconSize: 16,
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -816,7 +849,8 @@ class _ReelsPageState extends State<ReelsPage> {
                                     child: Text('İlgilenmiyorum'),
                                   ),
                                 ];
-                                if (currentUserId == reel.userId) {
+                                if (currentUserId == reel.userId ||
+                                    _canModerateReels) {
                                   items.add(
                                     const PopupMenuItem<String>(
                                       value: 'delete_reel',
