@@ -33,6 +33,28 @@ class CommentsBottomSheet extends StatefulWidget {
     ValueChanged<int>? onCountChanged,
     double heightFactor = 0.78,
   }) async {
+    final scaffold = Scaffold.maybeOf(context);
+    if (scaffold != null) {
+      PersistentBottomSheetController? controller;
+      controller = scaffold.showBottomSheet(
+        (sheetContext) => SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * heightFactor,
+          child: CommentsBottomSheet(
+            postId: postId,
+            currentUserId: currentUserId,
+            initialCount: initialCount < 0 ? 0 : initialCount,
+            onCountChanged: onCountChanged,
+            onRequestClose: () => controller?.close(),
+          ),
+        ),
+        enableDrag: true,
+        showDragHandle: true,
+      );
+      await controller.closed;
+      return;
+    }
+
+    // Fallback: Scaffold bulunamazsa modal ile aç.
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
