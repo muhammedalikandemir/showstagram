@@ -21,6 +21,8 @@ import '../features/dm/presentation/pages/dm_inbox_page.dart';
 import '../features/feed/presentation/pages/post_detail_page.dart';
 import '../features/profile/presentation/pages/user_profile_page.dart';
 import '../features/activity/presentation/pages/activity_page.dart';
+import '../features/reels/presentation/pages/reels_page.dart';
+import '../shared/widgets/network_video_player.dart';
 import 'database_service.dart';
 
 /// Arka planda gelen mesajları işleyen top-level fonksiyon.
@@ -368,16 +370,6 @@ class NotificationService {
       _openActivity();
       return;
     }
-    final author = await _databaseService.getUser(post.userId);
-    final username = (author?.username.isNotEmpty ?? false)
-        ? author!.username
-        : (author?.displayName.isNotEmpty ?? false)
-        ? author!.displayName
-        : 'user';
-    final timeLabel = post.createdAt != null
-        ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
-        : 'now';
-    final currentUserId = _auth.currentUser?.uid;
 
     final navigator = _navigatorKey?.currentState;
     if (navigator == null) {
@@ -388,6 +380,38 @@ class NotificationService {
       };
       return;
     }
+
+    if (post.isVideo) {
+      final playbackUrl = post.effectivePlaybackUrl.trim();
+      if (playbackUrl.isNotEmpty) {
+        unawaited(
+          NetworkVideoPlayer.prefetch(playbackUrl).timeout(
+            const Duration(milliseconds: 220),
+            onTimeout: () {},
+          ),
+        );
+      }
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => ReelsPage(
+            initialReels: [post],
+            initialIndex: 0,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final author = await _databaseService.getUser(post.userId);
+    final username = (author?.username.isNotEmpty ?? false)
+        ? author!.username
+        : (author?.displayName.isNotEmpty ?? false)
+        ? author!.displayName
+        : 'user';
+    final timeLabel = post.createdAt != null
+        ? DateFormat('dd MMM yyyy • HH:mm').format(post.createdAt!)
+        : 'now';
+    final currentUserId = _auth.currentUser?.uid;
 
     navigator.push(
       MaterialPageRoute(

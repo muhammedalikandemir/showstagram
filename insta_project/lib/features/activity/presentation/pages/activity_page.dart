@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -5,9 +7,11 @@ import 'package:intl/intl.dart';
 
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/pages/post_detail_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
+import '../../../reels/presentation/pages/reels_page.dart';
 
 class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
@@ -178,7 +182,9 @@ class _ActivityPageState extends State<ActivityPage> {
     required String notificationId,
     required bool isRead,
   }) async {
-    await _markReadIfNeeded(notificationId: notificationId, isRead: isRead);
+    unawaited(
+      _markReadIfNeeded(notificationId: notificationId, isRead: isRead),
+    );
     if (!mounted) return;
 
     final type = (notif['type'] ?? '') as String;
@@ -189,6 +195,27 @@ class _ActivityPageState extends State<ActivityPage> {
 
     final post = await _db.getPostById(postId);
     if (!mounted || post == null) return;
+
+    if (post.isVideo) {
+      final playbackUrl = post.effectivePlaybackUrl.trim();
+      if (playbackUrl.isNotEmpty) {
+        unawaited(
+          NetworkVideoPlayer.prefetch(playbackUrl).timeout(
+            const Duration(milliseconds: 220),
+            onTimeout: () {},
+          ),
+        );
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ReelsPage(
+            initialReels: [post],
+            initialIndex: 0,
+          ),
+        ),
+      );
+      return;
+    }
 
     final author = await _db.getUser(post.userId);
     if (!mounted) return;
@@ -202,6 +229,18 @@ class _ActivityPageState extends State<ActivityPage> {
     final timeAgo = post.createdAt != null
         ? _formatTimeAgo(post.createdAt!)
         : 'now';
+
+    if (post.isVideo) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ReelsPage(
+            initialReels: [post],
+            initialIndex: 0,
+          ),
+        ),
+      );
+      return;
+    }
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -335,6 +374,9 @@ class _ActivityPageState extends State<ActivityPage> {
                 ? senderUser!.displayName
                 : '';
 
+            final canOpenContent =
+                (notif['postId'] ?? '').toString().trim().isNotEmpty &&
+                (type == 'like' || type == 'comment' || type == 'mention');
             return Container(
               color: isRead
                   ? null
@@ -342,6 +384,14 @@ class _ActivityPageState extends State<ActivityPage> {
                       context,
                     ).colorScheme.primary.withValues(alpha: 0.06),
               child: ListTile(
+                onTap: canOpenContent
+                    ? () => _openNotificationContent(
+                          notif: notif,
+                          currentUserId: currentUserId,
+                          notificationId: notifId,
+                          isRead: isRead,
+                        )
+                    : null,
                 onLongPress: () => _confirmAndDeleteNotification(notifId),
                 leading: GestureDetector(
                   onTap: !isSenderActive
@@ -381,27 +431,16 @@ class _ActivityPageState extends State<ActivityPage> {
                     ],
                   ),
                 ),
-                title: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: !isSenderActive
-                      ? null
-                      : () => _openNotificationContent(
-                    notif: notif,
-                    currentUserId: currentUserId,
-                    notificationId: notifId,
-                    isRead: isRead,
-                  ),
-                  child: RichText(
-                    text: TextSpan(
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      children: [
-                        TextSpan(
-                          text: '$username ',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        TextSpan(text: _textFor(notif)),
-                      ],
-                    ),
+                title: RichText(
+                  text: TextSpan(
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    children: [
+                      TextSpan(
+                        text: '$username ',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      TextSpan(text: _textFor(notif)),
+                    ],
                   ),
                 ),
                 subtitle: timeAgoStr.isNotEmpty ? Text(timeAgoStr) : null,
