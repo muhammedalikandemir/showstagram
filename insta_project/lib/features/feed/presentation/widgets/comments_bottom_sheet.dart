@@ -25,6 +25,31 @@ class CommentsBottomSheet extends StatefulWidget {
   final ValueChanged<int>? onCountChanged;
   final VoidCallback? onRequestClose;
 
+  static Future<void> openModal({
+    required BuildContext context,
+    required String postId,
+    required String currentUserId,
+    required int initialCount,
+    ValueChanged<int>? onCountChanged,
+    double heightFactor = 0.78,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * heightFactor,
+        child: CommentsBottomSheet(
+          postId: postId,
+          currentUserId: currentUserId,
+          initialCount: initialCount < 0 ? 0 : initialCount,
+          onCountChanged: onCountChanged,
+        ),
+      ),
+    );
+  }
+
   @override
   State<CommentsBottomSheet> createState() => _CommentsBottomSheetState();
 }
@@ -37,6 +62,8 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   bool _isCommentSending = false;
   int _count = 0;
   double _pullDownAccumulated = 0;
+  String _userIdsCacheKey = '';
+  Future<List<UserModel>>? _usersFuture;
 
   @override
   void initState() {
@@ -53,13 +80,14 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
           left: 16,
           right: 16,
           top: 12,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 12,
+          bottom: 12,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -120,9 +148,15 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                       .where((id) => id.isNotEmpty)
                       .toSet()
                       .toList();
+                  userIds.sort();
+                  final userIdsKey = userIds.join(',');
+                  if (_usersFuture == null || _userIdsCacheKey != userIdsKey) {
+                    _userIdsCacheKey = userIdsKey;
+                    _usersFuture = _databaseService.getUsersByIds(userIds);
+                  }
 
                   return FutureBuilder<List<UserModel>>(
-                    future: _databaseService.getUsersByIds(userIds),
+                    future: _usersFuture,
                     builder: (context, usersSnapshot) {
                       final userMap = <String, UserModel>{
                         for (final user
@@ -263,32 +297,40 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commentController,
-                    enabled: !_isCommentSending,
-                    minLines: 1,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'Yorum yaz...',
-                      border: OutlineInputBorder(),
+            AnimatedContainer(
+              duration: Duration.zero,
+              padding: EdgeInsets.only(
+                bottom: keyboardInset > 0 ? keyboardInset + 8 : 0,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _commentController,
+                      enabled: !_isCommentSending,
+                      minLines: 1,
+                      maxLines: 3,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _submitComment(),
+                      decoration: const InputDecoration(
+                        hintText: 'Yorum yaz...',
+                        border: OutlineInputBorder(),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: _isCommentSending ? null : _submitComment,
-                  icon: _isCommentSending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.send),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: _isCommentSending ? null : _submitComment,
+                    icon: _isCommentSending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.send),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -520,21 +520,16 @@ class _PostDetailPageState extends State<PostDetailPage> {
       return;
     }
 
-    await showModalBottomSheet<void>(
+    await CommentsBottomSheet.openModal(
       context: context,
-      isScrollControlled: true,
-      builder: (_) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.78,
-        child: CommentsBottomSheet(
-          postId: postId,
-          currentUserId: currentUserId,
-          initialCount: _displayCommentCount < 0 ? 0 : _displayCommentCount,
-          onCountChanged: (value) {
-            if (!mounted) return;
-            setState(() => _displayCommentCount = value < 0 ? 0 : value);
-          },
-        ),
-      ),
+      postId: postId,
+      currentUserId: currentUserId,
+      initialCount: _displayCommentCount < 0 ? 0 : _displayCommentCount,
+      onCountChanged: (value) {
+        if (!mounted) return;
+        setState(() => _displayCommentCount = value < 0 ? 0 : value);
+      },
+      heightFactor: 0.78,
     );
   }
 

@@ -113,17 +113,12 @@ class _PostCardState extends State<PostCard> {
       return;
     }
 
-    await showModalBottomSheet<void>(
+    await CommentsBottomSheet.openModal(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * 0.78,
-        child: CommentsBottomSheet(
-          postId: postId,
-          currentUserId: currentUserId,
-          initialCount: _safeCommentCount,
-        ),
-      ),
+      postId: postId,
+      currentUserId: currentUserId,
+      initialCount: _safeCommentCount,
+      heightFactor: 0.78,
     );
   }
 
