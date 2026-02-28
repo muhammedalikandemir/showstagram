@@ -102,6 +102,7 @@ class _PostCardState extends State<PostCard> {
   }
 
   Future<void> _openComments() async {
+    if (!mounted) return;
     final postId = widget.postId;
     final currentUserId = widget.currentUserId;
     if (postId == null ||
@@ -115,8 +116,8 @@ class _PostCardState extends State<PostCard> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => SizedBox(
-        height: MediaQuery.of(context).size.height * 0.78,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.of(sheetContext).size.height * 0.78,
         child: CommentsBottomSheet(
           postId: postId,
           currentUserId: currentUserId,

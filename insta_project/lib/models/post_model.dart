@@ -51,6 +51,7 @@ class PostModel {
   /// Firestore document'ten PostModel oluştur
   factory PostModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    final rawPostId = (data['postId'] ?? '').toString().trim();
     final rawLikes = data['likes'];
     final rawCommentCount = data['commentCount'];
     final likes = rawLikes is int ? rawLikes : 0;
@@ -74,7 +75,7 @@ class PostModel {
             : 'ready';
 
     return PostModel(
-      postId: data['postId'] ?? doc.id,
+      postId: rawPostId.isNotEmpty ? rawPostId : doc.id,
       userId: data['userId'] ?? '',
       imageUrl: imageUrl,
       imageFullUrl: imageFullUrl,

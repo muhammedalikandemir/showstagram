@@ -1166,43 +1166,63 @@ class DatabaseService {
     required String userId,
     required String text,
   }) async {
+    if (postId.trim().isEmpty || userId.trim().isEmpty) {
+      throw Exception('Yorum için gerekli bilgiler eksik');
+    }
+    final trimmedText = text.trim();
+    if (trimmedText.isEmpty) {
+      throw Exception('Yorum metni boş olamaz');
+    }
+
     try {
       final commentRef = _firestore.collection('comments').doc();
       final postRef = _firestore.collection('posts').doc(postId);
-      final batch = _firestore.batch();
-      batch.set(commentRef, {
+
+      // Kritik adım: Yorumu mutlaka kaydet.
+      await commentRef.set({
         'commentId': commentRef.id,
         'postId': postId,
         'userId': userId,
-        'text': text,
+        'text': trimmedText,
         'likes': 0,
         'createdAt': FieldValue.serverTimestamp(),
       });
-      batch.update(postRef, {'commentCount': FieldValue.increment(1)});
-      await batch.commit();
 
-      // Bildirim gönder
-      final postDoc = await _firestore.collection('posts').doc(postId).get();
-      final postOwnerId = postDoc.data()?['userId'] as String?;
-      if (postOwnerId != null) {
-        await _createNotification(
-          recipientId: postOwnerId,
-          senderId: userId,
-          type: 'comment',
-          postId: postId,
-          commentText: text,
-        );
-      }
+      // Sayaç güncelleme best-effort: başarısız olsa da yorum gönderimi başarısız sayılmaz.
+      try {
+        await postRef.update({
+          'commentCount': FieldValue.increment(1),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      } catch (_) {}
 
-      await _notifyMentions(
-        senderId: userId,
-        text: text,
-        postId: postId,
-        mentionSource: 'comment',
-        excludeRecipientIds: postOwnerId != null
-            ? <String>{postOwnerId}
-            : const <String>{},
-      );
+      // Bildirim ve mentionlar da best-effort.
+      try {
+        final postSnap = await postRef.get();
+        if (postSnap.exists) {
+          final postData = postSnap.data() ?? <String, dynamic>{};
+          final postOwnerId = (postData['userId'] ?? '').toString().trim();
+          if (postOwnerId.isNotEmpty && postOwnerId != userId) {
+            await _createNotification(
+              recipientId: postOwnerId,
+              senderId: userId,
+              type: 'comment',
+              postId: postId,
+              commentText: trimmedText,
+            );
+          }
+
+          await _notifyMentions(
+            senderId: userId,
+            text: trimmedText,
+            postId: postId,
+            mentionSource: 'comment',
+            excludeRecipientIds: {
+              if (postOwnerId.isNotEmpty) postOwnerId,
+            },
+          );
+        }
+      } catch (_) {}
 
       return commentRef.id;
     } catch (e) {
