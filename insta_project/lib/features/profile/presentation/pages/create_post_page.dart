@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:video_player/video_player.dart';
@@ -55,6 +56,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
   static const int _maxCaptionLength = 50;
   static const Duration _maxVideoDuration = Duration(seconds: 20);
   static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
+  static const CropAspectRatio _fixedPostAspectRatio = CropAspectRatio(
+    ratioX: 4,
+    ratioY: 5,
+  );
   static const Set<String> _supportedVideoExtensions = <String>{
     '.mp4',
     '.m4v',
@@ -69,6 +74,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
   XFile? _selectedMedia;
   String _selectedMediaType = 'image';
   Uint8List? _previewBytes;
+  Uint8List? _selectedImageBytes;
   bool _isUploading = false;
 
   @override
@@ -78,15 +84,36 @@ class _CreatePostPageState extends State<CreatePostPage> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final picked = await _imagePicker.pickImage(source: source);
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      _selectedMedia = picked;
-      _selectedMediaType = 'image';
-      _previewBytes = bytes;
-    });
+    try {
+      final picked = await _imagePicker.pickImage(source: source);
+      if (picked == null) return;
+
+      XFile effectiveFile = picked;
+      try {
+        final cropped = await _cropPickedImage(picked);
+        if (cropped == null) return;
+        effectiveFile = cropped;
+      } catch (_) {
+        // Cropper açılmazsa akışı kırma; orijinal görselle devam et.
+      }
+
+      final bytes = await effectiveFile.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _selectedMedia = effectiveFile;
+        _selectedMediaType = 'image';
+        _previewBytes = bytes;
+        _selectedImageBytes = bytes;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fotoğraf seçilemedi: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _pickVideo(ImageSource source) async {
@@ -113,7 +140,34 @@ class _CreatePostPageState extends State<CreatePostPage> {
       _selectedMedia = picked;
       _selectedMediaType = 'video';
       _previewBytes = null;
+      _selectedImageBytes = null;
     });
+  }
+
+  Future<XFile?> _cropPickedImage(XFile picked) async {
+    if (kIsWeb) return picked;
+    final croppedFile = await ImageCropper().cropImage(
+      sourcePath: picked.path,
+      aspectRatio: _fixedPostAspectRatio,
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 95,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Fotoğrafı Kırp',
+          lockAspectRatio: true,
+          hideBottomControls: true,
+          initAspectRatio: CropAspectRatioPreset.original,
+        ),
+        IOSUiSettings(
+          title: 'Fotoğrafı Kırp',
+          aspectRatioLockEnabled: true,
+          resetAspectRatioEnabled: false,
+          rotateButtonsHidden: false,
+        ),
+      ],
+    );
+    if (croppedFile == null) return null;
+    return XFile(croppedFile.path);
   }
 
   void _openSourceSelector() {
@@ -213,7 +267,8 @@ class _CreatePostPageState extends State<CreatePostPage> {
       int videoHeight = 0;
 
       if (_selectedMediaType == 'image') {
-        final originalBytes = await _selectedMedia!.readAsBytes();
+        final originalBytes =
+            _selectedImageBytes ?? await _selectedMedia!.readAsBytes();
         final compressed = await Future.wait([
           _compressImageBytes(
             originalBytes,
