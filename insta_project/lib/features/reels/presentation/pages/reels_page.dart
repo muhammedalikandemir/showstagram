@@ -18,6 +18,7 @@ class ReelsPage extends StatefulWidget {
     this.openedFromUserProfile = false,
     this.sourceProfileUserId,
     this.isTabActive = true,
+    this.onBackConsumed,
   });
 
   final List<PostModel>? initialReels;
@@ -25,6 +26,7 @@ class ReelsPage extends StatefulWidget {
   final bool openedFromUserProfile;
   final String? sourceProfileUserId;
   final bool isTabActive;
+  final VoidCallback? onBackConsumed;
 
   @override
   State<ReelsPage> createState() => _ReelsPageState();
@@ -35,6 +37,7 @@ class _ReelsPageState extends State<ReelsPage> {
   bool _isMuted = false;
   int _currentReelIndex = 0;
   DateTime? _currentReelStartedAt;
+  PersistentBottomSheetController? _commentsSheetController;
 
   // Pagination state
   List<PostModel> _reels = [];
@@ -458,6 +461,7 @@ class _ReelsPageState extends State<ReelsPage> {
 
   @override
   void dispose() {
+    _commentsSheetController?.close();
     _flushCurrentReelWatchSignal();
     _pageController.dispose();
     super.dispose();
@@ -465,14 +469,25 @@ class _ReelsPageState extends State<ReelsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: widget.initialReels != null
-            ? _buildReelsView(_reels)
-            : _reels.isEmpty && _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _buildReelsView(_reels),
+    return PopScope(
+      canPop: _commentsSheetController == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final controller = _commentsSheetController;
+        if (controller != null) {
+          widget.onBackConsumed?.call();
+          controller.close();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: widget.initialReels != null
+              ? _buildReelsView(_reels)
+              : _reels.isEmpty && _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _buildReelsView(_reels),
+        ),
       ),
     );
   }
@@ -725,9 +740,15 @@ class _ReelsPageState extends State<ReelsPage> {
                               onPressed: currentUserId == null
                                   ? null
                                   : () {
+                                      final openedController =
+                                          _commentsSheetController;
+                                      if (openedController != null) {
+                                        openedController.close();
+                                        return;
+                                      }
                                       final scaffold = Scaffold.maybeOf(context);
                                       if (scaffold == null) return;
-                                      scaffold.showBottomSheet(
+                                      final controller = scaffold.showBottomSheet(
                                         (sheetContext) => SizedBox(
                                           height:
                                               MediaQuery.of(sheetContext).size.height *
@@ -736,11 +757,33 @@ class _ReelsPageState extends State<ReelsPage> {
                                             postId: reel.postId,
                                             currentUserId: currentUserId,
                                             initialCount: reel.commentCount,
+                                            onRequestClose: () {
+                                              final controller =
+                                                  _commentsSheetController;
+                                              if (controller != null) {
+                                                controller.close();
+                                              }
+                                            },
                                           ),
                                         ),
                                         enableDrag: true,
                                         showDragHandle: true,
                                       );
+                                      if (mounted) {
+                                        setState(() {
+                                          _commentsSheetController = controller;
+                                        });
+                                      } else {
+                                        _commentsSheetController = controller;
+                                      }
+                                      controller.closed.then((_) {
+                                        if (!mounted) return;
+                                        if (_commentsSheetController == controller) {
+                                          setState(() {
+                                            _commentsSheetController = null;
+                                          });
+                                        }
+                                      });
                                     },
                               icon: const Icon(
                                 Icons.chat_bubble_outline,

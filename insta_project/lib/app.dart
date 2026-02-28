@@ -102,6 +102,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late int _currentIndex;
   int _activityUnreadCount = 0;
+  bool _suppressNextBackToHome = false;
 
   final _db = DatabaseService();
   StreamSubscription<int>? _activityCountSub;
@@ -110,7 +111,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     return [
       const HomePage(),
       const SearchPage(),
-      ReelsPage(isTabActive: _currentIndex == 2),
+      ReelsPage(
+        isTabActive: _currentIndex == 2,
+        onBackConsumed: () {
+          _suppressNextBackToHome = true;
+        },
+      ),
       const ActivityPage(),
       const ProfilePage(),
     ];
@@ -168,6 +174,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (_suppressNextBackToHome) {
+          _suppressNextBackToHome = false;
+          return;
+        }
         if (_currentIndex != 0 && mounted) {
           setState(() {
             _currentIndex = 0;

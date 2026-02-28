@@ -16,22 +16,27 @@ class CommentsBottomSheet extends StatefulWidget {
     required this.currentUserId,
     required this.initialCount,
     this.onCountChanged,
+    this.onRequestClose,
   });
 
   final String postId;
   final String currentUserId;
   final int initialCount;
   final ValueChanged<int>? onCountChanged;
+  final VoidCallback? onRequestClose;
 
   @override
   State<CommentsBottomSheet> createState() => _CommentsBottomSheetState();
 }
 
 class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
+  static const double _dismissDragDistance = 68;
   final DatabaseService _databaseService = DatabaseService();
   final TextEditingController _commentController = TextEditingController();
+  final ScrollController _commentsScrollController = ScrollController();
   bool _isCommentSending = false;
   int _count = 0;
+  double _pullDownAccumulated = 0;
 
   @override
   void initState() {
@@ -42,6 +47,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   @override
   void dispose() {
     _commentController.dispose();
+    _commentsScrollController.dispose();
     super.dispose();
   }
 
@@ -74,9 +80,11 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: StreamBuilder<List<Map<String, dynamic>>>(
-                stream: _databaseService.getComments(widget.postId),
-                builder: (context, snapshot) {
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _handleCommentsScrollNotification,
+                child: StreamBuilder<List<Map<String, dynamic>>>(
+                  stream: _databaseService.getComments(widget.postId),
+                  builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(
                       child: CircularProgressIndicator(strokeWidth: 2),
@@ -95,7 +103,16 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                   final comments = snapshot.data ?? <Map<String, dynamic>>[];
                   _syncCount(comments.length);
                   if (comments.isEmpty) {
-                    return const Center(child: Text('Henüz yorum yok'));
+                    return ListView(
+                      controller: _commentsScrollController,
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      children: const [
+                        SizedBox(height: 120),
+                        Center(child: Text('Henüz yorum yok')),
+                      ],
+                    );
                   }
 
                   final userIds = comments
@@ -114,127 +131,135 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                       };
 
                       return ListView.separated(
-                        itemCount: comments.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final comment = comments[index];
-                          final commenterId = (comment['userId'] ?? '')
-                              .toString();
-                          final commenter = userMap[commenterId];
-                          final commenterName =
-                              (commenter?.username.isNotEmpty ?? false)
-                              ? commenter!.username
-                              : (commenter?.displayName.isNotEmpty ?? false)
-                              ? commenter!.displayName
-                              : 'user';
-                          final text = (comment['text'] ?? '').toString();
-                          final timeText = _formatCommentTime(
-                            comment['createdAt'],
-                          );
-                          final commentId = (comment['commentId'] ?? '')
-                              .toString();
-                          final canDelete = commenterId == widget.currentUserId;
-                          final avatarUrl =
-                              (commenter?.photoUrl.isNotEmpty ?? false)
-                              ? commenter!.photoUrl
-                              : null;
+                          controller: _commentsScrollController,
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          itemCount: comments.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final comment = comments[index];
+                            final commenterId = (comment['userId'] ?? '')
+                                .toString();
+                            final commenter = userMap[commenterId];
+                            final commenterName =
+                                (commenter?.username.isNotEmpty ?? false)
+                                ? commenter!.username
+                                : (commenter?.displayName.isNotEmpty ?? false)
+                                ? commenter!.displayName
+                                : 'user';
+                            final text = (comment['text'] ?? '').toString();
+                            final timeText = _formatCommentTime(
+                              comment['createdAt'],
+                            );
+                            final commentId = (comment['commentId'] ?? '')
+                                .toString();
+                            final canDelete =
+                                commenterId == widget.currentUserId;
+                            final avatarUrl =
+                                (commenter?.photoUrl.isNotEmpty ?? false)
+                                ? commenter!.photoUrl
+                                : null;
 
-                          return GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onLongPress: canDelete && commentId.isNotEmpty
-                                ? () => _onCommentLongPress(commentId)
-                                : null,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                GestureDetector(
-                                  onTap: commenterId.isEmpty
-                                      ? null
-                                      : () => _openUserProfile(
-                                          commenterId: commenterId,
-                                          username: commenterName,
-                                          avatarUrl: avatarUrl,
-                                        ),
-                                  child: StoryAwareAvatar(
-                                    userId: commenterId,
-                                    username: commenterName,
-                                    avatarUrl: avatarUrl,
-                                    radius: 14,
-                                    onTapNoStory: commenterId.isEmpty
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: canDelete && commentId.isNotEmpty
+                                  ? () => _onCommentLongPress(commentId)
+                                  : null,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  GestureDetector(
+                                    onTap: commenterId.isEmpty
                                         ? null
                                         : () => _openUserProfile(
-                                              commenterId: commenterId,
-                                              username: commenterName,
-                                              avatarUrl: avatarUrl,
-                                            ),
+                                            commenterId: commenterId,
+                                            username: commenterName,
+                                            avatarUrl: avatarUrl,
+                                          ),
+                                    child: StoryAwareAvatar(
+                                      userId: commenterId,
+                                      username: commenterName,
+                                      avatarUrl: avatarUrl,
+                                      radius: 14,
+                                      onTapNoStory: commenterId.isEmpty
+                                          ? null
+                                          : () => _openUserProfile(
+                                                commenterId: commenterId,
+                                                username: commenterName,
+                                                avatarUrl: avatarUrl,
+                                              ),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Wrap(
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          GestureDetector(
-                                            onTap: commenterId.isEmpty
-                                                ? null
-                                                : () => _openUserProfile(
-                                                    commenterId: commenterId,
-                                                    username: commenterName,
-                                                    avatarUrl: avatarUrl,
-                                                  ),
-                                            child: Text(
-                                              commenterName,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            GestureDetector(
+                                              onTap: commenterId.isEmpty
+                                                  ? null
+                                                  : () => _openUserProfile(
+                                                      commenterId: commenterId,
+                                                      username: commenterName,
+                                                      avatarUrl: avatarUrl,
+                                                    ),
+                                              child: Text(
+                                                commenterName,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                              ),
                                             ),
-                                          ),
-                                          Text(
-                                            ' ',
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium,
-                                          ),
-                                          MentionText(
-                                            text: text,
-                                            style: Theme.of(
-                                              context,
-                                            ).textTheme.bodyMedium,
-                                            currentUserId: widget.currentUserId,
-                                            sourcePostId: widget.postId,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        timeText,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: AppColors.mutedText,
+                                            Text(
+                                              ' ',
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
                                             ),
-                                      ),
-                                    ],
+                                            MentionText(
+                                              text: text,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodyMedium,
+                                              currentUserId:
+                                                  widget.currentUserId,
+                                              sourcePostId: widget.postId,
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          timeText,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: AppColors.mutedText,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
+                                ],
+                              ),
+                            );
+                          },
+                        );
                     },
                   );
                 },
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -269,6 +294,52 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
         ),
       ),
     );
+  }
+
+  bool _handleCommentsScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+
+    final isAtTop =
+        notification.metrics.pixels <= notification.metrics.minScrollExtent;
+    if (!isAtTop) {
+      _pullDownAccumulated = 0;
+      return false;
+    }
+
+    if (notification is ScrollUpdateNotification &&
+        notification.dragDetails != null &&
+        (notification.scrollDelta ?? 0) < 0) {
+      _pullDownAccumulated += -(notification.scrollDelta ?? 0);
+      if (_pullDownAccumulated >= _dismissDragDistance) {
+        _pullDownAccumulated = 0;
+        _requestClose();
+      }
+      return false;
+    }
+
+    if (notification is OverscrollNotification &&
+        notification.dragDetails != null &&
+        notification.overscroll < 0) {
+      _pullDownAccumulated += -notification.overscroll;
+      if (_pullDownAccumulated >= _dismissDragDistance) {
+        _pullDownAccumulated = 0;
+        _requestClose();
+      }
+    } else if (notification is ScrollEndNotification) {
+      _pullDownAccumulated = 0;
+    }
+
+    return false;
+  }
+
+  void _requestClose() {
+    if (!mounted) return;
+    final customClose = widget.onRequestClose;
+    if (customClose != null) {
+      customClose();
+      return;
+    }
+    Navigator.of(context).maybePop();
   }
 
   void _syncCount(int newCount) {
