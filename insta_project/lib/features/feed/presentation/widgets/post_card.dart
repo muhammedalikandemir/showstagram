@@ -634,8 +634,8 @@ class _PostCardState extends State<PostCard>
       animation: _commentFxController,
       builder: (context, _) {
         return SizedBox(
-          width: 26,
-          height: 26,
+          width: 27,
+          height: 27,
           child: CustomPaint(
             painter: _RazorTonguePainter(
               progress: _commentFxController.value,
@@ -1520,21 +1520,34 @@ class _RazorTonguePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
+    final t = progress;
     final outline = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35
+      ..strokeWidth = 1.1
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
-      ..color = strokeColor;
+      ..color = strokeColor.withValues(alpha: 0.9);
+
+    final mouthCavity = Path()
+      ..moveTo(w * 0.18, h * 0.50)
+      ..quadraticBezierTo(w * 0.22, h * 0.20, w * 0.50, h * 0.22)
+      ..quadraticBezierTo(w * 0.78, h * 0.20, w * 0.82, h * 0.50)
+      ..quadraticBezierTo(w * 0.76, h * 0.90, w * 0.50, h * 0.92)
+      ..quadraticBezierTo(w * 0.24, h * 0.90, w * 0.18, h * 0.50)
+      ..close();
+    canvas.drawPath(
+      mouthCavity,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF020103),
+    );
 
     final upperLip = Path()
-      ..moveTo(w * 0.08, h * 0.49)
-      ..quadraticBezierTo(w * 0.20, h * 0.28, w * 0.37, h * 0.36)
-      ..quadraticBezierTo(w * 0.50, h * 0.19, w * 0.63, h * 0.36)
-      ..quadraticBezierTo(w * 0.80, h * 0.28, w * 0.92, h * 0.49)
-      ..quadraticBezierTo(w * 0.76, h * 0.42, w * 0.63, h * 0.45)
-      ..quadraticBezierTo(w * 0.50, h * 0.40, w * 0.37, h * 0.45)
-      ..quadraticBezierTo(w * 0.24, h * 0.42, w * 0.08, h * 0.49)
+      ..moveTo(w * 0.23, h * 0.34)
+      ..quadraticBezierTo(w * 0.35, h * 0.26, w * 0.50, h * 0.32)
+      ..quadraticBezierTo(w * 0.65, h * 0.26, w * 0.77, h * 0.34)
+      ..quadraticBezierTo(w * 0.65, h * 0.43, w * 0.50, h * 0.40)
+      ..quadraticBezierTo(w * 0.35, h * 0.43, w * 0.23, h * 0.34)
       ..close();
     canvas.drawPath(
       upperLip,
@@ -1543,16 +1556,17 @@ class _RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF5E7B), Color(0xFFD20F2C), Color(0xFF760010)],
-        ).createShader(Rect.fromLTWH(w * 0.05, h * 0.20, w * 0.90, h * 0.34)),
+          colors: [Color(0xFFFF2F46), Color(0xFFB10018), Color(0xFF4C0008)],
+        ).createShader(Rect.fromLTWH(w * 0.22, h * 0.26, w * 0.56, h * 0.18)),
     );
     canvas.drawPath(upperLip, outline);
 
     final lowerLip = Path()
-      ..moveTo(w * 0.12, h * 0.53)
-      ..quadraticBezierTo(w * 0.50, h * 0.90, w * 0.88, h * 0.53)
-      ..quadraticBezierTo(w * 0.66, h * 0.64, w * 0.50, h * 0.67)
-      ..quadraticBezierTo(w * 0.34, h * 0.64, w * 0.12, h * 0.53)
+      ..moveTo(w * 0.22, h * 0.69)
+      ..quadraticBezierTo(w * 0.33, h * 0.84, w * 0.50, h * 0.86)
+      ..quadraticBezierTo(w * 0.67, h * 0.84, w * 0.78, h * 0.69)
+      ..quadraticBezierTo(w * 0.64, h * 0.73, w * 0.50, h * 0.76)
+      ..quadraticBezierTo(w * 0.36, h * 0.73, w * 0.22, h * 0.69)
       ..close();
     canvas.drawPath(
       lowerLip,
@@ -1561,122 +1575,106 @@ class _RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF6A84), Color(0xFFD01934), Color(0xFF850518)],
-        ).createShader(Rect.fromLTWH(w * 0.10, h * 0.49, w * 0.80, h * 0.42)),
+          colors: [Color(0xFFFF4058), Color(0xFFB70019), Color(0xFF5A000A)],
+        ).createShader(Rect.fromLTWH(w * 0.21, h * 0.69, w * 0.58, h * 0.18)),
     );
     canvas.drawPath(lowerLip, outline);
 
-    final mouthRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.20, h * 0.42, w * 0.60, h * 0.24),
-      Radius.circular(w * 0.12),
-    );
-    canvas.drawRRect(
-      mouthRect,
+    final toothPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xFFFFFFFF);
+    final toothShade = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.55
+      ..color = const Color(0xFF200206).withValues(alpha: 0.7);
+
+    for (final x in [0.33, 0.40, 0.47, 0.54, 0.61, 0.68]) {
+      final tooth = RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * (x - 0.025), h * 0.40, w * 0.05, h * 0.09),
+        Radius.circular(w * 0.015),
+      );
+      canvas.drawRRect(tooth, toothPaint);
+      canvas.drawRRect(tooth, toothShade);
+    }
+    for (final x in [0.33, 0.40, 0.47, 0.54, 0.61, 0.68]) {
+      final tooth = RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * (x - 0.025), h * 0.70, w * 0.05, h * 0.09),
+        Radius.circular(w * 0.015),
+      );
+      canvas.drawRRect(tooth, toothPaint);
+      canvas.drawRRect(tooth, toothShade);
+    }
+
+    final upperLeftFang = Path()
+      ..moveTo(w * 0.28, h * 0.42)
+      ..lineTo(w * 0.24, h * 0.57)
+      ..lineTo(w * 0.32, h * 0.45)
+      ..close();
+    final upperRightFang = Path()
+      ..moveTo(w * 0.72, h * 0.42)
+      ..lineTo(w * 0.76, h * 0.57)
+      ..lineTo(w * 0.68, h * 0.45)
+      ..close();
+    canvas.drawPath(upperLeftFang, toothPaint);
+    canvas.drawPath(upperRightFang, toothPaint);
+    canvas.drawPath(upperLeftFang, toothShade);
+    canvas.drawPath(upperRightFang, toothShade);
+
+    final tongue = Path()
+      ..moveTo(w * 0.40, h * 0.73)
+      ..quadraticBezierTo(w * 0.50, h * 0.63, w * 0.60, h * 0.73)
+      ..quadraticBezierTo(w * 0.56, h * 0.79, w * 0.50, h * 0.81)
+      ..quadraticBezierTo(w * 0.44, h * 0.79, w * 0.40, h * 0.73)
+      ..close();
+    canvas.drawPath(
+      tongue,
       Paint()
         ..style = PaintingStyle.fill
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF090909), Color(0xFF2A0006), Color(0xFF47000D)],
-        ).createShader(Rect.fromLTWH(w * 0.20, h * 0.42, w * 0.60, h * 0.24)),
+          colors: [Color(0xFFFF2C47), Color(0xFFCF001C), Color(0xFF6A000D)],
+        ).createShader(Rect.fromLTWH(w * 0.39, h * 0.63, w * 0.22, h * 0.19)),
     );
 
-    final toothPaint = Paint()
-      ..style = PaintingStyle.fill
-      ..color = const Color(0xFFF7F8FA);
-    final toothOutline = Paint()
+    final sideGlow = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8
-      ..color = strokeColor.withValues(alpha: 0.82);
-
-    for (final dx in [0.30, 0.40, 0.50, 0.60, 0.70]) {
-      final tooth = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * (dx - 0.03), h * 0.42, w * 0.055, h * 0.11),
-        Radius.circular(w * 0.012),
-      );
-      canvas.drawRRect(tooth, toothPaint);
-      canvas.drawRRect(tooth, toothOutline);
-    }
-
-    final leftFang = Path()
-      ..moveTo(w * 0.36, h * 0.48)
-      ..lineTo(w * 0.32, h * 0.70)
-      ..lineTo(w * 0.41, h * 0.52)
-      ..close();
-    final rightFang = Path()
-      ..moveTo(w * 0.64, h * 0.48)
-      ..lineTo(w * 0.68, h * 0.70)
-      ..lineTo(w * 0.59, h * 0.52)
-      ..close();
-    canvas.drawPath(leftFang, toothPaint);
-    canvas.drawPath(rightFang, toothPaint);
-    canvas.drawPath(leftFang, toothOutline);
-    canvas.drawPath(rightFang, toothOutline);
-
-    final smileCut = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3
-      ..color = const Color(0xFF2F0008).withValues(alpha: 0.92);
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.18, h * 0.36, w * 0.64, h * 0.45),
-      0.25,
-      2.64,
-      false,
-      smileCut,
+      ..strokeWidth = 1.4
+      ..color = const Color(0xFFD1001E).withValues(alpha: 0.88);
+    canvas.drawLine(
+      Offset(w * 0.23, h * 0.54),
+      Offset(w * 0.20, h * 0.79),
+      sideGlow,
     );
-
-    final lipHighlight = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = Colors.white.withValues(alpha: 0.36);
-    canvas.drawArc(
-      Rect.fromLTWH(w * 0.16, h * 0.32, w * 0.68, h * 0.26),
-      3.25,
-      2.0,
-      false,
-      lipHighlight,
+    canvas.drawLine(
+      Offset(w * 0.77, h * 0.54),
+      Offset(w * 0.80, h * 0.79),
+      sideGlow,
     );
 
     final bloodPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = const Color(0xFFD7001E);
-    final t = progress;
-    final drip1 = 0.08 + (t * 0.18);
-    final drip2 = 0.06 + (((t + 0.35) % 1.0) * 0.16);
-    final drip3 = 0.07 + (((t + 0.70) % 1.0) * 0.17);
+      ..color = const Color(0xFFD1001E);
+    final dripA = 0.09 + (t * 0.18);
+    final dripB = 0.07 + (((t + 0.32) % 1.0) * 0.16);
+    final dripC = 0.06 + (((t + 0.68) % 1.0) * 0.15);
 
-    void drawDrip(double x, double yTop, double len, double r) {
+    void drip(double x, double y, double len, double r) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(x - (r * 0.36), yTop, r * 0.72, len),
-          Radius.circular(r * 0.4),
+          Rect.fromLTWH(x - r * 0.34, y, r * 0.68, len),
+          Radius.circular(r * 0.34),
         ),
         bloodPaint,
       );
-      canvas.drawCircle(Offset(x, yTop + len + r * 0.5), r, bloodPaint);
-      canvas.drawCircle(
-        Offset(x - (r * 0.2), yTop + len + r * 0.3),
-        r * 0.28,
-        Paint()
-          ..style = PaintingStyle.fill
-          ..color = Colors.white.withValues(alpha: 0.32),
-      );
+      canvas.drawCircle(Offset(x, y + len + r * 0.52), r, bloodPaint);
     }
 
-    drawDrip(w * 0.31, h * 0.66, h * drip1, w * 0.048);
-    drawDrip(w * 0.50, h * 0.67, h * drip2, w * 0.044);
-    drawDrip(w * 0.69, h * 0.66, h * drip3, w * 0.046);
-
-    canvas.drawCircle(Offset(w * 0.29, h * 0.66), w * 0.020, bloodPaint);
-    canvas.drawCircle(Offset(w * 0.71, h * 0.66), w * 0.020, bloodPaint);
-
-    canvas.drawRRect(
-      mouthRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = strokeColor.withValues(alpha: 0.88),
-    );
+    drip(w * 0.43, h * 0.80, h * dripA, w * 0.036);
+    drip(w * 0.50, h * 0.82, h * dripB, w * 0.040);
+    drip(w * 0.57, h * 0.80, h * dripC, w * 0.034);
+    drip(w * 0.24, h * 0.76, h * (0.04 + t * 0.08), w * 0.020);
+    drip(w * 0.76, h * 0.76, h * (0.04 + ((t + 0.5) % 1.0) * 0.08), w * 0.020);
   }
 
   @override
