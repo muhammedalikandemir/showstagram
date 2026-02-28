@@ -175,9 +175,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
-          children: pages,
+        body: TweenAnimationBuilder<double>(
+          key: ValueKey<int>(_currentIndex),
+          tween: Tween<double>(begin: 0.985, end: 1.0),
+          duration: const Duration(milliseconds: 170),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value.clamp(0.92, 1.0),
+              child: Transform.scale(scale: value, child: child),
+            );
+          },
+          child: IndexedStack(
+            index: _currentIndex,
+            children: pages,
+          ),
         ),
         bottomNavigationBar: AppBottomNavBar(
           currentIndex: _currentIndex,

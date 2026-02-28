@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -44,7 +45,7 @@ class _ActivityPageState extends State<ActivityPage> {
   IconData _iconFor(String type) {
     switch (type) {
       case 'like':
-        return Icons.favorite;
+        return CupertinoIcons.heart_fill;
       case 'follow':
         return Icons.person_add;
       case 'unfollow':

@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:insta_project/l10n/app_strings.dart';
 
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
@@ -38,13 +40,18 @@ class _HomePageState extends State<HomePage> {
     for (final post in posts) {
       if (_trackedImpressionPostIds.contains(post.postId)) continue;
       _trackedImpressionPostIds.add(post.postId);
-      await _databaseService.trackFeedEvent(
-        userId: currentUserId,
-        eventType: 'impression',
-        postId: post.postId,
-        targetUserId: post.userId,
-        source: 'home_feed',
-      );
+      try {
+        await _databaseService.trackFeedEvent(
+          userId: currentUserId,
+          eventType: 'impression',
+          postId: post.postId,
+          targetUserId: post.userId,
+          source: 'home_feed',
+        );
+      } catch (e) {
+        // Feed event tracking must never crash UI.
+        debugPrint('[HomeFeed] track impression skipped: $e');
+      }
     }
   }
 
@@ -73,12 +80,16 @@ class _HomePageState extends State<HomePage> {
       }
 
       if (currentUser != null && userId != null && userId.isNotEmpty) {
-        await _databaseService.trackFeedEvent(
-          userId: currentUser.uid,
-          eventType: 'open_profile',
-          targetUserId: userId,
-          source: 'home_feed',
-        );
+        try {
+          await _databaseService.trackFeedEvent(
+            userId: currentUser.uid,
+            eventType: 'open_profile',
+            targetUserId: userId,
+            source: 'home_feed',
+          );
+        } catch (e) {
+          debugPrint('[HomeFeed] track open_profile skipped: $e');
+        }
         if (!context.mounted) return;
       }
 
@@ -154,50 +165,99 @@ class _HomePageState extends State<HomePage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Showstagram', style: textTheme.headlineSmall),
                       Row(
                         children: [
-                          IconButton(
-                            tooltip: context.tr('likes'),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const ActivityPage(),
-                                ),
-                              );
-                            },
-                            icon: currentUser == null
-                                ? const Icon(Icons.favorite_border)
-                                : StreamBuilder<int>(
-                                    stream:
-                                        _databaseService.getUnreadNotificationCount(
-                                      currentUser.uid,
-                                    ),
-                                    builder: (context, snapshot) {
-                                      final unreadCount = snapshot.data ?? 0;
-                                      return Badge(
-                                        isLabelVisible: unreadCount > 0,
-                                        label: Text(
-                                          unreadCount > 99
-                                              ? '99+'
-                                              : '$unreadCount',
-                                          style: const TextStyle(fontSize: 10),
-                                        ),
-                                        child: const Icon(Icons.favorite_border),
-                                      );
-                                    },
-                                  ),
+                          Text(
+                            'Showstagram',
+                            style: textTheme.headlineSmall?.copyWith(
+                              fontSize: 33,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.4,
+                            ),
                           ),
-                          IconButton(
-                            tooltip: context.tr('messages'),
-                            onPressed: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const DmInboxPage(),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.send_outlined),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Container(
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? AppColors.glassDark
+                                  : Colors.black.withValues(alpha: 0.04),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color:
+                                    Theme.of(context).brightness == Brightness.dark
+                                    ? AppColors.glassStroke.withValues(alpha: 0.32)
+                                    : Colors.black.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: IconButton(
+                              tooltip: context.tr('likes'),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ActivityPage(),
+                                  ),
+                                );
+                              },
+                              icon: currentUser == null
+                                  ? const Icon(CupertinoIcons.heart)
+                                  : StreamBuilder<int>(
+                                      stream:
+                                          _databaseService.getUnreadNotificationCount(
+                                        currentUser.uid,
+                                      ),
+                                      builder: (context, snapshot) {
+                                        final unreadCount = snapshot.data ?? 0;
+                                        return Badge(
+                                          isLabelVisible: unreadCount > 0,
+                                          label: Text(
+                                            unreadCount > 99
+                                                ? '99+'
+                                                : '$unreadCount',
+                                            style: const TextStyle(fontSize: 10),
+                                          ),
+                                          child: const Icon(CupertinoIcons.heart),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).brightness == Brightness.dark
+                                  ? AppColors.glassDark
+                                  : Colors.black.withValues(alpha: 0.04),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color:
+                                    Theme.of(context).brightness == Brightness.dark
+                                    ? AppColors.glassStroke.withValues(alpha: 0.32)
+                                    : Colors.black.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: IconButton(
+                              tooltip: context.tr('messages'),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const DmInboxPage(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.send_outlined),
+                            ),
                           ),
                         ],
                       ),

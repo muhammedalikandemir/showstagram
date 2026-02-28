@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:image_picker/image_picker.dart';
@@ -90,7 +91,7 @@ class _ProfilePageState extends State<ProfilePage>
                   onTap: () => go(const SavedPostsPage()),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.favorite_outline),
+                  leading: const Icon(CupertinoIcons.heart),
                   title: Text(context.tr('liked_posts')),
                   onTap: () => go(const LikedPostsPage()),
                 ),

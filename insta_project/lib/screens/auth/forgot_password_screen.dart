@@ -160,19 +160,39 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               filled: true,
               fillColor: themeProvider.textFieldColor,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                 borderSide: BorderSide.none,
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                 borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                 borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
               ),
               errorBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                 borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -199,7 +219,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 backgroundColor: themeProvider.buttonColor,
                 foregroundColor: themeProvider.buttonTextColor,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                 ),
                 elevation: 0,
                 shadowColor: themeProvider.primaryColor.withValues(alpha: 0.2),
@@ -310,7 +335,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: themeProvider.surfaceColor,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
             border: Border.all(color: themeProvider.borderColor),
           ),
           child: Row(
@@ -342,7 +372,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               backgroundColor: themeProvider.buttonColor,
               foregroundColor: themeProvider.buttonTextColor,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
               ),
               elevation: 0,
             ),

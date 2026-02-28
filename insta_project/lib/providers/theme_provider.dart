@@ -55,22 +55,22 @@ class ThemeProvider with ChangeNotifier {
   }
   
   // Light Theme Colors
-  static const Color lightBackground = Colors.white;
+  static const Color lightBackground = Color(0xFFF9FAFF);
   static const Color lightSurface = Color(0xFFFAFAFA);
-  static const Color lightPrimary = Colors.black;
-  static const Color lightSecondary = Color(0xFF666666);
-  static const Color lightTextField = Color(0xFFF5F5F5);
-  static const Color lightBorder = Color(0xFFE0E0E0);
-  static const Color lightFocusBorder = Colors.black;
+  static const Color lightPrimary = Color(0xFF1B2030);
+  static const Color lightSecondary = Color(0xFF67718B);
+  static const Color lightTextField = Color(0xFFF1F4FB);
+  static const Color lightBorder = Color(0xFFDCE2F0);
+  static const Color lightFocusBorder = Color(0xFF8B5CFF);
   
   // Dark Theme Colors
-  static const Color darkBackground = Color(0xFF121212);
-  static const Color darkSurface = Color(0xFF1E1E1E);
-  static const Color darkPrimary = Colors.white;
-  static const Color darkSecondary = Color(0xFFB0B0B0);
-  static const Color darkTextField = Color(0xFF2A2A2A);
-  static const Color darkBorder = Color(0xFF3A3A3A);
-  static const Color darkFocusBorder = Colors.white;
+  static const Color darkBackground = Color(0xFF0B0D12);
+  static const Color darkSurface = Color(0xFF11141B);
+  static const Color darkPrimary = Color(0xFFF5F7FF);
+  static const Color darkSecondary = Color(0xFFA3ADC2);
+  static const Color darkTextField = Color(0xFF1A2030);
+  static const Color darkBorder = Color(0xFF273147);
+  static const Color darkFocusBorder = Color(0xFF18E0FF);
   
   // Current theme colors
   Color get backgroundColor => _isDarkMode ? darkBackground : lightBackground;
@@ -82,10 +82,12 @@ class ThemeProvider with ChangeNotifier {
   Color get focusBorderColor => _isDarkMode ? darkFocusBorder : lightFocusBorder;
   
   // Icon colors
-  Color get iconColor => _isDarkMode ? const Color(0xFF9E9E9E) : const Color(0xFF757575);
+  Color get iconColor =>
+      _isDarkMode ? const Color(0xFFA8B2C8) : const Color(0xFF7482A4);
   
   // Button colors
-  Color get buttonColor => _isDarkMode ? Colors.white : Colors.black;
+  Color get buttonColor =>
+      _isDarkMode ? const Color(0xFF18E0FF) : const Color(0xFF8B5CFF);
   Color get buttonTextColor => _isDarkMode ? Colors.black : Colors.white;
   
   // Error color

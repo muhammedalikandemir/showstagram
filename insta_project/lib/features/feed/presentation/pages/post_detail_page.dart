@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -396,7 +397,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
             ? null
             : () => _toggleLikeWithBackend(currentLiked: isLiked),
         icon: Icon(
-          isLiked ? Icons.favorite : Icons.favorite_border,
+          isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
           color: isLiked ? Colors.red : null,
         ),
       );
@@ -415,7 +416,9 @@ class _PostDetailPageState extends State<PostDetailPage> {
               ? null
               : () => _toggleLikeWithBackend(currentLiked: effectiveIsLiked),
           icon: Icon(
-            effectiveIsLiked ? Icons.favorite : Icons.favorite_border,
+            effectiveIsLiked
+                ? CupertinoIcons.heart_fill
+                : CupertinoIcons.heart,
             color: effectiveIsLiked ? Colors.red : null,
           ),
         );
@@ -688,8 +691,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                       title: Text(user.username),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
-                                        final messenger =
-                                            ScaffoldMessenger.of(this.context);
+                                        final navigator = Navigator.of(context);
+                                        final messenger = ScaffoldMessenger.of(context);
                                         try {
                                           final threadId =
                                               await _databaseService
@@ -709,7 +712,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
                                             caption: widget.caption,
                                           );
                                           if (!mounted) return;
-                                          Navigator.of(this.context).pop();
+                                          navigator.pop();
                                           messenger.showSnackBar(
                                             SnackBar(
                                               content: Text(

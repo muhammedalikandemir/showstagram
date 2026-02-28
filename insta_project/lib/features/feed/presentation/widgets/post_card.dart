@@ -60,18 +60,22 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends State<PostCard>
+    with TickerProviderStateMixin {
   static const int _maxCaptionLength = 50;
   final DatabaseService _databaseService = DatabaseService();
   late final PageController _pageController;
   int _currentPage = 0;
   bool? _isLikedOverride;
   late int _displayLikeCount;
-  bool _isLikeAnimating = false;
   bool _isLikeUpdating = false;
   bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
+  bool _isHeartLooping = false;
   late String _displayCaption;
+  late final AnimationController _likeFxController;
+  late final Animation<double> _heartBeatScale;
+  late final AnimationController _commentFxController;
   int get _safeCommentCount => widget.commentCount < 0 ? 0 : widget.commentCount;
 
   @override
@@ -80,6 +84,40 @@ class _PostCardState extends State<PostCard> {
     _pageController = PageController();
     _displayLikeCount = widget.likeCount;
     _displayCaption = widget.caption;
+    _likeFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 980),
+    );
+    _heartBeatScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.1)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 14,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.1, end: 0.94)
+            .chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 0.94, end: 1.04)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.04, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 12,
+      ),
+      TweenSequenceItem(
+        tween: ConstantTween<double>(1.0),
+        weight: 54,
+      ),
+    ]).animate(_likeFxController);
+    _commentFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
   }
 
   @override
@@ -97,6 +135,8 @@ class _PostCardState extends State<PostCard> {
 
   @override
   void dispose() {
+    _commentFxController.dispose();
+    _likeFxController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -361,6 +401,7 @@ class _PostCardState extends State<PostCard> {
     required int pageCount,
     required VoidCallback? onLikeTap,
   }) {
+    _syncLikedHeartbeat(isLiked);
     final countStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
       fontWeight: FontWeight.w700,
     );
@@ -380,18 +421,10 @@ class _PostCardState extends State<PostCard> {
                   button: true,
                   toggled: isLiked,
                   label: isLiked ? 'Unlike post' : 'Like post',
-                  child: AnimatedScale(
-                    scale: _isLikeAnimating ? 1.25 : 1.0,
-                    duration: const Duration(milliseconds: 170),
-                    curve: Curves.easeOutBack,
-                    child: IconButton(
-                      tooltip: 'Like post',
-                      onPressed: onLikeTap,
-                      icon: Icon(
-                        isLiked ? Icons.favorite : Icons.favorite_border,
-                        color: isLiked ? Colors.red : null,
-                      ),
-                    ),
+                  child: IconButton(
+                    tooltip: 'Like post',
+                    onPressed: onLikeTap,
+                    icon: _buildLikeIcon(isLiked: isLiked),
                   ),
                 ),
               ),
@@ -402,7 +435,7 @@ class _PostCardState extends State<PostCard> {
                 icon: IconButton(
                   tooltip: 'Open comments',
                   onPressed: _openComments,
-                  icon: const Icon(Icons.chat_bubble_outline),
+                  icon: _buildSharpTongueCommentIcon(),
                 ),
               ),
               const SizedBox(width: 4),
@@ -447,6 +480,131 @@ class _PostCardState extends State<PostCard> {
         ),
       ],
     );
+  }
+
+  Widget _buildLikeIcon({required bool isLiked}) {
+    final iconColor = Theme.of(context).iconTheme.color ?? Colors.black;
+    final drips = CurvedAnimation(
+      parent: _likeFxController,
+      curve: const Interval(0.08, 0.34, curve: Curves.easeInOut),
+    );
+
+    return AnimatedBuilder(
+      animation: _likeFxController,
+      builder: (context, _) {
+        final dripOpacity = (1.0 - drips.value).clamp(0.0, 1.0) * 0.95;
+        return Transform.scale(
+          scale: isLiked ? _heartBeatScale.value : 1.0,
+          child: SizedBox(
+            width: 30,
+            height: 38,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                _buildHeartGlyph(isLiked, iconColor),
+                if (_likeFxController.value >= 0.08 &&
+                    _likeFxController.value <= 0.34 &&
+                    isLiked) ...[
+                  Positioned(
+                    bottom: -5 - (drips.value * 11),
+                    left: 10.5,
+                    child: Opacity(
+                      opacity: dripOpacity,
+                      child: _drop(size: 5.2),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -4 - (drips.value * 13),
+                    right: 8.5,
+                    child: Opacity(
+                      opacity: dripOpacity * 0.84,
+                      child: _drop(size: 4.4),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -2 - (drips.value * 9),
+                    left: 14.0,
+                    child: Opacity(
+                      opacity: dripOpacity * 0.72,
+                      child: _drop(size: 3.8),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -3 - (drips.value * 15),
+                    right: 12.5,
+                    child: Opacity(
+                      opacity: dripOpacity * 0.66,
+                      child: _drop(size: 3.2),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeartGlyph(bool isLiked, Color iconColor) {
+    return SizedBox(
+      width: 24,
+      height: 28,
+      child: CustomPaint(
+        painter: _AnatomicalHeartPainter(
+          isFilled: isLiked,
+          iconColor: iconColor,
+          beat: _likeFxController.value,
+        ),
+      ),
+    );
+  }
+
+  Widget _drop({required double size}) {
+    return Container(
+      width: size,
+      height: size * 1.24,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE0172B),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(size),
+          bottom: Radius.circular(size * 0.6),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSharpTongueCommentIcon() {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _commentFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 26,
+          height: 26,
+          child: CustomPaint(
+            painter: _RazorTonguePainter(
+              progress: _commentFxController.value,
+              strokeColor: color,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _syncLikedHeartbeat(bool isLiked) {
+    if (isLiked && !_isHeartLooping) {
+      _isHeartLooping = true;
+      _likeFxController.repeat();
+      return;
+    }
+    if (!isLiked && _isHeartLooping) {
+      _isHeartLooping = false;
+      _likeFxController.stop();
+      _likeFxController.value = 0;
+    }
   }
 
   Widget _buildIconWithCount({
@@ -616,12 +774,7 @@ class _PostCardState extends State<PostCard> {
     setState(() {
       _isLikedOverride = targetLiked;
       _displayLikeCount += targetLiked ? 1 : -1;
-      _isLikeAnimating = true;
       _isLikeUpdating = true;
-    });
-    Future<void>.delayed(const Duration(milliseconds: 180), () {
-      if (!mounted) return;
-      setState(() => _isLikeAnimating = false);
     });
 
     if (!hasLikeBackend) {
@@ -817,8 +970,10 @@ class _PostCardState extends State<PostCard> {
                                       title: Text(user.username),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
-                                        final messenger =
-                                            ScaffoldMessenger.of(this.context);
+                                        final navigator = Navigator.of(context);
+                                        final messenger = ScaffoldMessenger.of(
+                                          context,
+                                        );
                                         try {
                                           final threadId =
                                               await _databaseService
@@ -840,7 +995,7 @@ class _PostCardState extends State<PostCard> {
                                             caption: widget.caption,
                                           );
                                           if (!mounted) return;
-                                          Navigator.of(this.context).pop();
+                                          navigator.pop();
                                           messenger.showSnackBar(
                                             SnackBar(
                                               content: Text(
@@ -1053,5 +1208,427 @@ class _PostCardState extends State<PostCard> {
     } finally {
       if (mounted) setState(() => _isPostActionLoading = false);
     }
+  }
+}
+
+class _AnatomicalHeartPainter extends CustomPainter {
+  _AnatomicalHeartPainter({
+    required this.isFilled,
+    required this.iconColor,
+    required this.beat,
+  });
+
+  final bool isFilled;
+  final Color iconColor;
+  final double beat;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final mainPath = Path()
+      ..moveTo(w * 0.53, h * 0.97)
+      ..cubicTo(w * 0.24, h * 0.88, w * 0.09, h * 0.61, w * 0.17, h * 0.37)
+      ..cubicTo(w * 0.21, h * 0.25, w * 0.35, h * 0.18, w * 0.47, h * 0.33)
+      ..cubicTo(w * 0.52, h * 0.18, w * 0.73, h * 0.13, w * 0.86, h * 0.28)
+      ..cubicTo(w * 0.98, h * 0.43, w * 0.93, h * 0.67, w * 0.80, h * 0.79)
+      ..cubicTo(w * 0.71, h * 0.88, w * 0.63, h * 0.93, w * 0.53, h * 0.97)
+      ..close();
+    final gradient = isFilled
+        ? const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFFF8A96),
+              Color(0xFFD42036),
+              Color(0xFF70020D),
+            ],
+            stops: [0.0, 0.43, 1.0],
+          )
+        : const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFE8E8E8),
+              Color(0xFF838383),
+              Color(0xFF242424),
+            ],
+            stops: [0.0, 0.52, 1.0],
+          );
+
+    canvas.drawPath(
+      mainPath.shift(Offset(w * 0.012, h * 0.016)),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = Colors.black.withValues(alpha: 0.28),
+    );
+
+    final base = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = gradient.createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawPath(mainPath, base);
+
+    canvas.save();
+    canvas.clipPath(mainPath);
+    final rightShade = Path()
+      ..moveTo(w * 0.54, h * 0.08)
+      ..cubicTo(w * 0.79, h * 0.19, w * 0.94, h * 0.43, w * 0.84, h * 0.95)
+      ..lineTo(w * 1.05, h * 1.05)
+      ..lineTo(w * 1.05, 0)
+      ..close();
+    canvas.drawPath(
+      rightShade,
+      Paint()..color = Colors.black.withValues(alpha: 0.26),
+    );
+
+    for (int i = 0; i < 10; i++) {
+      final y = h * (0.16 + i * 0.055);
+      canvas.drawLine(
+        Offset(w * 0.20, y),
+        Offset(w * 0.86, y + h * 0.03),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.06)
+          ..strokeWidth = 0.8,
+      );
+    }
+
+    final shine = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = Colors.white.withValues(alpha: 0.15 + (0.06 * (1 - beat)));
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.34, h * 0.42)
+        ..quadraticBezierTo(w * 0.43, h * 0.35, w * 0.49, h * 0.45),
+      shine,
+    );
+
+    final vein = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.05
+      ..color = isFilled
+          ? const Color(0xFF3D0108).withValues(alpha: 0.72)
+          : Colors.black.withValues(alpha: 0.66);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.52, h * 0.46)
+        ..lineTo(w * 0.47, h * 0.61)
+        ..lineTo(w * 0.38, h * 0.73),
+      vein,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.57, h * 0.46)
+        ..lineTo(w * 0.63, h * 0.58)
+        ..lineTo(w * 0.69, h * 0.67),
+      vein,
+    );
+    canvas.restore();
+
+    final vesselColor = isFilled ? const Color(0xFF5A0911) : const Color(0xFF333333);
+    final vesselPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = vesselColor;
+
+    _drawVesselStump(
+      canvas,
+      center: Offset(w * 0.37, h * 0.16),
+      width: w * 0.11,
+      height: h * 0.19,
+      angle: -0.48,
+      paint: vesselPaint,
+    );
+    _drawVesselStump(
+      canvas,
+      center: Offset(w * 0.50, h * 0.10),
+      width: w * 0.12,
+      height: h * 0.24,
+      angle: -0.02,
+      paint: vesselPaint,
+    );
+    _drawVesselStump(
+      canvas,
+      center: Offset(w * 0.63, h * 0.15),
+      width: w * 0.10,
+      height: h * 0.16,
+      angle: 0.36,
+      paint: vesselPaint,
+    );
+
+    _drawChain(canvas, w, h, isFilled: isFilled);
+  }
+
+  void _drawVesselStump(
+    Canvas canvas, {
+    required Offset center,
+    required double width,
+    required double height,
+    required double angle,
+    required Paint paint,
+  }) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: width, height: height),
+      Radius.circular(width * 0.45),
+    );
+    canvas.drawRRect(rect, paint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(0, -height * 0.48),
+          width: width * 0.74,
+          height: height * 0.20,
+        ),
+        Radius.circular(width * 0.3),
+      ),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = Colors.black.withValues(alpha: 0.12),
+    );
+    canvas.restore();
+  }
+
+  void _drawChain(Canvas canvas, double w, double h, {required bool isFilled}) {
+    final linkStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.45
+      ..color = isFilled ? const Color(0xFF2B0A0F) : const Color(0xFF181818);
+    final linkHighlight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.62
+      ..color = Colors.white.withValues(alpha: isFilled ? 0.20 : 0.24);
+
+    void drawStrand({
+      required Offset start,
+      required Offset end,
+      required int links,
+    }) {
+      for (int i = 0; i < links; i++) {
+        final t = links == 1 ? 0.0 : i / (links - 1);
+        final cx = start.dx + (end.dx - start.dx) * t;
+        final cy = start.dy + (end.dy - start.dy) * t;
+        final isEven = i.isEven;
+
+        canvas.save();
+        canvas.translate(cx, cy);
+        canvas.rotate(isEven ? 0.62 : -0.62);
+        final link = Rect.fromCenter(
+          center: Offset.zero,
+          width: w * 0.15,
+          height: h * 0.11,
+        );
+        canvas.drawOval(link, linkStroke);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(-w * 0.008, -h * 0.006),
+            width: w * 0.12,
+            height: h * 0.08,
+          ),
+          linkHighlight,
+        );
+        canvas.restore();
+      }
+    }
+
+    drawStrand(
+      start: Offset(w * 0.14, h * 0.50),
+      end: Offset(w * 0.88, h * 0.58),
+      links: 6,
+    );
+    drawStrand(
+      start: Offset(w * 0.15, h * 0.58),
+      end: Offset(w * 0.83, h * 0.47),
+      links: 6,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AnatomicalHeartPainter oldDelegate) {
+    return oldDelegate.isFilled != isFilled ||
+        oldDelegate.iconColor != iconColor ||
+        oldDelegate.beat != beat;
+  }
+}
+
+class _RazorTonguePainter extends CustomPainter {
+  _RazorTonguePainter({
+    required this.progress,
+    required this.strokeColor,
+  });
+
+  final double progress;
+  final Color strokeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = strokeColor;
+
+    final upperLip = Path()
+      ..moveTo(w * 0.08, h * 0.49)
+      ..quadraticBezierTo(w * 0.20, h * 0.28, w * 0.37, h * 0.36)
+      ..quadraticBezierTo(w * 0.50, h * 0.19, w * 0.63, h * 0.36)
+      ..quadraticBezierTo(w * 0.80, h * 0.28, w * 0.92, h * 0.49)
+      ..quadraticBezierTo(w * 0.76, h * 0.42, w * 0.63, h * 0.45)
+      ..quadraticBezierTo(w * 0.50, h * 0.40, w * 0.37, h * 0.45)
+      ..quadraticBezierTo(w * 0.24, h * 0.42, w * 0.08, h * 0.49)
+      ..close();
+    canvas.drawPath(
+      upperLip,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFF5E7B), Color(0xFFD20F2C), Color(0xFF760010)],
+        ).createShader(Rect.fromLTWH(w * 0.05, h * 0.20, w * 0.90, h * 0.34)),
+    );
+    canvas.drawPath(upperLip, outline);
+
+    final lowerLip = Path()
+      ..moveTo(w * 0.12, h * 0.53)
+      ..quadraticBezierTo(w * 0.50, h * 0.90, w * 0.88, h * 0.53)
+      ..quadraticBezierTo(w * 0.66, h * 0.64, w * 0.50, h * 0.67)
+      ..quadraticBezierTo(w * 0.34, h * 0.64, w * 0.12, h * 0.53)
+      ..close();
+    canvas.drawPath(
+      lowerLip,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFF6A84), Color(0xFFD01934), Color(0xFF850518)],
+        ).createShader(Rect.fromLTWH(w * 0.10, h * 0.49, w * 0.80, h * 0.42)),
+    );
+    canvas.drawPath(lowerLip, outline);
+
+    final mouthRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(w * 0.20, h * 0.42, w * 0.60, h * 0.24),
+      Radius.circular(w * 0.12),
+    );
+    canvas.drawRRect(
+      mouthRect,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF090909), Color(0xFF2A0006), Color(0xFF47000D)],
+        ).createShader(Rect.fromLTWH(w * 0.20, h * 0.42, w * 0.60, h * 0.24)),
+    );
+
+    final toothPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xFFF7F8FA);
+    final toothOutline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = strokeColor.withValues(alpha: 0.82);
+
+    for (final dx in [0.30, 0.40, 0.50, 0.60, 0.70]) {
+      final tooth = RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * (dx - 0.03), h * 0.42, w * 0.055, h * 0.11),
+        Radius.circular(w * 0.012),
+      );
+      canvas.drawRRect(tooth, toothPaint);
+      canvas.drawRRect(tooth, toothOutline);
+    }
+
+    final leftFang = Path()
+      ..moveTo(w * 0.36, h * 0.48)
+      ..lineTo(w * 0.32, h * 0.70)
+      ..lineTo(w * 0.41, h * 0.52)
+      ..close();
+    final rightFang = Path()
+      ..moveTo(w * 0.64, h * 0.48)
+      ..lineTo(w * 0.68, h * 0.70)
+      ..lineTo(w * 0.59, h * 0.52)
+      ..close();
+    canvas.drawPath(leftFang, toothPaint);
+    canvas.drawPath(rightFang, toothPaint);
+    canvas.drawPath(leftFang, toothOutline);
+    canvas.drawPath(rightFang, toothOutline);
+
+    final smileCut = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..color = const Color(0xFF2F0008).withValues(alpha: 0.92);
+    canvas.drawArc(
+      Rect.fromLTWH(w * 0.18, h * 0.36, w * 0.64, h * 0.45),
+      0.25,
+      2.64,
+      false,
+      smileCut,
+    );
+
+    final lipHighlight = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..color = Colors.white.withValues(alpha: 0.36);
+    canvas.drawArc(
+      Rect.fromLTWH(w * 0.16, h * 0.32, w * 0.68, h * 0.26),
+      3.25,
+      2.0,
+      false,
+      lipHighlight,
+    );
+
+    final bloodPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xFFD7001E);
+    final t = progress;
+    final drip1 = 0.08 + (t * 0.18);
+    final drip2 = 0.06 + (((t + 0.35) % 1.0) * 0.16);
+    final drip3 = 0.07 + (((t + 0.70) % 1.0) * 0.17);
+
+    void drawDrip(double x, double yTop, double len, double r) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x - (r * 0.36), yTop, r * 0.72, len),
+          Radius.circular(r * 0.4),
+        ),
+        bloodPaint,
+      );
+      canvas.drawCircle(Offset(x, yTop + len + r * 0.5), r, bloodPaint);
+      canvas.drawCircle(
+        Offset(x - (r * 0.2), yTop + len + r * 0.3),
+        r * 0.28,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = Colors.white.withValues(alpha: 0.32),
+      );
+    }
+
+    drawDrip(w * 0.31, h * 0.66, h * drip1, w * 0.048);
+    drawDrip(w * 0.50, h * 0.67, h * drip2, w * 0.044);
+    drawDrip(w * 0.69, h * 0.66, h * drip3, w * 0.046);
+
+    canvas.drawCircle(Offset(w * 0.29, h * 0.66), w * 0.020, bloodPaint);
+    canvas.drawCircle(Offset(w * 0.71, h * 0.66), w * 0.020, bloodPaint);
+
+    canvas.drawRRect(
+      mouthRect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = strokeColor.withValues(alpha: 0.88),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RazorTonguePainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.strokeColor != strokeColor;
   }
 }

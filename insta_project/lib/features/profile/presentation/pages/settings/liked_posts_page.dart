@@ -2,6 +2,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../models/post_model.dart';
@@ -92,7 +93,7 @@ class _LikedPostsPageState extends State<LikedPostsPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.favorite_outline, size: 64, color: Colors.grey),
+                  Icon(CupertinoIcons.heart, size: 64, color: Colors.grey),
                   SizedBox(height: 12),
                   Text('Henüz beğenilen post yok'),
                 ],

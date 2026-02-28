@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/post_model.dart';
@@ -401,8 +403,8 @@ class _ReelsPageState extends State<ReelsPage> {
                                       title: Text(user.username),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
-                                        final messenger =
-                                            ScaffoldMessenger.of(this.context);
+                                        final navigator = Navigator.of(context);
+                                        final messenger = ScaffoldMessenger.of(context);
                                         try {
                                           final threadId =
                                               await _databaseService
@@ -422,7 +424,7 @@ class _ReelsPageState extends State<ReelsPage> {
                                             caption: reel.caption,
                                           );
                                           if (!mounted) return;
-                                          Navigator.of(this.context).pop();
+                                          navigator.pop();
                                           messenger.showSnackBar(
                                             SnackBar(
                                               content: Text(
@@ -573,99 +575,132 @@ class _ReelsPageState extends State<ReelsPage> {
                       ? userSnapshot.data!.username
                       : 'user';
                   return Container(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withValues(alpha: 0.70),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              InkWell(
-                                borderRadius: BorderRadius.circular(24),
-                                onTap: () {
-                                  _openReelOwnerProfile(
-                                    userId: reel.userId,
-                                    username: username,
-                                    avatarUrl: userSnapshot.data?.photoUrl,
-                                  );
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 4,
-                                    horizontal: 2,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(
+                                sigmaX: 10,
+                                sigmaY: 10,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.44),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.14),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 14,
-                                        backgroundImage:
-                                            (userSnapshot.data?.photoUrl.isNotEmpty ??
-                                                    false)
-                                                ? NetworkImage(
-                                                    userSnapshot.data!.photoUrl,
-                                                  )
-                                                : null,
-                                        child: (userSnapshot.data?.photoUrl
-                                                        .isNotEmpty ??
-                                                    false)
-                                            ? null
-                                            : const Icon(
-                                                Icons.person,
-                                                size: 16,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(24),
+                                      onTap: () {
+                                        _openReelOwnerProfile(
+                                          userId: reel.userId,
+                                          username: username,
+                                          avatarUrl: userSnapshot.data?.photoUrl,
+                                        );
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 2,
+                                          horizontal: 2,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 14,
+                                              backgroundImage:
+                                                  (userSnapshot
+                                                              .data
+                                                              ?.photoUrl
+                                                              .isNotEmpty ??
+                                                          false)
+                                                      ? NetworkImage(
+                                                          userSnapshot
+                                                              .data!
+                                                              .photoUrl,
+                                                        )
+                                                      : null,
+                                              child: (userSnapshot
+                                                              .data
+                                                              ?.photoUrl
+                                                              .isNotEmpty ??
+                                                          false)
+                                                  ? null
+                                                  : const Icon(
+                                                      Icons.person,
+                                                      size: 16,
+                                                    ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              '@$username',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 16,
                                               ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        '@$username',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 16,
+                                            ),
+                                          ],
                                         ),
                                       ),
+                                    ),
+                                    if (reel.caption.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 6),
+                                      MentionText(
+                                        text: reel.caption,
+                                        currentUserId: currentUserId,
+                                        sourcePostId: reel.postId,
+                                        style: const TextStyle(color: Colors.white),
+                                        mentionStyle: const TextStyle(
+                                          color: Color(0xFF8FEFFF),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        hashtagStyle: const TextStyle(
+                                          color: Color(0xFF18E0FF),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
-                              if (reel.caption.trim().isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                MentionText(
-                                  text: reel.caption,
-                                  currentUserId: currentUserId,
-                                  sourcePostId: reel.postId,
-                                  style: const TextStyle(color: Colors.white),
-                                  mentionStyle: const TextStyle(
-                                    color: Color(0xFF90CAF9),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  hashtagStyle: const TextStyle(
-                                    color: Color(0xFFFFE082),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(
+                              sigmaX: 9,
+                              sigmaY: 9,
+                            ),
+                            child: Container(
+                              width: 56,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.40),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                             if (currentUserId != null)
                               StreamBuilder<bool>(
                                 stream: _databaseService.isPostLiked(
@@ -698,15 +733,15 @@ class _ReelsPageState extends State<ReelsPage> {
                                     },
                                     icon: Icon(
                                       isLiked
-                                          ? Icons.favorite
-                                          : Icons.favorite_border,
+                                          ? CupertinoIcons.heart_fill
+                                          : CupertinoIcons.heart,
                                       color: isLiked ? Colors.redAccent : Colors.white,
                                     ),
                                   );
                                 },
                               )
                             else
-                              const Icon(Icons.favorite_border, color: Colors.white),
+                              const Icon(CupertinoIcons.heart, color: Colors.white),
                             StreamBuilder<int>(
                               stream: _databaseService.getPostLikeCount(reel.postId),
                               builder: (context, likeSnapshot) {
@@ -792,7 +827,10 @@ class _ReelsPageState extends State<ReelsPage> {
                                 return items;
                               },
                             ),
-                          ],
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),

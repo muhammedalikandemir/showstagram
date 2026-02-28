@@ -94,11 +94,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 90,
                             height: 90,
                             decoration: BoxDecoration(
-                              color: themeProvider.primaryColor,
+                              color: themeProvider.buttonColor,
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: themeProvider.primaryColor.withValues(alpha: 0.3),
+                                  color: themeProvider.buttonColor.withValues(alpha: 0.35),
                                   blurRadius: 20,
                                   offset: const Offset(0, 8),
                                 ),
@@ -112,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   return Icon(
                                     Icons.camera_alt,
                                     size: 40,
-                                    color: themeProvider.buttonTextColor,
+                                    color: themeProvider.buttonTextColor.withValues(alpha: 0.95),
                                   );
                                 },
                               ),
@@ -130,7 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w900,
-                      color: themeProvider.primaryColor,
+                      color: themeProvider.buttonColor,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -158,19 +158,39 @@ class _LoginScreenState extends State<LoginScreen> {
                       filled: true,
                       fillColor: themeProvider.textFieldColor,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
                       ),
                       errorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -214,19 +234,39 @@ class _LoginScreenState extends State<LoginScreen> {
                       filled: true,
                       fillColor: themeProvider.textFieldColor,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide.none,
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.borderColor, width: 1),
                       ),
                       focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.focusBorderColor, width: 2),
                       ),
                       errorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(12),
+                          bottomLeft: Radius.circular(12),
+                          bottomRight: Radius.circular(20),
+                        ),
                         borderSide: BorderSide(color: themeProvider.errorColor, width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -262,7 +302,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         backgroundColor: themeProvider.buttonColor,
                         foregroundColor: themeProvider.buttonTextColor,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(24),
+                            topRight: Radius.circular(14),
+                            bottomLeft: Radius.circular(14),
+                            bottomRight: Radius.circular(24),
+                          ),
                         ),
                         elevation: 0,
                       ),
@@ -301,7 +346,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       context.tr('forgot_password'),
                       style: TextStyle(
-                        color: themeProvider.primaryColor,
+                        color: themeProvider.buttonColor,
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                       ),
@@ -361,7 +406,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           context.tr('sign_up'),
                           style: TextStyle(
-                            color: themeProvider.primaryColor,
+                            color: themeProvider.buttonColor,
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                           ),
