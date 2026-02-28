@@ -173,9 +173,10 @@ class _PostCardState extends State<PostCard> {
         ? 400.0
         : 360.0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return RepaintBoundary(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         ListTile(
           onTap: widget.onOpenUserProfile,
           leading: Semantics(
@@ -318,7 +319,8 @@ class _PostCardState extends State<PostCard> {
           ),
         ),
         const SizedBox(height: AppSizes.lg - AppSizes.sm2),
-      ],
+        ],
+      ),
     );
   }
 
@@ -560,6 +562,9 @@ class _PostCardState extends State<PostCard> {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
+          memCacheWidth: 1080,
+          memCacheHeight: 1080,
+          filterQuality: FilterQuality.low,
           placeholder: (context, url) => Container(
             color: index.isEven
                 ? AppColors.imagePlaceholder

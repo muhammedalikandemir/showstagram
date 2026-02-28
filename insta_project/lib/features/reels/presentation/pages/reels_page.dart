@@ -17,12 +17,14 @@ class ReelsPage extends StatefulWidget {
     this.initialIndex = 0,
     this.openedFromUserProfile = false,
     this.sourceProfileUserId,
+    this.isTabActive = true,
   });
 
   final List<PostModel>? initialReels;
   final int initialIndex;
   final bool openedFromUserProfile;
   final String? sourceProfileUserId;
+  final bool isTabActive;
 
   @override
   State<ReelsPage> createState() => _ReelsPageState();
@@ -521,12 +523,13 @@ class _ReelsPageState extends State<ReelsPage> {
                 key: ValueKey<String>(reel.postId),
                 videoUrl: reel.effectivePlaybackUrl,
                 thumbnailUrl: reel.effectivePosterUrl,
-                isPlaybackAllowed: index == _currentReelIndex,
+                isPlaybackAllowed:
+                    widget.isTabActive && index == _currentReelIndex,
                 autoPlay: true,
                 looping: true,
                 fit: BoxFit.contain,
                 muted: _isMuted,
-                tapBehavior: NetworkVideoTapBehavior.toggleMute,
+                tapBehavior: NetworkVideoTapBehavior.togglePlay,
                 showPlayOverlay: false,
                 showMuteBadge: false,
                 onInitialized: () {
@@ -721,19 +724,22 @@ class _ReelsPageState extends State<ReelsPage> {
                             IconButton(
                               onPressed: currentUserId == null
                                   ? null
-                                  : () async {
-                                      await showModalBottomSheet<void>(
-                                        context: context,
-                                        isScrollControlled: true,
-                                        builder: (_) => SizedBox(
+                                  : () {
+                                      final scaffold = Scaffold.maybeOf(context);
+                                      if (scaffold == null) return;
+                                      scaffold.showBottomSheet(
+                                        (sheetContext) => SizedBox(
                                           height:
-                                              MediaQuery.of(context).size.height * 0.78,
+                                              MediaQuery.of(sheetContext).size.height *
+                                              0.62,
                                           child: CommentsBottomSheet(
                                             postId: reel.postId,
                                             currentUserId: currentUserId,
                                             initialCount: reel.commentCount,
                                           ),
                                         ),
+                                        enableDrag: true,
+                                        showDragHandle: true,
                                       );
                                     },
                               icon: const Icon(

@@ -306,59 +306,44 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    return StreamBuilder<List<String>>(
-      stream: _databaseService.getFollowing(currentUser.uid),
-      builder: (context, followingSnapshot) {
-        final followingIds = (followingSnapshot.data ?? <String>[]).toSet();
+    final sortedPosts = _explorePosts
+        .where((post) => post.imageUrl.isNotEmpty)
+        .toList();
+    final reelPosts = sortedPosts
+        .where((post) => post.mediaType == 'video' && post.isReadyForPlayback)
+        .toList();
+    final authorIds = sortedPosts.map((post) => post.userId).toSet().toList();
 
-        final posts = _explorePosts
-            .where((post) => post.imageUrl.isNotEmpty)
-            .toList();
-        return FutureBuilder<List<PostModel>>(
-          future: _databaseService.rankPostsForUser(
-            userId: currentUser.uid,
-            posts: posts,
-            followingIds: followingIds,
-          ),
-          builder: (context, rankedSnapshot) {
-            final sortedPosts = rankedSnapshot.data ?? posts;
-            final reelPosts = sortedPosts
-                .where((post) => post.mediaType == 'video' && post.isReadyForPlayback)
-                .toList();
-            final authorIds =
-                sortedPosts.map((post) => post.userId).toSet().toList();
+    return FutureBuilder<List<UserModel>>(
+      future: _databaseService.getUsersByIds(authorIds),
+      builder: (context, usersSnapshot) {
+        final userMap = <String, UserModel>{
+          for (final user in (usersSnapshot.data ?? <UserModel>[]))
+            user.uid: user,
+        };
 
-            return FutureBuilder<List<UserModel>>(
-              future: _databaseService.getUsersByIds(authorIds),
-              builder: (context, usersSnapshot) {
-                final userMap = <String, UserModel>{
-                  for (final user in (usersSnapshot.data ?? <UserModel>[]))
-                    user.uid: user,
-                };
+        return RefreshIndicator(
+          onRefresh: () => _loadExplorePosts(refresh: true),
+          child: GridView.builder(
+            controller: _exploreScrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: sortedPosts.length + (_exploreLoading ? 1 : 0),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 2,
+              mainAxisSpacing: 2,
+            ),
+            itemBuilder: (context, index) {
+              if (index >= sortedPosts.length) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              }
 
-                return RefreshIndicator(
-                  onRefresh: () => _loadExplorePosts(refresh: true),
-                  child: GridView.builder(
-                    controller: _exploreScrollController,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: sortedPosts.length + (_exploreLoading ? 1 : 0),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 2,
-                      mainAxisSpacing: 2,
-                    ),
-                    itemBuilder: (context, index) {
-                      if (index >= sortedPosts.length) {
-                        return const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(8),
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                        );
-                      }
-
-                      final post = sortedPosts[index];
+              final post = sortedPosts[index];
                       final author = userMap[post.userId];
                       final username = (author?.username.isNotEmpty ?? false)
                           ? author!.username
@@ -369,59 +354,58 @@ class _SearchPageState extends State<SearchPage> {
                           ? _formatTimeAgo(post.createdAt!)
                           : 'Tarih bilinmiyor';
 
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () {
-                          if (post.mediaType == 'video') {
-                            if (!post.isReadyForPlayback) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Video işleniyor. Birazdan izlenebilir olacak.',
-                                  ),
-                                ),
-                              );
-                              return;
-                            }
-                            final initialIndex = reelPosts.indexWhere(
-                              (reel) => reel.postId == post.postId,
-                            );
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => ReelsPage(
-                                  initialReels: reelPosts,
-                                  initialIndex:
-                                      initialIndex >= 0 ? initialIndex : 0,
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => PostDetailPage(
-                                username: username,
-                                caption: post.caption,
-                                likeCount: post.likes,
-                                commentCount: post.commentCount,
-                                timeAgo: shareDate,
-                                imagePaths: const [],
-                                imageUrls: <String>[
-                                  post.isVideo
-                                      ? post.effectivePlaybackUrl
-                                      : post.effectiveImageFullUrl,
-                                ],
-                                mediaType: post.mediaType,
-                                postId: post.postId,
-                                currentUserId: currentUser.uid,
-                                postOwnerId: post.userId,
-                                posterUrl: post.effectivePosterUrl,
-                                isMediaReadyForPlayback: post.isReadyForPlayback,
-                              ),
-                            ),
-                          );
-                        },
-                              child: post.mediaType == 'video'
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (post.mediaType == 'video') {
+                    if (!post.isReadyForPlayback) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Video işleniyor. Birazdan izlenebilir olacak.',
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    final initialIndex = reelPosts.indexWhere(
+                      (reel) => reel.postId == post.postId,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ReelsPage(
+                          initialReels: reelPosts,
+                          initialIndex: initialIndex >= 0 ? initialIndex : 0,
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PostDetailPage(
+                        username: username,
+                        caption: post.caption,
+                        likeCount: post.likes,
+                        commentCount: post.commentCount,
+                        timeAgo: shareDate,
+                        imagePaths: const [],
+                        imageUrls: <String>[
+                          post.isVideo
+                              ? post.effectivePlaybackUrl
+                              : post.effectiveImageFullUrl,
+                        ],
+                        mediaType: post.mediaType,
+                        postId: post.postId,
+                        currentUserId: currentUser.uid,
+                        postOwnerId: post.userId,
+                        posterUrl: post.effectivePosterUrl,
+                        isMediaReadyForPlayback: post.isReadyForPlayback,
+                      ),
+                    ),
+                  );
+                },
+                child: post.mediaType == 'video'
                             ? Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -467,6 +451,8 @@ class _SearchPageState extends State<SearchPage> {
                             : Image.network(
                                 post.effectiveImageThumbUrl,
                                 fit: BoxFit.cover,
+                                cacheWidth: 720,
+                                filterQuality: FilterQuality.low,
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
                                     color: Colors.grey.shade300,
@@ -476,13 +462,9 @@ class _SearchPageState extends State<SearchPage> {
                                   );
                                 },
                               ),
-                      );
-                    },
-                  ),
-                );
-              },
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );
@@ -631,6 +613,8 @@ class _SearchPageState extends State<SearchPage> {
                       : Image.network(
                           post.effectiveImageThumbUrl,
                           fit: BoxFit.cover,
+                          cacheWidth: 720,
+                          filterQuality: FilterQuality.low,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
                               color: Colors.grey.shade300,

@@ -56,8 +56,7 @@ class _ProfilePageState extends State<ProfilePage>
       ),
       builder: (ctx) {
         void go(Widget page) {
-          Navigator.of(ctx).pop();
-          Navigator.of(context).push(
+          Navigator.of(ctx).push(
             MaterialPageRoute(builder: (_) => page),
           );
         }

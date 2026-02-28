@@ -143,158 +143,173 @@ class _HomePageState extends State<HomePage> {
         builder: (context, viewportWidth) {
           final storyHeight = Responsive.isMedium(viewportWidth) ? 108.0 : 94.0;
 
-          return ListView(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSizes.md,
-                  vertical: AppSizes.md2 - 2,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Showstagram', style: textTheme.headlineSmall),
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: context.tr('likes'),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const ActivityPage(),
-                              ),
-                            );
-                          },
-                          icon: currentUser == null
-                              ? const Icon(Icons.favorite_border)
-                              : StreamBuilder<int>(
-                                  stream:
-                                      _databaseService.getUnreadNotificationCount(
-                                    currentUser.uid,
-                                  ),
-                                  builder: (context, snapshot) {
-                                    final unreadCount = snapshot.data ?? 0;
-
-                                    return Badge(
-                                      isLabelVisible: unreadCount > 0,
-                                      label: Text(
-                                        unreadCount > 99
-                                            ? '99+'
-                                            : '$unreadCount',
-                                        style: const TextStyle(fontSize: 10),
-                                      ),
-                                      child: const Icon(Icons.favorite_border),
-                                    );
-                                  },
-                                ),
-                        ),
-                        IconButton(
-                          tooltip: context.tr('messages'),
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const DmInboxPage(),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.send_outlined),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                height: storyHeight,
-                child: Semantics(
-                  label: context.tr('stories_list'),
-                  child: currentUser == null
-                      ? Center(
-                          child: Text(context.tr('see_stories_login')),
-                        )
-                      : StreamBuilder<List<String>>(
-                          stream: _databaseService.getFollowing(currentUser.uid),
-                          builder: (context, followingSnapshot) {
-                            if (followingSnapshot.connectionState ==
-                                ConnectionState.waiting) {
-                              return const Center(
-                                child: SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSizes.md,
+                    vertical: AppSizes.md2 - 2,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Showstagram', style: textTheme.headlineSmall),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: context.tr('likes'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ActivityPage(),
                                 ),
                               );
-                            }
-
-                            final followingIds = followingSnapshot.data ?? <String>[];
-                            if (followingIds.isEmpty) {
-                              return Center(
-                                child: Text(context.tr('follow_none')),
-                              );
-                            }
-
-                            return FutureBuilder<List<UserModel>>(
-                              future: _databaseService.getUsersByIds(followingIds),
-                              builder: (context, usersSnapshot) {
-                                if (usersSnapshot.connectionState ==
-                                    ConnectionState.waiting) {
-                                  return const Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                            },
+                            icon: currentUser == null
+                                ? const Icon(Icons.favorite_border)
+                                : StreamBuilder<int>(
+                                    stream:
+                                        _databaseService.getUnreadNotificationCount(
+                                      currentUser.uid,
                                     ),
-                                  );
-                                }
-
-                                final followedUsers = usersSnapshot.data ?? <UserModel>[];
-                                if (followedUsers.isEmpty) {
-                                  return Center(
-                                    child: Text(context.tr('followed_users_not_found')),
-                                  );
-                                }
-
-                                return ListView.separated(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSizes.md2,
+                                    builder: (context, snapshot) {
+                                      final unreadCount = snapshot.data ?? 0;
+                                      return Badge(
+                                        isLabelVisible: unreadCount > 0,
+                                        label: Text(
+                                          unreadCount > 99
+                                              ? '99+'
+                                              : '$unreadCount',
+                                          style: const TextStyle(fontSize: 10),
+                                        ),
+                                        child: const Icon(Icons.favorite_border),
+                                      );
+                                    },
                                   ),
-                                  scrollDirection: Axis.horizontal,
-                                  itemCount: followedUsers.length,
-                                  separatorBuilder: (context, index) =>
-                                      const SizedBox(width: AppSizes.sm + AppSizes.sm2),
-                                  itemBuilder: (context, index) {
-                                    final user = followedUsers[index];
-                                    final profileName = user.username.isNotEmpty
-                                        ? user.username
-                                        : user.displayName;
-                                    final avatarUrl = user.photoUrl.isNotEmpty
-                                        ? user.photoUrl
-                                        : null;
-
-                                    return StoryBubble(
-                                      userId: user.uid,
-                                      username: profileName,
-                                      imageUrl: avatarUrl,
-                                      onTapNoStory: () => openUserProfile(
-                                        profileName,
-                                        userId: user.uid,
-                                        avatarUrl: avatarUrl,
-                                      ),
-                                    );
-                                  },
-                                );
-                              },
-                            );
-                          },
-                        ),
+                          ),
+                          IconButton(
+                            tooltip: context.tr('messages'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const DmInboxPage(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.send_outlined),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Divider(height: 20),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: storyHeight,
+                  child: Semantics(
+                    label: context.tr('stories_list'),
+                    child: currentUser == null
+                        ? Center(
+                            child: Text(context.tr('see_stories_login')),
+                          )
+                        : StreamBuilder<List<String>>(
+                            stream: _databaseService.getFollowing(currentUser.uid),
+                            builder: (context, followingSnapshot) {
+                              if (followingSnapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Center(
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                );
+                              }
+
+                              final followingIds =
+                                  followingSnapshot.data ?? <String>[];
+                              if (followingIds.isEmpty) {
+                                return Center(
+                                  child: Text(context.tr('follow_none')),
+                                );
+                              }
+
+                              return FutureBuilder<List<UserModel>>(
+                                future: _databaseService.getUsersByIds(followingIds),
+                                builder: (context, usersSnapshot) {
+                                  if (usersSnapshot.connectionState ==
+                                      ConnectionState.waiting) {
+                                    return const Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    );
+                                  }
+
+                                  final followedUsers =
+                                      usersSnapshot.data ?? <UserModel>[];
+                                  if (followedUsers.isEmpty) {
+                                    return Center(
+                                      child: Text(
+                                        context.tr('followed_users_not_found'),
+                                      ),
+                                    );
+                                  }
+
+                                  return ListView.separated(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSizes.md2,
+                                    ),
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: followedUsers.length,
+                                    separatorBuilder: (context, index) =>
+                                        const SizedBox(
+                                          width: AppSizes.sm + AppSizes.sm2,
+                                        ),
+                                    itemBuilder: (context, index) {
+                                      final user = followedUsers[index];
+                                      final profileName = user.username.isNotEmpty
+                                          ? user.username
+                                          : user.displayName;
+                                      final avatarUrl = user.photoUrl.isNotEmpty
+                                          ? user.photoUrl
+                                          : null;
+
+                                      return StoryBubble(
+                                        userId: user.uid,
+                                        username: profileName,
+                                        imageUrl: avatarUrl,
+                                        onTapNoStory: () => openUserProfile(
+                                          profileName,
+                                          userId: user.uid,
+                                          avatarUrl: avatarUrl,
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(
+                child: Divider(height: 20),
+              ),
               if (currentUser == null)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
-                  child: Center(
-                    child: Text(context.tr('feed_login_required')),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                    child: Center(
+                      child: Text(context.tr('feed_login_required')),
+                    ),
                   ),
                 )
               else
@@ -302,9 +317,11 @@ class _HomePageState extends State<HomePage> {
                   stream: _databaseService.getFeedPosts(currentUser.uid),
                   builder: (context, feedSnapshot) {
                     if (feedSnapshot.connectionState == ConnectionState.waiting) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
-                        child: Center(child: CircularProgressIndicator()),
+                      return const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
                       );
                     }
 
@@ -312,12 +329,21 @@ class _HomePageState extends State<HomePage> {
                     final feedPosts = rawFeedPosts
                         .where((post) => !_hiddenPostIds.contains(post.postId))
                         .toList();
+                    final reelFeedPosts = feedPosts
+                        .where(
+                          (post) =>
+                              post.mediaType == 'video' &&
+                              post.isReadyForPlayback &&
+                              post.effectivePlaybackUrl.trim().isNotEmpty,
+                        )
+                        .toList();
+
                     if (feedPosts.isEmpty) {
-                      return Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
-                        child: Center(
-                          child: Text(
-                            context.tr('feed_empty'),
+                      return SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                          child: Center(
+                            child: Text(context.tr('feed_empty')),
                           ),
                         ),
                       );
@@ -331,54 +357,59 @@ class _HomePageState extends State<HomePage> {
                       );
                     });
 
-                    final authorUserIds = feedPosts
-                        .map((post) => post.userId)
-                        .where((id) => id.trim().isNotEmpty)
-                        .toSet()
-                        .toList();
-                    return FutureBuilder<List<UserModel>>(
-                      future: authorUserIds.isEmpty
-                          ? Future.value(const <UserModel>[])
-                          : _databaseService.getUsersByIds(authorUserIds),
-                      builder: (context, usersSnapshot) {
-                        final userMap = <String, UserModel>{
-                          for (final user in (usersSnapshot.data ?? <UserModel>[]))
-                            user.uid: user,
-                        };
+                    return SliverList.builder(
+                      itemCount: feedPosts.length,
+                      itemBuilder: (context, index) {
+                        final post = feedPosts[index];
+                        final username = post.authorUsername.trim().isNotEmpty
+                            ? post.authorUsername.trim()
+                            : 'user';
+                        final avatarUrl = post.authorPhotoUrl.trim().isNotEmpty
+                            ? post.authorPhotoUrl.trim()
+                            : null;
+                        final detailMediaUrl = post.isVideo
+                            ? post.effectivePlaybackUrl
+                            : post.effectiveImageFullUrl;
+                        final previewMediaUrl = post.isVideo
+                            ? post.effectivePosterUrl
+                            : post.effectiveImageThumbUrl;
+                        final imageUrls = detailMediaUrl.isNotEmpty
+                            ? <String>[detailMediaUrl]
+                            : const <String>[];
+                        final previewImageUrls = previewMediaUrl.isNotEmpty
+                            ? <String>[previewMediaUrl]
+                            : const <String>[];
 
-                        return Column(
-                          children: feedPosts.map((post) {
-                            final author = userMap[post.userId];
-                            final username = (author?.username.isNotEmpty ?? false)
-                                ? author!.username
-                                : (author?.displayName.isNotEmpty ?? false)
-                                    ? author!.displayName
-                                    : post.authorUsername.trim().isNotEmpty
-                                        ? post.authorUsername.trim()
-                                        : 'user';
-                            final String? avatarUrl =
-                                (author?.photoUrl.isNotEmpty ?? false)
-                                ? author!.photoUrl
-                                : post.authorPhotoUrl.trim().isNotEmpty
-                                    ? post.authorPhotoUrl.trim()
-                                    : null;
-                            final detailMediaUrl = post.isVideo
-                                ? post.effectivePlaybackUrl
-                                : post.effectiveImageFullUrl;
-                            final previewMediaUrl = post.isVideo
-                                ? post.effectivePosterUrl
-                                : post.effectiveImageThumbUrl;
-                            final imageUrls = detailMediaUrl.isNotEmpty
-                                ? <String>[detailMediaUrl]
-                                : const <String>[];
-                            final previewImageUrls = previewMediaUrl.isNotEmpty
-                                ? <String>[previewMediaUrl]
-                                : const <String>[];
-
-                            return PostCard(
+                        return PostCard(
+                          postId: post.postId,
+                          currentUserId: currentUser.uid,
+                          postOwnerId: post.userId,
+                          username: username,
+                          caption: post.caption,
+                          likeCount: post.likes,
+                          commentCount: post.commentCount,
+                          timeAgo: formatTimeAgo(post.createdAt),
+                          imagePaths: const [],
+                          imageUrls: imageUrls,
+                          previewImageUrls: previewImageUrls,
+                          mediaType: post.mediaType,
+                          thumbnailUrl: post.effectivePosterUrl,
+                          avatarUrl: avatarUrl,
+                          onOpenUserProfile: () => openUserProfile(
+                            username,
+                            userId: post.userId,
+                            avatarUrl: avatarUrl,
+                          ),
+                          onOpenPost: () async {
+                            await _databaseService.trackFeedEvent(
+                              userId: currentUser.uid,
+                              eventType: 'open_post',
                               postId: post.postId,
-                              currentUserId: currentUser.uid,
-                              postOwnerId: post.userId,
+                              targetUserId: post.userId,
+                              source: 'home_feed',
+                            );
+                            if (!mounted) return;
+                            openPostDetail(
                               username: username,
                               caption: post.caption,
                               likeCount: post.likes,
@@ -386,74 +417,54 @@ class _HomePageState extends State<HomePage> {
                               timeAgo: formatTimeAgo(post.createdAt),
                               imagePaths: const [],
                               imageUrls: imageUrls,
-                              previewImageUrls: previewImageUrls,
                               mediaType: post.mediaType,
-                              thumbnailUrl: post.effectivePosterUrl,
-                              avatarUrl: avatarUrl,
-                              onOpenUserProfile: () => openUserProfile(
-                                username,
-                                userId: post.userId,
-                                avatarUrl: avatarUrl,
-                              ),
-                              onOpenPost: () async {
-                                await _databaseService.trackFeedEvent(
-                                  userId: currentUser.uid,
-                                  eventType: 'open_post',
-                                  postId: post.postId,
-                                  targetUserId: post.userId,
-                                  source: 'home_feed',
-                                );
-                                if (!mounted) return;
-                                openPostDetail(
-                                  username: username,
-                                  caption: post.caption,
-                                  likeCount: post.likes,
-                                  commentCount: post.commentCount,
-                                  timeAgo: formatTimeAgo(post.createdAt),
-                                  imagePaths: const [],
-                                  imageUrls: imageUrls,
-                                  mediaType: post.mediaType,
-                                  postId: post.postId,
-                                  currentUserId: currentUser.uid,
-                                  postOwnerId: post.userId,
-                                  posterUrl: post.effectivePosterUrl,
-                                  isMediaReadyForPlayback:
-                                      post.isReadyForPlayback,
-                                );
-                              },
-                              onOpenReel: () {
-                                if (post.mediaType != 'video') return;
-                                if (!post.isReadyForPlayback) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Video işleniyor. Birazdan izlenebilir olacak.',
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                _databaseService.trackFeedEvent(
-                                  userId: currentUser.uid,
-                                  eventType: 'open_reel',
-                                  postId: post.postId,
-                                  targetUserId: post.userId,
-                                  source: 'home_feed',
-                                );
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ReelsPage(
-                                      initialReels: [post],
-                                      initialIndex: 0,
-                                    ),
-                                  ),
-                                );
-                              },
-                              onNotInterested: () {
-                                setState(() => _hiddenPostIds.add(post.postId));
-                              },
+                              postId: post.postId,
+                              currentUserId: currentUser.uid,
+                              postOwnerId: post.userId,
+                              posterUrl: post.effectivePosterUrl,
+                              isMediaReadyForPlayback: post.isReadyForPlayback,
                             );
-                          }).toList(),
+                          },
+                          onOpenReel: () {
+                            if (post.mediaType != 'video') return;
+                            if (!post.isReadyForPlayback) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Video işleniyor. Birazdan izlenebilir olacak.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            _databaseService.trackFeedEvent(
+                              userId: currentUser.uid,
+                              eventType: 'open_reel',
+                              postId: post.postId,
+                              targetUserId: post.userId,
+                              source: 'home_feed',
+                            );
+                            final initialReelIndex = reelFeedPosts.indexWhere(
+                              (item) => item.postId == post.postId,
+                            );
+                            final reelsToOpen = reelFeedPosts.isNotEmpty
+                                ? reelFeedPosts
+                                : <PostModel>[post];
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ReelsPage(
+                                  initialReels: reelsToOpen,
+                                  initialIndex:
+                                      initialReelIndex >= 0
+                                          ? initialReelIndex
+                                          : 0,
+                                ),
+                              ),
+                            );
+                          },
+                          onNotInterested: () {
+                            setState(() => _hiddenPostIds.add(post.postId));
+                          },
                         );
                       },
                     );

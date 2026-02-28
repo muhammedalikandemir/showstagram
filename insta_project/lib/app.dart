@@ -101,26 +101,26 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   late int _currentIndex;
-  late int _previousIndex;
   int _activityUnreadCount = 0;
 
   final _db = DatabaseService();
   StreamSubscription<int>? _activityCountSub;
 
-  final List<Widget> _pages = const [
-    HomePage(),
-    SearchPage(),
-    ReelsPage(),
-    ActivityPage(),
-    ProfilePage(),
-  ];
+  List<Widget> _buildPages() {
+    return [
+      const HomePage(),
+      const SearchPage(),
+      ReelsPage(isTabActive: _currentIndex == 2),
+      const ActivityPage(),
+      const ProfilePage(),
+    ];
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _currentIndex = widget.initialIndex.clamp(0, 4);
-    _previousIndex = _currentIndex;
     _subscribeActivityCount();
     _setPresence(true);
   }
@@ -163,47 +163,26 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final pages = _buildPages();
     return PopScope(
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (_currentIndex != 0 && mounted) {
           setState(() {
-            _previousIndex = _currentIndex;
             _currentIndex = 0;
           });
         }
       },
       child: Scaffold(
-        body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final beginOffset = _currentIndex >= _previousIndex
-                ? const Offset(0.04, 0)
-                : const Offset(-0.04, 0);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: beginOffset,
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            );
-          },
-          child: KeyedSubtree(
-            key: ValueKey(_currentIndex),
-            child: _pages[_currentIndex],
-          ),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: pages,
         ),
         bottomNavigationBar: AppBottomNavBar(
           currentIndex: _currentIndex,
           activityUnreadCount: _activityUnreadCount,
           onTap: (index) => setState(() {
-            _previousIndex = _currentIndex;
             _currentIndex = index;
           }),
         ),
