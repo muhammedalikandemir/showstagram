@@ -360,18 +360,66 @@ function parseStorageObjectPath(mediaUrl, fallbackBucketName) {
   }
 }
 
-function buildAdaptiveTranscoderConfig(isPortrait) {
-  const portraitProfiles = [
-    {key: "360p", width: 360, height: 640, bitrate: 700000},
-    {key: "540p", width: 540, height: 960, bitrate: 1300000},
-    {key: "720p", width: 720, height: 1280, bitrate: 2400000},
-  ];
-  const landscapeProfiles = [
+function roundEven(value) {
+  const rounded = Math.max(2, Math.round(value));
+  return rounded % 2 === 0 ? rounded : rounded - 1;
+}
+
+function buildRatioPreservingProfiles(width, height) {
+  const safeWidth = Number(width || 0);
+  const safeHeight = Number(height || 0);
+  const hasReliableSize = safeWidth >= 240 && safeHeight >= 240;
+
+  if (!hasReliableSize) {
+    return [
+      {key: "360p", width: 640, height: 360, bitrate: 600000},
+      {key: "480p", width: 854, height: 480, bitrate: 1000000},
+      {key: "720p", width: 1280, height: 720, bitrate: 2200000},
+    ];
+  }
+
+  const isPortrait = safeHeight > safeWidth;
+  const ratio = safeWidth / safeHeight;
+  const longEdgeTargets = [640, 960, 1280];
+  const bitrates = [700000, 1300000, 2400000];
+
+  const profiles = [];
+  const seen = new Set();
+
+  for (let i = 0; i < longEdgeTargets.length; i++) {
+    const targetLongEdge = Math.min(
+      longEdgeTargets[i],
+      Math.max(safeWidth, safeHeight),
+    );
+    let outWidth;
+    let outHeight;
+    if (isPortrait) {
+      outHeight = roundEven(targetLongEdge);
+      outWidth = roundEven(outHeight * ratio);
+    } else {
+      outWidth = roundEven(targetLongEdge);
+      outHeight = roundEven(outWidth / ratio);
+    }
+    const key = `${outWidth}x${outHeight}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    profiles.push({
+      key: `${Math.min(outWidth, outHeight)}p`,
+      width: outWidth,
+      height: outHeight,
+      bitrate: bitrates[i],
+    });
+  }
+
+  return profiles.length > 0 ? profiles : [
     {key: "360p", width: 640, height: 360, bitrate: 600000},
     {key: "480p", width: 854, height: 480, bitrate: 1000000},
     {key: "720p", width: 1280, height: 720, bitrate: 2200000},
   ];
-  const profiles = isPortrait ? portraitProfiles : landscapeProfiles;
+}
+
+function buildAdaptiveTranscoderConfig(width, height) {
+  const profiles = buildRatioPreservingProfiles(width, height);
 
   const elementaryStreams = profiles.map((profile) => ({
     key: `video-${profile.key}`,
@@ -412,8 +460,8 @@ function buildAdaptiveTranscoderConfig(isPortrait) {
     spriteSheets: [
       {
         filePrefix: "poster",
-        spriteWidthPixels: isPortrait ? 720 : 1280,
-        spriteHeightPixels: isPortrait ? 1280 : 720,
+        spriteWidthPixels: Math.max(...profiles.map((p) => p.width)),
+        spriteHeightPixels: Math.max(...profiles.map((p) => p.height)),
         columnCount: 1,
         rowCount: 1,
         quality: 90,
@@ -450,8 +498,7 @@ async function startTranscoderForPost({postId, postData}) {
   const outputUri = `gs://${source.bucketName}/${outputPrefix}/`;
   const width = Number(postData.videoWidth || 0);
   const height = Number(postData.videoHeight || 0);
-  const isPortrait = width > 0 && height > 0 ? height >= width : true;
-  const config = buildAdaptiveTranscoderConfig(isPortrait);
+  const config = buildAdaptiveTranscoderConfig(width, height);
 
   const [job] = await transcoderClient.createJob({
     parent,
