@@ -290,7 +290,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                                   'Gönderiler',
                                   _stats!['totalPosts'].toString(),
                                   Icons.photo_library,
-                                  Colors.purple,
+                                  const Color(0xFFD81B3A),
                                   themeProvider,
                                 ),
                               ),

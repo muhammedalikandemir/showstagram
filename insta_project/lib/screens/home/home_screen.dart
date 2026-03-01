@@ -45,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Ana Sayfa'),
-        backgroundColor: Colors.purple[400],
+        backgroundColor: const Color(0xFFD81B3A),
         foregroundColor: Colors.white,
         actions: [
           // Admin Panel Butonu
@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   user.email ?? '',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.purple[400],
+                    color: const Color(0xFFD81B3A),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

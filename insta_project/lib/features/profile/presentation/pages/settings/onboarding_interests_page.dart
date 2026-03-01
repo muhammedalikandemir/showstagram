@@ -12,6 +12,7 @@ class OnboardingInterestsPage extends StatefulWidget {
 }
 
 class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
+  static const Color _silver = Color(0xFFE3E8F2);
   static const List<String> _interestOptions = <String>[
     'muzik',
     'spor',
@@ -101,6 +102,7 @@ class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -124,16 +126,33 @@ class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
                     child: TextField(
                       controller: _customTagController,
                       textInputAction: TextInputAction.done,
+                      cursorColor: isDark ? _silver : null,
                       onSubmitted: (_) => _addCustomInterest(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixText: '#',
                         hintText: 'Özel etiket ekle',
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(),
+                        enabledBorder: isDark
+                            ? const OutlineInputBorder(
+                                borderSide: BorderSide(color: _silver),
+                              )
+                            : null,
+                        focusedBorder: isDark
+                            ? const OutlineInputBorder(
+                                borderSide: BorderSide(color: _silver, width: 1.6),
+                              )
+                            : null,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   FilledButton.tonalIcon(
+                    style: isDark
+                        ? FilledButton.styleFrom(
+                            backgroundColor: _silver,
+                            foregroundColor: Colors.black,
+                          )
+                        : null,
                     onPressed: _addCustomInterest,
                     icon: const Icon(Icons.add),
                     label: const Text('Ekle'),
@@ -154,6 +173,8 @@ class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
                       return FilterChip(
                         label: Text('#$interest'),
                         selected: selected,
+                        selectedColor: isDark ? _silver : null,
+                        checkmarkColor: isDark ? Colors.black : null,
                         onSelected: (value) {
                           setState(() {
                             if (value) {
@@ -171,6 +192,12 @@ class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
+                  style: isDark
+                      ? FilledButton.styleFrom(
+                          backgroundColor: _silver,
+                          foregroundColor: Colors.black,
+                        )
+                      : null,
                   onPressed: _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(

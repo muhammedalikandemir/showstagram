@@ -4,7 +4,7 @@ class AppColors {
   // Brand Accent
   static const Color accent = Color(0xFF18E0FF);
   static const Color accentSoft = Color(0xFF7CEEFF);
-  static const Color accentPurple = Color(0xFF8B5CFF);
+  static const Color accentPurple = Color(0xFFD81B3A);
   static const Color accentPink = Color(0xFFFF4FCB);
   static const Color accentOrange = Color(0xFFFF8A3D);
   static const Color danger = Color(0xFFD81B3A);

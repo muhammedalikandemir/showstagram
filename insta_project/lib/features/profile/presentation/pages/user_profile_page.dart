@@ -588,10 +588,14 @@ class _UserProfilePageState extends State<UserProfilePage>
                               ],
                               if (canMessage) ...[
                                 const SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: StreamBuilder<bool>(
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final isCompact = constraints.maxWidth < 460;
+                                    return Row(
+                                      children: [
+                                        Expanded(
+                                          flex: isCompact ? 5 : 1,
+                                          child: StreamBuilder<bool>(
                                         stream: _databaseService.isFollowing(
                                           currentUserId,
                                           liveUser.uid,
@@ -625,6 +629,10 @@ class _UserProfilePageState extends State<UserProfilePage>
                                               foregroundColor: Colors.white,
                                               minimumSize:
                                                   const Size.fromHeight(42),
+                                              textStyle: TextStyle(
+                                                fontSize: isCompact ? 13 : 14,
+                                                fontWeight: FontWeight.w600,
+                                              ),
                                               side: isFollowing
                                                   ? BorderSide(
                                                       color: const Color(
@@ -644,27 +652,29 @@ class _UserProfilePageState extends State<UserProfilePage>
                                                         ),
                                                   )
                                                 : isFollowing
-                                                ? const Row(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      Icon(
-                                                        Icons.check,
-                                                        size: 16,
-                                                      ),
-                                                      SizedBox(width: 6),
-                                                      Text('Takiptesin'),
-                                                    ],
-                                                  )
-                                                : const Text('Takip Et'),
+                                                    ? (isCompact
+                                                        ? const Text('Takipte')
+                                                        : const Row(
+                                                            mainAxisAlignment:
+                                                                MainAxisAlignment.center,
+                                                            children: [
+                                                              Icon(
+                                                                Icons.check,
+                                                                size: 16,
+                                                              ),
+                                                              SizedBox(width: 6),
+                                                              Text('Takipte'),
+                                                            ],
+                                                          ))
+                                                    : const Text('Takip Et'),
                                           );
                                         },
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: OutlinedButton.icon(
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          flex: isCompact ? 4 : 1,
+                                          child: OutlinedButton.icon(
                                         onPressed: () async {
                                           if (widget.returnToExistingDm &&
                                               widget.existingDmThreadId !=
@@ -699,16 +709,30 @@ class _UserProfilePageState extends State<UserProfilePage>
                                               0xFFD81B3A,
                                             ).withValues(alpha: 0.55),
                                           ),
-                                          minimumSize: const Size.fromHeight(
-                                            42,
+                                          minimumSize: const Size.fromHeight(42),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                          ),
+                                          textStyle: TextStyle(
+                                            fontSize: isCompact ? 13 : 14,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                        icon: const Icon(Icons.send_outlined),
-                                        label: const Text('Mesaj Gönder'),
+                                        icon: const Icon(
+                                          Icons.send_outlined,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          isCompact ? 'Mesaj' : 'Mesaj Gönder',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    OutlinedButton.icon(
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          flex: isCompact ? 3 : 1,
+                                          child: OutlinedButton.icon(
                                       onPressed: () => _openShareProfileSheet(
                                         currentUserId: currentUserId,
                                         profileUserId: liveUser.uid,
@@ -719,9 +743,9 @@ class _UserProfilePageState extends State<UserProfilePage>
                                             : null,
                                       ),
                                       style: OutlinedButton.styleFrom(
-                                        minimumSize: const Size(100, 42),
+                                        minimumSize: const Size.fromHeight(42),
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
+                                          horizontal: 8,
                                         ),
                                         side: BorderSide(
                                           color: const Color(
@@ -736,11 +760,18 @@ class _UserProfilePageState extends State<UserProfilePage>
                                       ),
                                       icon: const Icon(
                                         Icons.ios_share_outlined,
-                                        size: 18,
+                                        size: 16,
                                       ),
-                                      label: const Text('Paylaş'),
+                                      label: const Text(
+                                        'Paylaş',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ),
-                                  ],
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ],
