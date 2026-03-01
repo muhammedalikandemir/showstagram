@@ -150,6 +150,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
+            cursorColor: themeProvider.buttonColor,
             style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
             decoration: InputDecoration(
               labelText: 'Email',
@@ -257,6 +258,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           
           // Back to Login
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: themeProvider.primaryColor,
+              overlayColor: themeProvider.buttonColor.withValues(alpha: 0.12),
+            ),
             onPressed: () => Navigator.of(context).pop(),
             child: Text(
               'Giriş ekranına dön',

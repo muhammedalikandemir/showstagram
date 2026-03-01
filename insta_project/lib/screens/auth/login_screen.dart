@@ -343,6 +343,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   
                   // Forgot Password
                   TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: themeProvider.buttonColor,
+                      overlayColor: themeProvider.buttonColor.withValues(alpha: 0.12),
+                    ),
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
