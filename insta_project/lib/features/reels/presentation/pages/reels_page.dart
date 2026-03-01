@@ -49,6 +49,8 @@ class _ReelsPageState extends State<ReelsPage>
   int _prefetchToken = 0;
   bool _canModerateReels = false;
   late final AnimationController _actionFxController;
+  final Map<String, bool> _savedOverrides = <String, bool>{};
+  final Set<String> _saveUpdatingPostIds = <String>{};
   final Map<String, Future<UserModel?>> _userFutureCache =
       <String, Future<UserModel?>>{};
 
@@ -722,26 +724,11 @@ class _ReelsPageState extends State<ReelsPage>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(24),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(
-                              sigmaX: 9,
-                              sigmaY: 9,
-                            ),
-                            child: Container(
-                              width: 56,
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.40),
-                                borderRadius: BorderRadius.circular(24),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
+                        SizedBox(
+                          width: 56,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                             if (currentUserId != null)
                               StreamBuilder<bool>(
                                 stream: _databaseService.isPostLiked(
@@ -822,7 +809,79 @@ class _ReelsPageState extends State<ReelsPage>
                                       ),
                               icon: _buildReelShareIcon(),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
+                            if (currentUserId != null)
+                              StreamBuilder<bool>(
+                                stream: _databaseService.isPostSaved(
+                                  reel.postId,
+                                  currentUserId,
+                                ),
+                                builder: (context, savedSnapshot) {
+                                  final streamSaved = savedSnapshot.data ?? false;
+                                  final isSaved =
+                                      _savedOverrides[reel.postId] ?? streamSaved;
+                                  final isUpdating =
+                                      _saveUpdatingPostIds.contains(reel.postId);
+                                  return IconButton(
+                                    tooltip: isSaved ? 'Kaydı kaldır' : 'Postu kaydet',
+                                    onPressed: isUpdating
+                                        ? null
+                                        : () async {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      final targetSaved = !isSaved;
+                                      setState(() {
+                                        _savedOverrides[reel.postId] = targetSaved;
+                                        _saveUpdatingPostIds.add(reel.postId);
+                                      });
+                                      try {
+                                        if (targetSaved) {
+                                          await _databaseService.savePost(
+                                            reel.postId,
+                                            currentUserId,
+                                          );
+                                          if (mounted) {
+                                            messenger.showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Post kaydedildi'),
+                                              ),
+                                            );
+                                          }
+                                        } else {
+                                          await _databaseService.unsavePost(
+                                            reel.postId,
+                                            currentUserId,
+                                          );
+                                          if (mounted) {
+                                            messenger.showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Kayıtlardan kaldırıldı'),
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        setState(() {
+                                          _savedOverrides[reel.postId] = isSaved;
+                                        });
+                                        messenger.showSnackBar(
+                                          SnackBar(content: Text(e.toString())),
+                                        );
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() {
+                                            _saveUpdatingPostIds.remove(reel.postId);
+                                          });
+                                        }
+                                      }
+                                    },
+                                    icon: _buildReelSaveIcon(isSaved: isSaved),
+                                  );
+                                },
+                              )
+                            else
+                              _buildReelSaveIcon(isSaved: false),
+                            const SizedBox(height: 8),
                             IconButton(
                               onPressed: () => setState(() => _isMuted = !_isMuted),
                               icon: Icon(
@@ -858,9 +917,7 @@ class _ReelsPageState extends State<ReelsPage>
                                 return items;
                               },
                             ),
-                                ],
-                              ),
-                            ),
+                            ],
                           ),
                         ),
                       ],
@@ -955,6 +1012,31 @@ class _ReelsPageState extends State<ReelsPage>
                     progress: _actionFxController.value,
                     strokeColor: Colors.white,
                   ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildReelSaveIcon({required bool isSaved}) {
+    return AnimatedBuilder(
+      animation: _actionFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: CustomPaint(
+                painter: SealedBookmarkPainter(
+                  isSaved: isSaved,
+                  stamp: isSaved ? _actionFxController.value : 0.0,
+                  strokeColor: Colors.white,
                 ),
               ),
             ),

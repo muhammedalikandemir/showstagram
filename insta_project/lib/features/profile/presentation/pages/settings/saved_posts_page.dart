@@ -8,6 +8,7 @@ import '../../../../../models/post_model.dart';
 import '../../../../../services/database_service.dart';
 import '../../../../../shared/widgets/video_cover_image.dart';
 import '../../../../feed/presentation/pages/post_detail_page.dart';
+import '../../../../reels/presentation/pages/reels_page.dart';
 
 /// Kaydedilen postları gösteren sayfa
 class SavedPostsPage extends StatefulWidget {
@@ -118,6 +119,26 @@ class _SavedPostsPageState extends State<SavedPostsPage> {
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
+                    if (post.isVideo) {
+                      final savedReels = posts
+                          .where((p) => p.isVideo)
+                          .where((p) => p.effectivePlaybackUrl.isNotEmpty)
+                          .toList();
+                      final initialIndex = savedReels.indexWhere(
+                        (p) => p.postId == post.postId,
+                      );
+                      if (savedReels.isNotEmpty) {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ReelsPage(
+                              initialReels: savedReels,
+                              initialIndex: initialIndex < 0 ? 0 : initialIndex,
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                    }
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => PostDetailPage(
