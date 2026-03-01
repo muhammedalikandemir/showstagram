@@ -207,6 +207,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
               children: [
                 CircleAvatar(
                   radius: 38,
+                  backgroundColor: (_selectedProfileImageBytes == null &&
+                          widget.initialPhotoUrl.isEmpty)
+                      ? const Color(0xFFD81B3A)
+                      : null,
                   backgroundImage: _selectedProfileImageBytes != null
                       ? MemoryImage(_selectedProfileImageBytes!)
                       : widget.initialPhotoUrl.isNotEmpty
@@ -214,7 +218,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           : null,
                   child: (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
-                      ? const Icon(Icons.person, size: 30)
+                      ? const Icon(Icons.person, size: 30, color: Colors.white)
                       : null,
                 ),
                 const SizedBox(width: 12),

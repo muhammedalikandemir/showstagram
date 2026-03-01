@@ -352,11 +352,14 @@ class _ProfilePageState extends State<ProfilePage>
                                         : null;
                                     return ListTile(
                                       leading: CircleAvatar(
+                                        backgroundColor: avatarUrl == null
+                                            ? const Color(0xFFD81B3A)
+                                            : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline)
+                                            ? const Icon(Icons.person_outline, color: Colors.white)
                                             : null,
                                       ),
                                       title: Row(
@@ -431,6 +434,8 @@ class _ProfilePageState extends State<ProfilePage>
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final currentUser = FirebaseAuth.instance.currentUser;
 
     return SafeArea(
@@ -606,282 +611,315 @@ class _ProfilePageState extends State<ProfilePage>
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
+              Container(
+                margin: const EdgeInsets.fromLTRB(
                   AppSizes.md,
                   AppSizes.md2 - 2,
                   AppSizes.md,
                   AppSizes.sm,
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            username,
-                            style: textTheme.titleLarge,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        UserRoleBadges(user: user, iconSize: 16),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Create',
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CreatePostPage(
-                                  userId: currentUser.uid,
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.add_box_outlined),
-                        ),
-                        IconButton(
-                          tooltip: 'Menu',
-                          onPressed: () => _openSettingsMenu(context),
-                          icon: const Icon(Icons.menu),
-                        ),
-                      ],
+                padding: const EdgeInsets.fromLTRB(
+                  AppSizes.md,
+                  AppSizes.md,
+                  AppSizes.md,
+                  AppSizes.md2,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  color: isDark ? const Color(0xFF14171E) : const Color(0xFFF8F9FC),
+                  border: Border.all(
+                    color: const Color(0xFFD81B3A).withValues(alpha: 0.35),
+                    width: 1.0,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFD81B3A).withValues(alpha: 0.12),
+                      blurRadius: 20,
+                      spreadRadius: 0.5,
                     ),
                   ],
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSizes.md,
-                  AppSizes.sm,
-                  AppSizes.md,
-                  AppSizes.sm,
-                ),
-                child: Row(
+                child: Column(
                   children: [
-                    Semantics(
-                      label: 'Your profile picture',
-                      child: StreamBuilder<List<Map<String, dynamic>>>(
-                        stream: _databaseService.getActiveStories(currentUser.uid),
-                        builder: (context, storySnapshot) {
-                          final hasActiveStory =
-                              (storySnapshot.data?.isNotEmpty ?? false);
-
-                          return Stack(
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              GestureDetector(
-                                onTap: _isStoryUploading ? null : openOwnStoryIfExists,
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: hasActiveStory
-                                          ? Colors.red
-                                          : Colors.transparent,
-                                      width: 3,
+                              Flexible(
+                                child: Text(
+                                  username,
+                                  style: textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.2,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              UserRoleBadges(user: user, iconSize: 16),
+                            ],
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'Create',
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => CreatePostPage(
+                                      userId: currentUser.uid,
                                     ),
                                   ),
-                                  child: CircleAvatar(
-                                    radius: AppSizes.avatarLg,
-                                    backgroundImage: avatarImage,
-                                    child: avatarImage == null
-                                        ? const Icon(Icons.person, size: 28)
-                                        : null,
+                                );
+                              },
+                              icon: const Icon(Icons.add_box_outlined),
+                            ),
+                            IconButton(
+                              tooltip: 'Menu',
+                              onPressed: () => _openSettingsMenu(context),
+                              icon: const Icon(Icons.menu),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Semantics(
+                          label: 'Your profile picture',
+                          child: StreamBuilder<List<Map<String, dynamic>>>(
+                            stream: _databaseService.getActiveStories(currentUser.uid),
+                            builder: (context, storySnapshot) {
+                              final hasActiveStory =
+                                  (storySnapshot.data?.isNotEmpty ?? false);
+
+                              return Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: _isStoryUploading ? null : openOwnStoryIfExists,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(2.5),
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: hasActiveStory
+                                              ? const Color(0xFFD81B3A)
+                                              : colorScheme.outline.withValues(alpha: 0.24),
+                                          width: 2.8,
+                                        ),
+                                      ),
+                                      child: CircleAvatar(
+                                        radius: AppSizes.avatarLg,
+                                        backgroundColor: avatarImage == null
+                                            ? const Color(0xFFD81B3A)
+                                            : null,
+                                        backgroundImage: avatarImage,
+                                        child: avatarImage == null
+                                            ? const Icon(Icons.person, size: 28, color: Colors.white)
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 0,
+                                    child: GestureDetector(
+                                      onTap: _isStoryUploading ? null : openStoryCaptureMenu,
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFD81B3A),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isDark ? const Color(0xFF14171E) : Colors.white,
+                                            width: 2,
+                                          ),
+                                        ),
+                                        child: _isStoryUploading
+                                            ? const Padding(
+                                                padding: EdgeInsets.all(4),
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                  color: Colors.white,
+                                                ),
+                                              )
+                                            : const Icon(
+                                                Icons.add,
+                                                size: 14,
+                                                color: Colors.white,
+                                              ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: AppSizes.lg),
+                        Expanded(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              ProfileStat(
+                                count: (user?.postCount ?? 0).toString(),
+                                label: 'Posts',
+                              ),
+                              InkWell(
+                                onTap: () => _openFollowList(
+                                  profileUserId: currentUser.uid,
+                                  type: FollowListType.followers,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: StreamBuilder<int>(
+                                    stream: _databaseService.getFollowersCount(
+                                      currentUser.uid,
+                                    ),
+                                    builder: (context, snapshot) {
+                                      final count = snapshot.data ?? (user?.followers ?? 0);
+                                      return ProfileStat(
+                                        count: count.toString(),
+                                        label: 'Followers',
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: GestureDetector(
-                                  onTap: _isStoryUploading ? null : openStoryCaptureMenu,
-                                  child: Container(
-                                    width: 24,
-                                    height: 24,
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context).colorScheme.primary,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 2),
+                              InkWell(
+                                onTap: () => _openFollowList(
+                                  profileUserId: currentUser.uid,
+                                  type: FollowListType.following,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 4,
+                                  ),
+                                  child: StreamBuilder<int>(
+                                    stream: _databaseService.getFollowingCount(
+                                      currentUser.uid,
                                     ),
-                                    child: _isStoryUploading
-                                        ? const Padding(
-                                            padding: EdgeInsets.all(4),
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const Icon(
-                                            Icons.add,
-                                            size: 14,
-                                            color: Colors.white,
-                                          ),
+                                    builder: (context, snapshot) {
+                                      final count = snapshot.data ?? (user?.following ?? 0);
+                                      return ProfileStat(
+                                        count: count.toString(),
+                                        label: 'Following',
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
                             ],
-                          );
-                        },
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: AppSizes.lg),
-                    Expanded(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          ProfileStat(
-                            count: (user?.postCount ?? 0).toString(),
-                            label: 'Posts',
-                          ),
-                          InkWell(
-                            onTap: () => _openFollowList(
-                              profileUserId: currentUser.uid,
-                              type: FollowListType.followers,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              child: StreamBuilder<int>(
-                                stream: _databaseService.getFollowersCount(
-                                  currentUser.uid,
-                                ),
-                                builder: (context, snapshot) {
-                                  final count = snapshot.data ?? (user?.followers ?? 0);
-                                  return ProfileStat(
-                                    count: count.toString(),
-                                    label: 'Followers',
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => _openFollowList(
-                              profileUserId: currentUser.uid,
-                              type: FollowListType.following,
-                            ),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              child: StreamBuilder<int>(
-                                stream: _databaseService.getFollowingCount(
-                                  currentUser.uid,
-                                ),
-                                builder: (context, snapshot) {
-                                  final count = snapshot.data ?? (user?.following ?? 0);
-                                  return ProfileStat(
-                                    count: count.toString(),
-                                    label: 'Following',
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSizes.md,
-                  vertical: AppSizes.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      displayName,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        displayName,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.2,
+                        ),
                       ),
                     ),
                     if (bio.trim().isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(
-                        bio,
-                        style: textTheme.bodyMedium?.copyWith(
-                          height: 1.4,
-                          fontWeight: FontWeight.w500,
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          bio,
+                          style: textTheme.bodyMedium?.copyWith(
+                            height: 1.4,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSizes.md,
-                  AppSizes.sm,
-                  AppSizes.md,
-                  AppSizes.xs,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => EditProfilePage(
-                                userId: currentUser.uid,
-                                initialUsername: username,
-                                initialDisplayName: user?.displayName ?? '',
-                                initialBio: user?.bio ?? '',
-                                initialPhotoUrl: user?.photoUrl ?? '',
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EditProfilePage(
+                                    userId: currentUser.uid,
+                                    initialUsername: username,
+                                    initialDisplayName: user?.displayName ?? '',
+                                    initialBio: user?.bio ?? '',
+                                    initialPhotoUrl: user?.photoUrl ?? '',
+                                  ),
+                                ),
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
                               ),
+                              minimumSize: const Size.fromHeight(42),
                             ),
-                          );
-                        },
-                        child: const Text('Edit Profile'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => _openShareProfileSheet(
-                          currentUserId: currentUser.uid,
-                          profileUserId: currentUser.uid,
-                          profileUsername: username,
-                          profilePhotoUrl:
-                              user?.photoUrl.isNotEmpty ?? false
-                                  ? user!.photoUrl
-                                  : null,
+                            child: const Text('Edit Profile'),
+                          ),
                         ),
-                        child: const Text('Share Profile'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton(
-                      onPressed: () {
-                        setState(() {
-                          _showPeopleYouMayKnow = !_showPeopleYouMayKnow;
-                        });
-                      },
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(44, 40),
-                        padding: EdgeInsets.zero,
-                      ),
-                      child: Icon(
-                        _showPeopleYouMayKnow
-                            ? Icons.person_remove_alt_1
-                            : Icons.person_add_alt_1,
-                        size: 18,
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => _openShareProfileSheet(
+                              currentUserId: currentUser.uid,
+                              profileUserId: currentUser.uid,
+                              profileUsername: username,
+                              profilePhotoUrl:
+                                  user?.photoUrl.isNotEmpty ?? false
+                                      ? user!.photoUrl
+                                      : null,
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                              ),
+                              minimumSize: const Size.fromHeight(42),
+                            ),
+                            child: const Text('Share Profile'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () {
+                            setState(() {
+                              _showPeopleYouMayKnow = !_showPeopleYouMayKnow;
+                            });
+                          },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(44, 42),
+                            padding: EdgeInsets.zero,
+                            side: BorderSide(
+                              color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Icon(
+                            _showPeopleYouMayKnow
+                                ? Icons.person_remove_alt_1
+                                : Icons.person_add_alt_1,
+                            size: 18,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -890,6 +928,11 @@ class _ProfilePageState extends State<ProfilePage>
                 _buildPeopleYouMayKnowSection(currentUser.uid),
               TabBar(
                 controller: _tabController,
+                indicatorColor: const Color(0xFFD81B3A),
+                indicatorWeight: 2.6,
+                labelColor: Theme.of(context).colorScheme.onSurface,
+                unselectedLabelColor:
+                    Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                 tabs: const [
                   Tab(icon: Icon(Icons.grid_on)),
                   Tab(icon: Icon(Icons.video_collection_outlined)),
@@ -949,12 +992,12 @@ class _ProfilePageState extends State<ProfilePage>
                 padding: EdgeInsets.symmetric(horizontal: AppSizes.md),
                 child: Text(
                   'Tanıyor olabileceğin kişiler',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
                 ),
               ),
               const SizedBox(height: 8),
               SizedBox(
-                height: 130,
+                height: 138,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
@@ -971,11 +1014,16 @@ class _ProfilePageState extends State<ProfilePage>
                     );
 
                     return Container(
-                      width: 170,
-                      padding: const EdgeInsets.all(10),
+                      width: 190,
+                      padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(12),
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF151922)
+                            : const Color(0xFFF6F7FB),
+                        border: Border.all(
+                          color: const Color(0xFFD81B3A).withValues(alpha: 0.36),
+                        ),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                       child: Column(
                         children: [
@@ -995,12 +1043,15 @@ class _ProfilePageState extends State<ProfilePage>
                               children: [
                                 CircleAvatar(
                                   radius: 18,
+                                  backgroundColor: suggestedUser.photoUrl.isEmpty
+                                      ? const Color(0xFFD81B3A)
+                                      : null,
                                   backgroundImage:
                                       suggestedUser.photoUrl.isNotEmpty
                                           ? NetworkImage(suggestedUser.photoUrl)
                                           : null,
                                   child: suggestedUser.photoUrl.isEmpty
-                                      ? const Icon(Icons.person, size: 18)
+                                      ? const Icon(Icons.person, size: 18, color: Colors.white)
                                       : null,
                                 ),
                                 const SizedBox(width: 8),
@@ -1027,6 +1078,14 @@ class _ProfilePageState extends State<ProfilePage>
                                         currentUserId: currentUserId,
                                         targetUserId: suggestedUser.uid,
                                       ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFD81B3A),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size.fromHeight(38),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
                               child: isLoading
                                   ? const SizedBox(
                                       width: 14,

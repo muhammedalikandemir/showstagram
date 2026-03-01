@@ -451,10 +451,15 @@ class _PostDetailPageState extends State<PostDetailPage>
       children: [
         CircleAvatar(
           radius: 14,
+          backgroundColor: avatarUrl == null
+              ? const Color(0xFFD81B3A)
+              : null,
           backgroundImage: avatarUrl != null
               ? CachedNetworkImageProvider(avatarUrl)
               : null,
-          child: avatarUrl == null ? const Icon(Icons.person, size: 16) : null,
+          child: avatarUrl == null
+              ? const Icon(Icons.person, size: 16, color: Colors.white)
+              : null,
         ),
         const SizedBox(width: AppSizes.sm),
         Flexible(child: Text(username, overflow: TextOverflow.ellipsis)),
@@ -958,11 +963,14 @@ class _PostDetailPageState extends State<PostDetailPage>
                                         : null;
                                     return ListTile(
                                       leading: CircleAvatar(
+                                        backgroundColor: avatarUrl == null
+                                            ? const Color(0xFFD81B3A)
+                                            : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline)
+                                            ? const Icon(Icons.person_outline, color: Colors.white)
                                             : null,
                                       ),
                                       title: Text(user.username),

@@ -129,6 +129,9 @@ class AppTheme {
         labelColor: AppColors.textPrimary,
         unselectedLabelColor: AppColors.textSecondary,
       ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: Color(0xFFD81B3A),
+      ),
     );
   }
 
@@ -287,6 +290,9 @@ class AppTheme {
         indicatorColor: AppColors.accent,
         labelColor: AppColors.darkTextPrimary,
         unselectedLabelColor: AppColors.darkTextSecondary,
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: Color(0xFFD81B3A),
       ),
     );
   }

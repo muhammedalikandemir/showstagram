@@ -63,18 +63,26 @@ class _ActivityPageState extends State<ActivityPage> {
   Color _colorFor(String type) {
     switch (type) {
       case 'like':
-        return Colors.redAccent;
+        return const Color(0xFFD81B3A);
       case 'follow':
-        return Colors.blueAccent;
+        return const Color(0xFFB71C2F);
       case 'unfollow':
-        return Colors.grey;
+        return const Color(0xFF6E2B35);
       case 'comment':
-        return Colors.green;
+        return const Color(0xFFD81B3A);
       case 'mention':
-        return Colors.orange;
+        return const Color(0xFFD81B3A);
       default:
-        return Colors.grey;
+        return const Color(0xFF8B2E3B);
     }
+  }
+
+  Widget _eventBadge(String type) {
+    return Icon(
+      _iconFor(type),
+      color: Colors.white,
+      size: 11,
+    );
   }
 
   /// Bildirim metni
@@ -409,11 +417,14 @@ class _ActivityPageState extends State<ActivityPage> {
                     clipBehavior: Clip.none,
                     children: [
                       CircleAvatar(
+                        backgroundColor: avatarUrl == null
+                            ? const Color(0xFFD81B3A)
+                            : null,
                         backgroundImage: avatarUrl != null
                             ? CachedNetworkImageProvider(avatarUrl)
                             : null,
                         child: avatarUrl == null
-                            ? const Icon(Icons.person)
+                            ? const Icon(Icons.person, color: Colors.white)
                             : null,
                       ),
                       Positioned(
@@ -422,11 +433,7 @@ class _ActivityPageState extends State<ActivityPage> {
                         child: CircleAvatar(
                           radius: 10,
                           backgroundColor: _colorFor(type),
-                          child: Icon(
-                            _iconFor(type),
-                            color: Colors.white,
-                            size: 11,
-                          ),
+                          child: _eventBadge(type),
                         ),
                       ),
                     ],

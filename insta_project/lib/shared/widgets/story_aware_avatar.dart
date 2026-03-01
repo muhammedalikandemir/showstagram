@@ -28,8 +28,11 @@ class StoryAwareAvatar extends StatelessWidget {
 
     final avatarCore = CircleAvatar(
       radius: radius,
+      backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
       backgroundImage: hasAvatar ? CachedNetworkImageProvider(avatarUrl!) : null,
-      child: hasAvatar ? null : Icon(Icons.person, size: radius * 0.9),
+      child: hasAvatar
+          ? null
+          : Icon(Icons.person, size: radius * 0.9, color: Colors.white),
     );
 
     if (userId.isEmpty) {
@@ -63,9 +66,12 @@ class StoryAwareAvatar extends StatelessWidget {
             backgroundColor: Colors.white,
             child: CircleAvatar(
               radius: radius - 2,
+              backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
               backgroundImage:
                   hasAvatar ? CachedNetworkImageProvider(avatarUrl!) : null,
-              child: hasAvatar ? null : Icon(Icons.person, size: radius * 0.9),
+              child: hasAvatar
+                  ? null
+                  : Icon(Icons.person, size: radius * 0.9, color: Colors.white),
             ),
           ),
         );

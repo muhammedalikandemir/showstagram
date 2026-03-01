@@ -15,11 +15,14 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
+      backgroundColor: (imageUrl == null || imageUrl!.isEmpty)
+          ? const Color(0xFFD81B3A)
+          : null,
       backgroundImage: (imageUrl != null && imageUrl!.isNotEmpty)
           ? CachedNetworkImageProvider(imageUrl!)
           : null,
       child: (imageUrl == null || imageUrl!.isEmpty)
-          ? const Icon(Icons.person)
+          ? const Icon(Icons.person, color: Colors.white)
           : null,
     );
   }

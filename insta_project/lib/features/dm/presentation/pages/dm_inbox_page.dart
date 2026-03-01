@@ -215,10 +215,13 @@ class _DmInboxPageState extends State<DmInboxPage> {
                           children: [
                             CircleAvatar(
                               radius: 24,
+                              backgroundColor: avatarUrl == null
+                                  ? const Color(0xFFD81B3A)
+                                  : null,
                               backgroundImage:
                                   avatarUrl != null ? NetworkImage(avatarUrl) : null,
                               child: avatarUrl == null
-                                  ? const Icon(Icons.person_outline)
+                                  ? const Icon(Icons.person_outline, color: Colors.white)
                                   : null,
                             ),
                             const SizedBox(width: 12),
@@ -465,11 +468,14 @@ class _StartDmSheetState extends State<_StartDmSheet> {
                                   : null;
                               return ListTile(
                                 leading: CircleAvatar(
+                                  backgroundColor: avatarUrl == null
+                                      ? const Color(0xFFD81B3A)
+                                      : null,
                                   backgroundImage: avatarUrl != null
                                       ? NetworkImage(avatarUrl)
                                       : null,
                                   child: avatarUrl == null
-                                      ? const Icon(Icons.person_outline)
+                                      ? const Icon(Icons.person_outline, color: Colors.white)
                                       : null,
                                 ),
                                 title: Row(

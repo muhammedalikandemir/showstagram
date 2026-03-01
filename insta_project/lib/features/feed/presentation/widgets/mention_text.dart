@@ -49,24 +49,20 @@ class MentionText extends StatelessWidget {
   List<InlineSpan> _buildSpans(BuildContext context) {
     final spans = <InlineSpan>[];
     var start = 0;
+    const mentionRed = Color(0xFFE53935);
+    const hashtagRed = Color(0xFFD81B3A);
     final effectiveMentionStyle =
         (mentionStyle ?? style)?.copyWith(
-          color: Theme.of(context).colorScheme.primary,
+          color: mentionRed,
           fontWeight: FontWeight.w700,
         ) ??
-        TextStyle(
-          color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w700,
-        );
+        const TextStyle(color: mentionRed, fontWeight: FontWeight.w700);
     final effectiveHashtagStyle =
         (hashtagStyle ?? style)?.copyWith(
-          color: Theme.of(context).colorScheme.secondary,
+          color: hashtagRed,
           fontWeight: FontWeight.w700,
         ) ??
-        TextStyle(
-          color: Theme.of(context).colorScheme.secondary,
-          fontWeight: FontWeight.w700,
-        );
+        const TextStyle(color: hashtagRed, fontWeight: FontWeight.w700);
 
     for (final match in _tokenRegex.allMatches(text)) {
       if (match.start > start) {

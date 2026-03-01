@@ -176,45 +176,109 @@ class _CreatePostPageState extends State<CreatePostPage> {
   }
 
   void _openSourceSelector() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: isDark ? const Color(0xFF11141B) : const Color(0xFFF7F8FC),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera),
-              title: const Text('Kameradan Fotoğraf'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickImage(ImageSource.camera);
-              },
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Medya Seç',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              _buildMediaSourceTile(
+                icon: Icons.photo_camera,
+                label: 'Kameradan Fotoğraf',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMediaSourceTile(
+                icon: Icons.photo_library,
+                label: 'Galeriden Fotoğraf',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMediaSourceTile(
+                icon: Icons.videocam,
+                label: 'Kameradan Video',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _pickVideo(ImageSource.camera);
+                },
+              ),
+              const SizedBox(height: 8),
+              _buildMediaSourceTile(
+                icon: Icons.video_library,
+                label: 'Galeriden Video',
+                onTap: () {
+                  Navigator.of(context).pop();
+                  _pickVideo(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMediaSourceTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? const Color(0xFF171B24) : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFFD81B3A).withValues(alpha: 0.45),
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library),
-              title: const Text('Galeriden Fotoğraf'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickImage(ImageSource.gallery);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.videocam),
-              title: const Text('Kameradan Video'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickVideo(ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.video_library),
-              title: const Text('Galeriden Video'),
-              onTap: () {
-                Navigator.of(context).pop();
-                _pickVideo(ImageSource.gallery);
-              },
-            ),
-          ],
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: const Color(0xFFD81B3A)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFFD81B3A)),
+            ],
+          ),
         ),
       ),
     );
@@ -362,17 +426,19 @@ class _CreatePostPageState extends State<CreatePostPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final panelColor = isDark ? const Color(0xFF14171E) : const Color(0xFFF5F6FA);
+    final borderColor = const Color(0xFFD81B3A).withValues(alpha: 0.45);
+
     return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0D0F14) : const Color(0xFFF1F2F7),
       appBar: AppBar(
+        centerTitle: true,
         title: Text(
           _selectedMediaType == 'video' ? 'Video Paylaş' : 'Post Paylaş',
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
-        actions: [
-          TextButton(
-            onPressed: _isUploading ? null : _sharePost,
-            child: const Text('Paylaş'),
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -382,8 +448,16 @@ class _CreatePostPageState extends State<CreatePostPage> {
             child: Container(
               height: 320,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(16),
+                color: panelColor,
+                border: Border.all(color: borderColor, width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFD81B3A).withValues(alpha: 0.10),
+                    blurRadius: 18,
+                    spreadRadius: 0.4,
+                  ),
+                ],
               ),
               clipBehavior: Clip.antiAlias,
               child: _previewBytes == null
@@ -395,13 +469,18 @@ class _CreatePostPageState extends State<CreatePostPage> {
                             _selectedMediaType == 'video'
                                 ? Icons.videocam_outlined
                                 : Icons.add_photo_alternate_outlined,
-                            size: 42,
+                            size: 52,
+                            color: const Color(0xFFD81B3A),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             _selectedMedia == null
                                 ? 'Fotoğraf veya video seçmek için dokun'
                                 : 'Video seçildi: ${_selectedMedia!.name}',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
@@ -417,20 +496,55 @@ class _CreatePostPageState extends State<CreatePostPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _captionController,
+            cursorColor: const Color(0xFFD81B3A),
             maxLength: _maxCaptionLength,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(
+            style: theme.textTheme.bodyLarge,
+            decoration: InputDecoration(
               labelText: 'Açıklama',
               hintText: 'Bir şeyler yaz...',
-              border: OutlineInputBorder(),
+              labelStyle: const TextStyle(color: Color(0xFFD81B3A)),
+              floatingLabelStyle: const TextStyle(
+                color: Color(0xFFD81B3A),
+                fontWeight: FontWeight.w700,
+              ),
+              filled: true,
+              fillColor: panelColor,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: borderColor),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: borderColor),
+              ),
+              focusedBorder: const OutlineInputBorder(
+                borderRadius: BorderRadius.all(Radius.circular(14)),
+                borderSide: BorderSide(color: Color(0xFFD81B3A), width: 1.6),
+              ),
+              counterStyle: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const SizedBox(height: 12),
           SizedBox(
-            height: 48,
+            height: 52,
             child: ElevatedButton(
               onPressed: _isUploading ? null : _sharePost,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD81B3A),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               child: _isUploading
                   ? const SizedBox(
                       width: 20,

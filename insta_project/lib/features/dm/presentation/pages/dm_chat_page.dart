@@ -115,10 +115,13 @@ class _DmChatPageState extends State<DmChatPage> {
           children: [
             CircleAvatar(
               radius: 18,
+              backgroundColor: sharedPhotoUrl.isEmpty
+                  ? const Color(0xFFD81B3A)
+                  : null,
               backgroundImage:
                   sharedPhotoUrl.isNotEmpty ? NetworkImage(sharedPhotoUrl) : null,
               child: sharedPhotoUrl.isEmpty
-                  ? const Icon(Icons.person, size: 18)
+                  ? const Icon(Icons.person, size: 18, color: Colors.white)
                   : null,
             ),
             const SizedBox(width: 10),
@@ -366,10 +369,13 @@ class _DmChatPageState extends State<DmChatPage> {
                     children: [
                       CircleAvatar(
                         radius: 16,
+                        backgroundColor: avatarUrl == null
+                            ? const Color(0xFFD81B3A)
+                            : null,
                         backgroundImage:
                             avatarUrl != null ? NetworkImage(avatarUrl) : null,
                         child: avatarUrl == null
-                            ? const Icon(Icons.person, size: 16)
+                            ? const Icon(Icons.person, size: 16, color: Colors.white)
                             : null,
                       ),
                       const SizedBox(width: 10),

@@ -94,11 +94,14 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                 final user = users[i];
                 return ListTile(
                   leading: CircleAvatar(
+                    backgroundColor: user.photoUrl.isEmpty
+                        ? const Color(0xFFD81B3A)
+                        : null,
                     backgroundImage: user.photoUrl.isNotEmpty
                         ? NetworkImage(user.photoUrl)
                         : null,
                     child: user.photoUrl.isEmpty
-                        ? const Icon(Icons.person)
+                        ? const Icon(Icons.person, color: Colors.white)
                         : null,
                   ),
                   title: Text('@${user.username}'),

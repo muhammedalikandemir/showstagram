@@ -419,11 +419,14 @@ class _ReelsPageState extends State<ReelsPage>
                                         : null;
                                     return ListTile(
                                       leading: CircleAvatar(
+                                        backgroundColor: avatarUrl == null
+                                            ? const Color(0xFFD81B3A)
+                                            : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline)
+                                            ? const Icon(Icons.person_outline, color: Colors.white)
                                             : null,
                                       ),
                                       title: Row(
@@ -654,6 +657,13 @@ class _ReelsPageState extends State<ReelsPage>
                                       children: [
                                         CircleAvatar(
                                           radius: 14,
+                                          backgroundColor: (userSnapshot
+                                                          .data
+                                                          ?.photoUrl
+                                                          .isNotEmpty ??
+                                                      false)
+                                                  ? null
+                                                  : const Color(0xFFD81B3A),
                                           backgroundImage:
                                               (userSnapshot
                                                           .data
@@ -675,6 +685,7 @@ class _ReelsPageState extends State<ReelsPage>
                                               : const Icon(
                                                   Icons.person,
                                                   size: 16,
+                                                  color: Colors.white,
                                                 ),
                                         ),
                                         const SizedBox(width: 8),
@@ -703,11 +714,11 @@ class _ReelsPageState extends State<ReelsPage>
                                     sourcePostId: reel.postId,
                                     style: const TextStyle(color: Colors.white),
                                     mentionStyle: const TextStyle(
-                                      color: Color(0xFF8FEFFF),
+                                      color: Color(0xFFE53935),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     hashtagStyle: const TextStyle(
-                                      color: Color(0xFF18E0FF),
+                                      color: Color(0xFFD81B3A),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     maxLines: 3,

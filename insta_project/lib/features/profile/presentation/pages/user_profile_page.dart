@@ -172,11 +172,14 @@ class _UserProfilePageState extends State<UserProfilePage>
                                         : null;
                                     return ListTile(
                                       leading: CircleAvatar(
+                                        backgroundColor: avatarUrl == null
+                                            ? const Color(0xFFD81B3A)
+                                            : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline)
+                                            ? const Icon(Icons.person_outline, color: Colors.white)
                                             : null,
                                       ),
                                       title: Row(
@@ -274,6 +277,61 @@ class _UserProfilePageState extends State<UserProfilePage>
     }
   }
 
+  Future<bool> _confirmUnfollow() async {
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Takibi bırakmak istiyor musun?',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      child: const Text('İptal'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFD81B3A),
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Takipten Çık'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return result ?? false;
+  }
+
   Future<void> _openFollowList({
     required String profileUserId,
     required FollowListType type,
@@ -345,6 +403,9 @@ class _UserProfilePageState extends State<UserProfilePage>
             final effectiveAvatarUrl = liveUser.photoUrl.isNotEmpty
                 ? liveUser.photoUrl
                 : (widget.avatarUrl ?? '');
+            final theme = Theme.of(context);
+            final colorScheme = theme.colorScheme;
+            final isDark = theme.brightness == Brightness.dark;
 
             return Scaffold(
               appBar: AppBar(
@@ -368,221 +429,264 @@ class _UserProfilePageState extends State<UserProfilePage>
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(
                             AppSizes.md,
                             AppSizes.md,
                             AppSizes.md,
                             AppSizes.sm,
                           ),
-                          child: Row(
-                            children: [
-                              StoryAwareAvatar(
-                                userId: liveUser.uid,
-                                username: profileUsername,
-                                avatarUrl: effectiveAvatarUrl,
-                                radius: AppSizes.avatarLg,
-                              ),
-                              const SizedBox(width: AppSizes.lg),
-                              Expanded(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                  children: [
-                                    ProfileStat(
-                                      count: liveUser.postCount.toString(),
-                                      label: 'Posts',
-                                    ),
-                                    StreamBuilder<int>(
-                                      stream: _databaseService
-                                          .getFollowersCount(liveUser.uid),
-                                      builder: (context, followerSnapshot) {
-                                        final followerCount =
-                                            followerSnapshot.data ??
-                                                liveUser.followers;
-                                        return InkWell(
-                                          onTap: () => _openFollowList(
-                                            profileUserId: liveUser.uid,
-                                            type: FollowListType.followers,
-                                          ),
-                                          borderRadius: BorderRadius.circular(8),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 4,
-                                            ),
-                                            child: ProfileStat(
-                                              count: followerCount.toString(),
-                                              label: 'Followers',
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                    StreamBuilder<int>(
-                                      stream: _databaseService
-                                          .getFollowingCount(liveUser.uid),
-                                      builder: (context, followingSnapshot) {
-                                        final followingCount =
-                                            followingSnapshot.data ??
-                                                liveUser.following;
-                                        return InkWell(
-                                          onTap: () => _openFollowList(
-                                            profileUserId: liveUser.uid,
-                                            type: FollowListType.following,
-                                          ),
-                                          borderRadius: BorderRadius.circular(8),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 4,
-                                            ),
-                                            child: ProfileStat(
-                                              count: followingCount.toString(),
-                                              label: 'Following',
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSizes.md,
+                            AppSizes.md,
+                            AppSizes.md,
+                            AppSizes.md2,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            color: isDark ? const Color(0xFF14171E) : const Color(0xFFF8F9FC),
+                            border: Border.all(
+                              color: const Color(0xFFD81B3A).withValues(alpha: 0.35),
+                              width: 1.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFD81B3A).withValues(alpha: 0.10),
+                                blurRadius: 18,
+                                spreadRadius: 0.4,
                               ),
                             ],
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: AppSizes.md),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                profileName,
-                                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.2,
+                              Row(
+                                children: [
+                                  StoryAwareAvatar(
+                                    userId: liveUser.uid,
+                                    username: profileUsername,
+                                    avatarUrl: effectiveAvatarUrl,
+                                    radius: AppSizes.avatarLg,
+                                  ),
+                                  const SizedBox(width: AppSizes.lg),
+                                  Expanded(
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                      children: [
+                                        ProfileStat(
+                                          count: liveUser.postCount.toString(),
+                                          label: 'Posts',
+                                        ),
+                                        StreamBuilder<int>(
+                                          stream: _databaseService.getFollowersCount(liveUser.uid),
+                                          builder: (context, followerSnapshot) {
+                                            final followerCount =
+                                                followerSnapshot.data ?? liveUser.followers;
+                                            return InkWell(
+                                              onTap: () => _openFollowList(
+                                                profileUserId: liveUser.uid,
+                                                type: FollowListType.followers,
+                                              ),
+                                              borderRadius: BorderRadius.circular(8),
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 4,
+                                                ),
+                                                child: ProfileStat(
+                                                  count: followerCount.toString(),
+                                                  label: 'Followers',
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        StreamBuilder<int>(
+                                          stream: _databaseService.getFollowingCount(liveUser.uid),
+                                          builder: (context, followingSnapshot) {
+                                            final followingCount =
+                                                followingSnapshot.data ?? liveUser.following;
+                                            return InkWell(
+                                              onTap: () => _openFollowList(
+                                                profileUserId: liveUser.uid,
+                                                type: FollowListType.following,
+                                              ),
+                                              borderRadius: BorderRadius.circular(8),
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 4,
+                                                ),
+                                                child: ProfileStat(
+                                                  count: followingCount.toString(),
+                                                  label: 'Following',
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  profileName,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.2,
+                                  ),
                                 ),
                               ),
                               if (profileBio.trim().isNotEmpty) ...[
                                 const SizedBox(height: 6),
-                                Text(
-                                  profileBio,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    height: 1.4,
-                                    fontWeight: FontWeight.w500,
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    profileBio,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      height: 1.4,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
+                                ),
+                              ],
+                              if (canMessage) ...[
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: StreamBuilder<bool>(
+                                        stream: _databaseService.isFollowing(
+                                          currentUserId,
+                                          liveUser.uid,
+                                        ),
+                                        builder: (context, followSnapshot) {
+                                          final isFollowing = followSnapshot.data ?? false;
+                                          return FilledButton(
+                                            onPressed: _isFollowActionLoading
+                                                ? null
+                                                : () async {
+                                                    if (isFollowing) {
+                                                      final confirm = await _confirmUnfollow();
+                                                      if (!confirm) return;
+                                                    }
+                                                    if (!context.mounted) return;
+                                                    await _toggleFollow(
+                                                      currentUserId: currentUserId,
+                                                      profileUserId: liveUser.uid,
+                                                      isFollowing: isFollowing,
+                                                    );
+                                                  },
+                                            style: FilledButton.styleFrom(
+                                              backgroundColor: isFollowing
+                                                  ? const Color(0xFF1A1D24)
+                                                  : const Color(0xFFD81B3A),
+                                              foregroundColor: Colors.white,
+                                              minimumSize: const Size.fromHeight(42),
+                                              side: isFollowing
+                                                  ? BorderSide(
+                                                      color: const Color(0xFFD81B3A)
+                                                          .withValues(alpha: 0.55),
+                                                    )
+                                                  : BorderSide.none,
+                                            ),
+                                            child: _isFollowActionLoading
+                                                ? const SizedBox(
+                                                    width: 16,
+                                                    height: 16,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: Colors.white,
+                                                    ),
+                                                  )
+                                                : isFollowing
+                                                    ? const Row(
+                                                        mainAxisAlignment: MainAxisAlignment.center,
+                                                        children: [
+                                                          Icon(Icons.check, size: 16),
+                                                          SizedBox(width: 6),
+                                                          Text('Takiptesin'),
+                                                        ],
+                                                      )
+                                                    : const Text('Takip Et'),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          if (widget.returnToExistingDm &&
+                                              widget.existingDmThreadId != null &&
+                                              widget.existingDmThreadId!.isNotEmpty) {
+                                            Navigator.of(context).pop();
+                                            return;
+                                          }
+
+                                          final threadId = await _databaseService.getOrCreateDmThread(
+                                            currentUserId: currentUserId,
+                                            otherUserId: liveUser.uid,
+                                          );
+                                          if (!context.mounted) return;
+                                          await Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => DmChatPage(
+                                                threadId: threadId,
+                                                otherUserId: liveUser.uid,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        style: OutlinedButton.styleFrom(
+                                          side: BorderSide(
+                                            color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                                          ),
+                                          minimumSize: const Size.fromHeight(42),
+                                        ),
+                                        icon: const Icon(Icons.send_outlined),
+                                        label: const Text('Mesaj Gönder'),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _openShareProfileSheet(
+                                        currentUserId: currentUserId,
+                                        profileUserId: liveUser.uid,
+                                        profileUsername: profileUsername,
+                                        profilePhotoUrl:
+                                            effectiveAvatarUrl.isNotEmpty ? effectiveAvatarUrl : null,
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        minimumSize: const Size(100, 42),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        side: BorderSide(
+                                          color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.ios_share_outlined, size: 18),
+                                      label: const Text('Paylaş'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ],
                           ),
                         ),
-                        if (canMessage)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              AppSizes.md,
-                              AppSizes.sm,
-                              AppSizes.md,
-                              AppSizes.sm,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: StreamBuilder<bool>(
-                                    stream: _databaseService.isFollowing(
-                                      currentUserId,
-                                      liveUser.uid,
-                                    ),
-                                    builder: (context, followSnapshot) {
-                                      final isFollowing =
-                                          followSnapshot.data ?? false;
-                                      return FilledButton(
-                                        onPressed: _isFollowActionLoading
-                                            ? null
-                                            : () => _toggleFollow(
-                                                  currentUserId: currentUserId,
-                                                  profileUserId: liveUser.uid,
-                                                  isFollowing: isFollowing,
-                                                ),
-                                        style: FilledButton.styleFrom(
-                                          backgroundColor: isFollowing
-                                              ? Colors.grey.shade400
-                                              : null,
-                                        ),
-                                        child: _isFollowActionLoading
-                                            ? const SizedBox(
-                                                width: 16,
-                                                height: 16,
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                ),
-                                              )
-                                            : Text(
-                                                isFollowing
-                                                    ? 'Takipten Çık'
-                                                    : 'Takip Et',
-                                              ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: () async {
-                                      if (widget.returnToExistingDm &&
-                                          widget.existingDmThreadId != null &&
-                                          widget.existingDmThreadId!.isNotEmpty) {
-                                        Navigator.of(context).pop();
-                                        return;
-                                      }
-
-                                      final threadId =
-                                          await _databaseService
-                                              .getOrCreateDmThread(
-                                        currentUserId: currentUserId,
-                                        otherUserId: liveUser.uid,
-                                      );
-                                      if (!context.mounted) return;
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => DmChatPage(
-                                            threadId: threadId,
-                                            otherUserId: liveUser.uid,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(Icons.send_outlined),
-                                    label: const Text('Mesaj Gönder'),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                OutlinedButton.icon(
-                                  onPressed: () => _openShareProfileSheet(
-                                    currentUserId: currentUserId,
-                                    profileUserId: liveUser.uid,
-                                    profileUsername: profileUsername,
-                                    profilePhotoUrl: effectiveAvatarUrl.isNotEmpty
-                                        ? effectiveAvatarUrl
-                                        : null,
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(96, 40),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.ios_share_outlined, size: 18),
-                                  label: const Text('Paylaş'),
-                                ),
-                              ],
-                            ),
-                          ),
                         const SizedBox(height: AppSizes.md),
                         TabBar(
                           controller: _tabController,
+                          indicatorColor: const Color(0xFFD81B3A),
+                          indicatorWeight: 2.6,
+                          labelColor: Theme.of(context).colorScheme.onSurface,
+                          unselectedLabelColor:
+                              Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                           tabs: const [
                             Tab(icon: Icon(Icons.grid_on)),
                             Tab(icon: Icon(Icons.video_collection_outlined)),
