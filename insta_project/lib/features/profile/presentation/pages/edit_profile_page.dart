@@ -46,7 +46,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void initState() {
     super.initState();
     _usernameController = TextEditingController(text: widget.initialUsername);
-    _displayNameController = TextEditingController(text: widget.initialDisplayName);
+    _displayNameController = TextEditingController(
+      text: widget.initialDisplayName,
+    );
     _bioController = TextEditingController(text: widget.initialBio);
   }
 
@@ -147,11 +149,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
       if (updateData.isEmpty) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Değişiklik bulunamadı'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Değişiklik bulunamadı')));
         Navigator.of(context).pop(false);
         return;
       }
@@ -169,10 +169,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -189,7 +186,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
         actions: [
           TextButton(
             onPressed: _isSaving ? null : _saveProfile,
-            child: const Text('Kaydet'),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF5C0002),
+            ),
+            child: const Text(
+              'Kaydet',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -207,16 +210,18 @@ class _EditProfilePageState extends State<EditProfilePage> {
               children: [
                 CircleAvatar(
                   radius: 38,
-                  backgroundColor: (_selectedProfileImageBytes == null &&
+                  backgroundColor:
+                      (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
                       ? const Color(0xFF5C0002)
                       : null,
                   backgroundImage: _selectedProfileImageBytes != null
                       ? MemoryImage(_selectedProfileImageBytes!)
                       : widget.initialPhotoUrl.isNotEmpty
-                          ? NetworkImage(widget.initialPhotoUrl)
-                          : null,
-                  child: (_selectedProfileImageBytes == null &&
+                      ? NetworkImage(widget.initialPhotoUrl)
+                      : null,
+                  child:
+                      (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
                       ? const Icon(Icons.person, size: 30, color: Colors.white)
                       : null,
@@ -231,6 +236,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           onPressed: _isSaving
                               ? null
                               : () => _pickProfileImage(ImageSource.camera),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF5C0002),
+                            side: const BorderSide(color: Color(0xFF5C0002)),
+                          ),
                           icon: const Icon(Icons.photo_camera),
                           label: const Text('Kameradan Çek'),
                         ),
@@ -242,6 +251,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           onPressed: _isSaving
                               ? null
                               : () => _pickProfileImage(ImageSource.gallery),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF5C0002),
+                            side: const BorderSide(color: Color(0xFF5C0002)),
+                          ),
                           icon: const Icon(Icons.photo_library),
                           label: const Text('Galeriden Seç'),
                         ),
@@ -308,6 +321,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
               height: 48,
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF5C0002),
+                  foregroundColor: Colors.white,
+                ),
                 child: _isSaving
                     ? const SizedBox(
                         width: 20,

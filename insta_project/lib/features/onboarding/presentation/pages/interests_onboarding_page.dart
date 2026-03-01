@@ -7,7 +7,8 @@ class InterestsOnboardingPage extends StatefulWidget {
   const InterestsOnboardingPage({super.key});
 
   @override
-  State<InterestsOnboardingPage> createState() => _InterestsOnboardingPageState();
+  State<InterestsOnboardingPage> createState() =>
+      _InterestsOnboardingPageState();
 }
 
 class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
@@ -63,10 +64,7 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -95,9 +93,7 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
               const SizedBox(height: 8),
               Text(
                 'En az 1 tane seçebilirsin. Sonradan değiştirilebilir.',
-                style: TextStyle(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               Row(
@@ -117,6 +113,10 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                   const SizedBox(width: 8),
                   FilledButton.tonalIcon(
                     onPressed: _addCustomInterest,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF5C0002),
+                      foregroundColor: Colors.white,
+                    ),
                     icon: const Icon(Icons.add),
                     label: const Text('Ekle'),
                   ),
@@ -128,22 +128,61 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: _interestOptions.map((interest) {
-                      final selected = _selectedInterests.contains(interest);
-                      return FilterChip(
-                        label: Text('#$interest'),
-                        selected: selected,
-                        onSelected: (value) {
-                          setState(() {
-                            if (value) {
-                              _selectedInterests.add(interest);
-                            } else {
-                              _selectedInterests.remove(interest);
-                            }
-                          });
-                        },
-                      );
-                    }).toList(),
+                    children: [
+                      ..._interestOptions.map((interest) {
+                        final selected = _selectedInterests.contains(interest);
+                        return FilterChip(
+                          label: Text('#$interest'),
+                          selected: selected,
+                          selectedColor: const Color(
+                            0xFF5C0002,
+                          ).withValues(alpha: 0.18),
+                          checkmarkColor: const Color(0xFF5C0002),
+                          side: BorderSide(
+                            color: selected
+                                ? const Color(0xFF5C0002)
+                                : Theme.of(context).dividerColor,
+                          ),
+                          labelStyle: TextStyle(
+                            color: selected ? const Color(0xFF5C0002) : null,
+                            fontWeight: selected ? FontWeight.w700 : null,
+                          ),
+                          onSelected: (value) {
+                            setState(() {
+                              if (value) {
+                                _selectedInterests.add(interest);
+                              } else {
+                                _selectedInterests.remove(interest);
+                              }
+                            });
+                          },
+                        );
+                      }),
+                      ...(_selectedInterests
+                          .where((i) => !_interestOptions.contains(i))
+                          .map(
+                            (custom) => InputChip(
+                              label: Text('#$custom'),
+                              selected: true,
+                              selectedColor: const Color(
+                                0xFF5C0002,
+                              ).withValues(alpha: 0.18),
+                              checkmarkColor: const Color(0xFF5C0002),
+                              side: const BorderSide(color: Color(0xFF5C0002)),
+                              labelStyle: const TextStyle(
+                                color: Color(0xFF5C0002),
+                                fontWeight: FontWeight.w700,
+                              ),
+                              deleteIconColor: const Color(0xFF5C0002),
+                              onDeleted: () {
+                                setState(() {
+                                  _selectedInterests.remove(custom);
+                                });
+                              },
+                              onSelected: (_) {},
+                            ),
+                          )),
+                    ],
                   ),
                 ),
               ),
@@ -151,6 +190,8 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF5C0002),
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -162,7 +203,10 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text(
                           'Kişiselleştirilmiş Feede Geç',
