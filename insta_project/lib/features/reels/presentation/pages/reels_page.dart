@@ -1,13 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/admin_service.dart';
 import '../../../../services/database_service.dart';
+import '../../../../shared/widgets/gothic_action_icons.dart';
 import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../feed/presentation/widgets/comments_bottom_sheet.dart';
@@ -34,7 +35,8 @@ class ReelsPage extends StatefulWidget {
   State<ReelsPage> createState() => _ReelsPageState();
 }
 
-class _ReelsPageState extends State<ReelsPage> {
+class _ReelsPageState extends State<ReelsPage>
+    with SingleTickerProviderStateMixin {
   late final PageController _pageController;
   bool _isMuted = false;
   int _currentReelIndex = 0;
@@ -46,6 +48,7 @@ class _ReelsPageState extends State<ReelsPage> {
   bool _hasMore = true;
   int _prefetchToken = 0;
   bool _canModerateReels = false;
+  late final AnimationController _actionFxController;
   final Map<String, Future<UserModel?>> _userFutureCache =
       <String, Future<UserModel?>>{};
 
@@ -57,6 +60,10 @@ class _ReelsPageState extends State<ReelsPage> {
     super.initState();
     _currentReelIndex = widget.initialIndex < 0 ? 0 : widget.initialIndex;
     _pageController = PageController(initialPage: _currentReelIndex);
+    _actionFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
     _loadModerationAccess();
     if (widget.initialReels != null) {
       _reels = List.from(widget.initialReels!);
@@ -489,6 +496,7 @@ class _ReelsPageState extends State<ReelsPage> {
   @override
   void dispose() {
     _flushCurrentReelWatchSignal();
+    _actionFxController.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -764,17 +772,12 @@ class _ReelsPageState extends State<ReelsPage> {
                                         );
                                       }
                                     },
-                                    icon: Icon(
-                                      isLiked
-                                          ? CupertinoIcons.heart_fill
-                                          : CupertinoIcons.heart,
-                                      color: isLiked ? Colors.redAccent : Colors.white,
-                                    ),
+                                    icon: _buildReelLikeIcon(isLiked: isLiked),
                                   );
                                 },
                               )
                             else
-                              const Icon(CupertinoIcons.heart, color: Colors.white),
+                              _buildReelLikeIcon(isLiked: false),
                             StreamBuilder<int>(
                               stream: _databaseService.getPostLikeCount(reel.postId),
                               builder: (context, likeSnapshot) {
@@ -799,10 +802,7 @@ class _ReelsPageState extends State<ReelsPage> {
                                         initialCount: reel.commentCount,
                                         heightFactor: 0.62,
                                       ),
-                              icon: const Icon(
-                                Icons.chat_bubble_outline,
-                                color: Colors.white,
-                              ),
+                              icon: _buildReelCommentIcon(),
                             ),
                             Text(
                               '${reel.commentCount}',
@@ -820,10 +820,7 @@ class _ReelsPageState extends State<ReelsPage> {
                                         currentUserId: currentUserId,
                                         ownerUsername: username,
                                       ),
-                              icon: const Icon(
-                                Icons.send_outlined,
-                                color: Colors.white,
-                              ),
+                              icon: _buildReelShareIcon(),
                             ),
                             const SizedBox(height: 12),
                             IconButton(
@@ -873,6 +870,95 @@ class _ReelsPageState extends State<ReelsPage> {
               ),
             ),
           ],
+        );
+      },
+    );
+  }
+
+  Widget _buildReelLikeIcon({required bool isLiked}) {
+    final color = isLiked ? Colors.redAccent : Colors.white;
+    return AnimatedBuilder(
+      animation: _actionFxController,
+      builder: (context, _) {
+        final pulse = isLiked
+            ? 1.0 + (math.sin(_actionFxController.value * math.pi * 2).clamp(0, 1) * 0.08)
+            : 1.0;
+        return Transform.scale(
+          scale: pulse,
+          child: SizedBox(
+            width: 30,
+            height: 38,
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 28,
+                child: CustomPaint(
+                  painter: AnatomicalHeartPainter(
+                    isFilled: isLiked,
+                    iconColor: color,
+                    beat: _actionFxController.value,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildReelCommentIcon() {
+    return AnimatedBuilder(
+      animation: _actionFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Transform.translate(
+            offset: const Offset(0, -1.2),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 28,
+                child: Transform.scale(
+                  scale: 1.3,
+                  child: CustomPaint(
+                    painter: RazorTonguePainter(
+                      progress: _actionFxController.value,
+                      strokeColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildReelShareIcon() {
+    return AnimatedBuilder(
+      animation: _actionFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: Transform.scale(
+                scale: 1.3,
+                child: CustomPaint(
+                  painter: ChainedHandsSharePainter(
+                    progress: _actionFxController.value,
+                    strokeColor: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

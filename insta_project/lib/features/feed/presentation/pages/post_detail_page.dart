@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -8,6 +7,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
+import '../../../../shared/widgets/gothic_action_icons.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
@@ -56,7 +56,8 @@ class PostDetailPage extends StatefulWidget {
   State<PostDetailPage> createState() => _PostDetailPageState();
 }
 
-class _PostDetailPageState extends State<PostDetailPage> {
+class _PostDetailPageState extends State<PostDetailPage>
+    with TickerProviderStateMixin {
   static const int _maxCaptionLength = 50;
   final DatabaseService _databaseService = DatabaseService();
   int _currentPage = 0;
@@ -65,9 +66,15 @@ class _PostDetailPageState extends State<PostDetailPage> {
   bool _isSaveUpdating = false;
   bool _isPostActionLoading = false;
   bool _isCurrentUserAdmin = false;
+  bool _isHeartLooping = false;
+  bool? _lastSavedState;
   late int _displayLikeCount;
   late int _displayCommentCount;
   late String _displayCaption;
+  late final AnimationController _likeFxController;
+  late final Animation<double> _heartBeatScale;
+  late final AnimationController _commentFxController;
+  late final AnimationController _saveFxController;
 
   @override
   void initState() {
@@ -75,6 +82,41 @@ class _PostDetailPageState extends State<PostDetailPage> {
     _displayLikeCount = widget.likeCount;
     _displayCommentCount = widget.commentCount < 0 ? 0 : widget.commentCount;
     _displayCaption = widget.caption;
+    _likeFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 980),
+    );
+    _heartBeatScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.1)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 14,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.1, end: 0.94)
+            .chain(CurveTween(curve: Curves.easeInOut)),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 0.94, end: 1.04)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 10,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.04, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 12,
+      ),
+      TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 54),
+    ]).animate(_likeFxController);
+    _commentFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+    _saveFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
     _loadCurrentUserAdminState();
 
     if (widget.openCommentsOnOpen) {
@@ -102,6 +144,14 @@ class _PostDetailPageState extends State<PostDetailPage> {
     if (oldWidget.caption != widget.caption) {
       _displayCaption = widget.caption;
     }
+  }
+
+  @override
+  void dispose() {
+    _saveFxController.dispose();
+    _commentFxController.dispose();
+    _likeFxController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCurrentUserAdminState() async {
@@ -426,14 +476,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
 
     if (!hasLikeBackend) {
       final isLiked = _isLikedOverride ?? false;
+      _syncLikedHeartbeat(isLiked);
       return IconButton(
         onPressed: _isLikeUpdating
             ? null
             : () => _toggleLikeWithBackend(currentLiked: isLiked),
-        icon: Icon(
-          isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-          color: isLiked ? Colors.red : null,
-        ),
+        icon: _buildLikeIcon(isLiked: isLiked),
       );
     }
 
@@ -445,16 +493,12 @@ class _PostDetailPageState extends State<PostDetailPage> {
       builder: (context, snapshot) {
         final streamIsLiked = snapshot.data ?? false;
         final effectiveIsLiked = _isLikedOverride ?? streamIsLiked;
+        _syncLikedHeartbeat(effectiveIsLiked);
         return IconButton(
           onPressed: _isLikeUpdating
               ? null
               : () => _toggleLikeWithBackend(currentLiked: effectiveIsLiked),
-          icon: Icon(
-            effectiveIsLiked
-                ? CupertinoIcons.heart_fill
-                : CupertinoIcons.heart,
-            color: effectiveIsLiked ? Colors.red : null,
-          ),
+          icon: _buildLikeIcon(isLiked: effectiveIsLiked),
         );
       },
     );
@@ -477,7 +521,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
           icon: IconButton(
             tooltip: 'Open comments',
             onPressed: _openCommentsSheet,
-            icon: const Icon(Icons.chat_bubble_outline),
+            icon: _buildSharpTongueCommentIcon(),
           ),
         ),
         _buildIconWithoutCount(
@@ -485,7 +529,7 @@ class _PostDetailPageState extends State<PostDetailPage> {
           icon: IconButton(
             tooltip: 'Share post',
             onPressed: _sharePost,
-            icon: const Icon(Icons.send_outlined),
+            icon: _buildChainedHandsShareIcon(),
           ),
         ),
         const Spacer(),
@@ -529,22 +573,207 @@ class _PostDetailPageState extends State<PostDetailPage> {
         widget.currentUserId!.isNotEmpty;
 
     if (!hasSaveBackend) {
-      return const Icon(Icons.bookmark_border);
+      return Tooltip(
+        message: 'Save post',
+        child: _buildSealedBookmarkIcon(isSaved: false),
+      );
     }
 
     return StreamBuilder<bool>(
       stream: _databaseService.isPostSaved(widget.postId!, widget.currentUserId!),
       builder: (context, snapshot) {
         final isSaved = snapshot.data ?? false;
+        if (_lastSavedState != isSaved) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _lastSavedState = isSaved;
+            if (isSaved) {
+              _saveFxController.forward(from: 0);
+            } else {
+              _saveFxController.value = 0;
+            }
+          });
+        }
         return IconButton(
           tooltip: isSaved ? 'Kaydı kaldır' : 'Postu kaydet',
           onPressed: _isSaveUpdating
               ? null
               : () => _toggleSaveWithBackend(currentSaved: isSaved),
-          icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+          icon: _buildSealedBookmarkIcon(isSaved: isSaved),
         );
       },
     );
+  }
+
+  Widget _buildLikeIcon({required bool isLiked}) {
+    final iconColor = Theme.of(context).iconTheme.color ?? Colors.black;
+    final drips = CurvedAnimation(
+      parent: _likeFxController,
+      curve: const Interval(0.08, 0.34, curve: Curves.easeInOut),
+    );
+
+    return AnimatedBuilder(
+      animation: _likeFxController,
+      builder: (context, _) {
+        final dripOpacity = (1.0 - drips.value).clamp(0.0, 1.0) * 0.95;
+        return Transform.scale(
+          scale: isLiked ? _heartBeatScale.value : 1.0,
+          child: SizedBox(
+            width: 30,
+            height: 38,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 24,
+                  height: 28,
+                  child: CustomPaint(
+                    painter: AnatomicalHeartPainter(
+                      isFilled: isLiked,
+                      iconColor: iconColor,
+                      beat: _likeFxController.value,
+                    ),
+                  ),
+                ),
+                if (_likeFxController.value >= 0.08 &&
+                    _likeFxController.value <= 0.34 &&
+                    isLiked) ...[
+                  Positioned(
+                    bottom: -5 - (drips.value * 11),
+                    left: 10.5,
+                    child: Opacity(
+                      opacity: dripOpacity,
+                      child: _drop(size: 5.2),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -4 - (drips.value * 13),
+                    right: 8.5,
+                    child: Opacity(
+                      opacity: dripOpacity * 0.84,
+                      child: _drop(size: 4.4),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _drop({required double size}) {
+    return Container(
+      width: size,
+      height: size * 1.24,
+      decoration: BoxDecoration(
+        color: const Color(0xFFE0172B),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(size),
+          bottom: Radius.circular(size * 0.6),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSharpTongueCommentIcon() {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _commentFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Transform.translate(
+            offset: const Offset(0, -1.2),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 28,
+                child: Transform.scale(
+                  scale: 1.3,
+                  child: CustomPaint(
+                    painter: RazorTonguePainter(
+                      progress: _commentFxController.value,
+                      strokeColor: color,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChainedHandsShareIcon() {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _commentFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: Transform.scale(
+                scale: 1.3,
+                child: CustomPaint(
+                  painter: ChainedHandsSharePainter(
+                    progress: _commentFxController.value,
+                    strokeColor: color,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSealedBookmarkIcon({required bool isSaved}) {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _saveFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: CustomPaint(
+                painter: SealedBookmarkPainter(
+                  isSaved: isSaved,
+                  stamp: _saveFxController.value,
+                  strokeColor: color,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _syncLikedHeartbeat(bool isLiked) {
+    if (isLiked && !_isHeartLooping) {
+      _isHeartLooping = true;
+      _likeFxController.repeat();
+      return;
+    }
+    if (!isLiked && _isHeartLooping) {
+      _isHeartLooping = false;
+      _likeFxController.stop();
+      _likeFxController.value = 0;
+    }
   }
 
   Future<void> _openCommentsSheet() async {
