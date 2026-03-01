@@ -34,18 +34,13 @@ Uint8List _compressImageInIsolate(_ImageCompressPayload payload) {
   final processed = longEdge <= payload.maxLongEdge
       ? decoded
       : width >= height
-          ? img.copyResize(decoded, width: payload.maxLongEdge)
-          : img.copyResize(decoded, height: payload.maxLongEdge);
-  return Uint8List.fromList(
-    img.encodeJpg(processed, quality: payload.quality),
-  );
+      ? img.copyResize(decoded, width: payload.maxLongEdge)
+      : img.copyResize(decoded, height: payload.maxLongEdge);
+  return Uint8List.fromList(img.encodeJpg(processed, quality: payload.quality));
 }
 
 class CreatePostPage extends StatefulWidget {
-  const CreatePostPage({
-    super.key,
-    required this.userId,
-  });
+  const CreatePostPage({super.key, required this.userId});
 
   final String userId;
 
@@ -179,7 +174,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF11141B) : const Color(0xFFF7F8FC),
+      backgroundColor: isDark
+          ? const Color(0xFF0F0F0F)
+          : const Color(0xFFF7F8FC),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -194,7 +191,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 width: 42,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -253,7 +252,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: isDark ? const Color(0xFF171B24) : Colors.white,
+      color: isDark ? const Color(0xFF0F0F0F) : Colors.white,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -263,20 +262,23 @@ class _CreatePostPageState extends State<CreatePostPage> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: const Color(0xFFD81B3A).withValues(alpha: 0.45),
+              color: const Color(0xFF5C0002).withValues(alpha: 0.45),
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFFD81B3A)),
+              Icon(icon, color: const Color(0xFF5C0002)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFFD81B3A)),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFF5C0002)),
             ],
           ),
         ),
@@ -316,7 +318,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
     try {
       final caption = _captionController.text.trim();
       if (caption.length > _maxCaptionLength) {
-        throw Exception('Açıklama en fazla $_maxCaptionLength karakter olabilir');
+        throw Exception(
+          'Açıklama en fazla $_maxCaptionLength karakter olabilir',
+        );
       }
       if (_selectedMediaType == 'video') {
         final length = await _selectedMedia!.length();
@@ -327,7 +331,10 @@ class _CreatePostPageState extends State<CreatePostPage> {
           );
         }
       }
-      final draftPostId = FirebaseFirestore.instance.collection('posts').doc().id;
+      final draftPostId = FirebaseFirestore.instance
+          .collection('posts')
+          .doc()
+          .id;
       String mediaUrl = '';
       String thumbnailUrl = '';
       String imageFullUrl = '';
@@ -412,10 +419,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -428,11 +432,13 @@ class _CreatePostPageState extends State<CreatePostPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final panelColor = isDark ? const Color(0xFF14171E) : const Color(0xFFF5F6FA);
-    final borderColor = const Color(0xFFD81B3A).withValues(alpha: 0.45);
+    final panelColor = isDark
+        ? const Color(0xFF0A0A0A)
+        : const Color(0xFFF5F6FA);
+    final borderColor = const Color(0xFF5C0002).withValues(alpha: 0.45);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0D0F14) : const Color(0xFFF1F2F7),
+      backgroundColor: isDark ? Colors.black : const Color(0xFFF1F2F7),
       appBar: AppBar(
         centerTitle: true,
         title: Text(
@@ -453,7 +459,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 border: Border.all(color: borderColor, width: 1.2),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFD81B3A).withValues(alpha: 0.10),
+                    color: const Color(0xFF5C0002).withValues(alpha: 0.10),
                     blurRadius: 18,
                     spreadRadius: 0.4,
                   ),
@@ -470,7 +476,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                                 ? Icons.videocam_outlined
                                 : Icons.add_photo_alternate_outlined,
                             size: 52,
-                            color: const Color(0xFFD81B3A),
+                            color: const Color(0xFF5C0002),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -496,7 +502,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _captionController,
-            cursorColor: const Color(0xFFD81B3A),
+            cursorColor: const Color(0xFF5C0002),
             maxLength: _maxCaptionLength,
             minLines: 2,
             maxLines: 5,
@@ -504,9 +510,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
             decoration: InputDecoration(
               labelText: 'Açıklama',
               hintText: 'Bir şeyler yaz...',
-              labelStyle: const TextStyle(color: Color(0xFFD81B3A)),
+              labelStyle: const TextStyle(color: Color(0xFF5C0002)),
               floatingLabelStyle: const TextStyle(
-                color: Color(0xFFD81B3A),
+                color: Color(0xFF5C0002),
                 fontWeight: FontWeight.w700,
               ),
               filled: true,
@@ -521,7 +527,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
               ),
               focusedBorder: const OutlineInputBorder(
                 borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: Color(0xFFD81B3A), width: 1.6),
+                borderSide: BorderSide(color: Color(0xFF5C0002), width: 1.6),
               ),
               counterStyle: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -535,7 +541,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
             child: ElevatedButton(
               onPressed: _isUploading ? null : _sharePost,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFD81B3A),
+                backgroundColor: const Color(0xFF5C0002),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

@@ -25,7 +25,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   static final DatabaseService _databaseService = DatabaseService();
   static final FirebaseAuth _auth = FirebaseAuth.instance;
   final Set<String> _hiddenPostIds = <String>{};
@@ -83,11 +84,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       if (currentUser != null && userId != null && userId == currentUser.uid) {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => const Scaffold(
-              body: SafeArea(
-                child: ProfilePage(),
-              ),
-            ),
+            builder: (_) =>
+                const Scaffold(body: SafeArea(child: ProfilePage())),
           ),
         );
         return;
@@ -109,13 +107,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) =>
-              UserProfilePage(
-                username: username,
-                userId: userId,
-                avatarAsset: avatarAsset,
-                avatarUrl: avatarUrl,
-              ),
+          builder: (_) => UserProfilePage(
+            username: username,
+            userId: userId,
+            avatarAsset: avatarAsset,
+            avatarUrl: avatarUrl,
+          ),
         ),
       );
     }
@@ -209,7 +206,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                       currentUser.uid,
                                     ),
                               builder: (context, unreadSnapshot) {
-                                final hasUnread = (unreadSnapshot.data ?? 0) > 0;
+                                final hasUnread =
+                                    (unreadSnapshot.data ?? 0) > 0;
                                 final iconColor =
                                     Theme.of(context).iconTheme.color ??
                                     Colors.black;
@@ -224,7 +222,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                         child: CustomPaint(
                                           painter: _ThornBubblePainter(
                                             color: iconColor,
-                                            progress: _clockTickController.value,
+                                            progress:
+                                                _clockTickController.value,
                                             hasUnread: hasUnread,
                                           ),
                                         ),
@@ -247,11 +246,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   child: Semantics(
                     label: context.tr('stories_list'),
                     child: currentUser == null
-                        ? Center(
-                            child: Text(context.tr('see_stories_login')),
-                          )
+                        ? Center(child: Text(context.tr('see_stories_login')))
                         : StreamBuilder<List<String>>(
-                            stream: _databaseService.getFollowing(currentUser.uid),
+                            stream: _databaseService.getFollowing(
+                              currentUser.uid,
+                            ),
                             builder: (context, followingSnapshot) {
                               if (followingSnapshot.connectionState ==
                                   ConnectionState.waiting) {
@@ -259,7 +258,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                   child: SizedBox(
                                     width: 22,
                                     height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
                                   ),
                                 );
                               }
@@ -273,7 +274,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               }
 
                               return FutureBuilder<List<UserModel>>(
-                                future: _databaseService.getUsersByIds(followingIds),
+                                future: _databaseService.getUsersByIds(
+                                  followingIds,
+                                ),
                                 builder: (context, usersSnapshot) {
                                   if (usersSnapshot.connectionState ==
                                       ConnectionState.waiting) {
@@ -310,7 +313,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                         ),
                                     itemBuilder: (context, index) {
                                       final user = followedUsers[index];
-                                      final profileName = user.username.isNotEmpty
+                                      final profileName =
+                                          user.username.isNotEmpty
                                           ? user.username
                                           : user.displayName;
                                       final avatarUrl = user.photoUrl.isNotEmpty
@@ -336,9 +340,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   ),
                 ),
               ),
-              const SliverToBoxAdapter(
-                child: Divider(height: 20),
-              ),
+              const SliverToBoxAdapter(child: Divider(height: 20)),
               if (currentUser == null)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -352,7 +354,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 StreamBuilder<List<PostModel>>(
                   stream: _databaseService.getFeedPosts(currentUser.uid),
                   builder: (context, feedSnapshot) {
-                    if (feedSnapshot.connectionState == ConnectionState.waiting) {
+                    if (feedSnapshot.connectionState ==
+                        ConnectionState.waiting) {
                       return const SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
@@ -378,9 +381,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       return SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
-                          child: Center(
-                            child: Text(context.tr('feed_empty')),
-                          ),
+                          child: Center(child: Text(context.tr('feed_empty'))),
                         ),
                       );
                     }
@@ -490,10 +491,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               MaterialPageRoute(
                                 builder: (_) => ReelsPage(
                                   initialReels: reelsToOpen,
-                                  initialIndex:
-                                      initialReelIndex >= 0
-                                          ? initialReelIndex
-                                          : 0,
+                                  initialIndex: initialReelIndex >= 0
+                                      ? initialReelIndex
+                                      : 0,
                                 ),
                               ),
                             );
@@ -545,11 +545,8 @@ class _ThornBubblePainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: hasUnread
-            ? const [Color(0xFFD81B3A), Color(0xFFB91531)]
-            : [
-                color.withValues(alpha: 0.10),
-                color.withValues(alpha: 0.04),
-              ],
+            ? const [Color(0xFF5C0002), Color(0xFF8C1A1C)]
+            : [color.withValues(alpha: 0.10), color.withValues(alpha: 0.04)],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
 
     // Main chat bubble
@@ -570,7 +567,9 @@ class _ThornBubblePainter extends CustomPainter {
     canvas.drawPath(bubble, outline);
 
     // Red vines around bubble
-    final vineColor = hasUnread ? const Color(0xFFD81B3A) : color.withValues(alpha: 0.35);
+    final vineColor = hasUnread
+        ? const Color(0xFF5C0002)
+        : color.withValues(alpha: 0.35);
     final vine = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.15
@@ -584,16 +583,46 @@ class _ThornBubblePainter extends CustomPainter {
     final sway = 0.5 + 0.5 * math.sin(p * math.pi * 2);
     final leftVine = Path()
       ..moveTo(w * 0.18, h * 0.30)
-      ..quadraticBezierTo(w * (0.10 - 0.01 * sway), h * 0.42, w * 0.18, h * 0.56)
-      ..quadraticBezierTo(w * (0.10 + 0.01 * sway), h * 0.66, w * 0.20, h * 0.72);
+      ..quadraticBezierTo(
+        w * (0.10 - 0.01 * sway),
+        h * 0.42,
+        w * 0.18,
+        h * 0.56,
+      )
+      ..quadraticBezierTo(
+        w * (0.10 + 0.01 * sway),
+        h * 0.66,
+        w * 0.20,
+        h * 0.72,
+      );
     final topVine = Path()
       ..moveTo(w * 0.24, h * 0.20)
-      ..quadraticBezierTo(w * 0.40, h * (0.10 + 0.01 * sway), w * 0.56, h * 0.20)
-      ..quadraticBezierTo(w * 0.68, h * (0.12 - 0.01 * sway), w * 0.76, h * 0.20);
+      ..quadraticBezierTo(
+        w * 0.40,
+        h * (0.10 + 0.01 * sway),
+        w * 0.56,
+        h * 0.20,
+      )
+      ..quadraticBezierTo(
+        w * 0.68,
+        h * (0.12 - 0.01 * sway),
+        w * 0.76,
+        h * 0.20,
+      );
     final rightVine = Path()
       ..moveTo(w * 0.82, h * 0.30)
-      ..quadraticBezierTo(w * (0.90 + 0.01 * sway), h * 0.44, w * 0.82, h * 0.56)
-      ..quadraticBezierTo(w * (0.90 - 0.01 * sway), h * 0.66, w * 0.80, h * 0.72);
+      ..quadraticBezierTo(
+        w * (0.90 + 0.01 * sway),
+        h * 0.44,
+        w * 0.82,
+        h * 0.56,
+      )
+      ..quadraticBezierTo(
+        w * (0.90 - 0.01 * sway),
+        h * 0.66,
+        w * 0.80,
+        h * 0.72,
+      );
     canvas.drawPath(leftVine, vine);
     canvas.drawPath(topVine, vine);
     canvas.drawPath(rightVine, vine);
@@ -616,13 +645,15 @@ class _ThornBubblePainter extends CustomPainter {
     // Inner pulse (red)
     if (hasUnread) {
       // Same red used in Explore eye icon.
-      final red = const Color(0xFFD81B3A);
+      final red = const Color(0xFF5C0002);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.30, h * 0.34, w * 0.40, h * 0.22),
           Radius.circular(w * 0.05),
         ),
-        Paint()..style = PaintingStyle.fill..color = red.withValues(alpha: 0.78 + 0.20 * pulse),
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = red.withValues(alpha: 0.78 + 0.20 * pulse),
       );
     }
 

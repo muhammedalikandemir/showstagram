@@ -1100,7 +1100,7 @@ class _PostCardState extends State<PostCard>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFFD81B3A)
+                                            ? const Color(0xFF5C0002)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)

@@ -234,7 +234,9 @@ class _ReelsPageState extends State<ReelsPage>
       _onReelBecameVisible(nextIndex);
     });
     messenger.showSnackBar(
-      const SnackBar(content: Text('Buna benzer içerikleri daha az göstereceğiz')),
+      const SnackBar(
+        content: Text('Buna benzer içerikleri daha az göstereceğiz'),
+      ),
     );
   }
 
@@ -377,12 +379,16 @@ class _ReelsPageState extends State<ReelsPage>
                                 followingSnapshot.data ?? <String>[];
                             if (followedIds.isEmpty) {
                               return const Center(
-                                child: Text('Paylaşmak için önce birini takip et'),
+                                child: Text(
+                                  'Paylaşmak için önce birini takip et',
+                                ),
                               );
                             }
 
                             return FutureBuilder<List<UserModel>>(
-                              future: _databaseService.getUsersByIds(followedIds),
+                              future: _databaseService.getUsersByIds(
+                                followedIds,
+                              ),
                               builder: (context, usersSnapshot) {
                                 if (usersSnapshot.connectionState ==
                                     ConnectionState.waiting) {
@@ -391,17 +397,21 @@ class _ReelsPageState extends State<ReelsPage>
                                   );
                                 }
 
-                                final users = (usersSnapshot.data ?? <UserModel>[])
-                                    .where((u) => u.uid != currentUserId)
-                                    .where((u) {
-                                      if (searchQuery.isEmpty) return true;
-                                      final username = u.username.toLowerCase();
-                                      final displayName =
-                                          u.displayName.toLowerCase();
-                                      return username.contains(searchQuery) ||
-                                          displayName.contains(searchQuery);
-                                    })
-                                    .toList();
+                                final users =
+                                    (usersSnapshot.data ?? <UserModel>[])
+                                        .where((u) => u.uid != currentUserId)
+                                        .where((u) {
+                                          if (searchQuery.isEmpty) return true;
+                                          final username = u.username
+                                              .toLowerCase();
+                                          final displayName = u.displayName
+                                              .toLowerCase();
+                                          return username.contains(
+                                                searchQuery,
+                                              ) ||
+                                              displayName.contains(searchQuery);
+                                        })
+                                        .toList();
                                 if (users.isEmpty) {
                                   return const Center(
                                     child: Text(
@@ -420,13 +430,16 @@ class _ReelsPageState extends State<ReelsPage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFFD81B3A)
+                                            ? const Color(0xFF5C0002)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline, color: Colors.white)
+                                            ? const Icon(
+                                                Icons.person_outline,
+                                                color: Colors.white,
+                                              )
                                             : null,
                                       ),
                                       title: Row(
@@ -443,25 +456,30 @@ class _ReelsPageState extends State<ReelsPage>
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
                                         final navigator = Navigator.of(context);
-                                        final messenger = ScaffoldMessenger.of(context);
+                                        final messenger = ScaffoldMessenger.of(
+                                          context,
+                                        );
                                         try {
                                           final threadId =
                                               await _databaseService
                                                   .getOrCreateDmThread(
-                                            currentUserId: currentUserId,
-                                            otherUserId: user.uid,
-                                          );
-                                          await _databaseService.sendDmPostMessage(
-                                            threadId: threadId,
-                                            senderId: currentUserId,
-                                            postId: reel.postId,
-                                            postOwnerId: reel.userId,
-                                            postOwnerUsername: ownerUsername,
-                                            mediaType: reel.mediaType,
-                                            mediaUrl: mediaUrl,
-                                            thumbnailUrl: reel.thumbnailUrl,
-                                            caption: reel.caption,
-                                          );
+                                                    currentUserId:
+                                                        currentUserId,
+                                                    otherUserId: user.uid,
+                                                  );
+                                          await _databaseService
+                                              .sendDmPostMessage(
+                                                threadId: threadId,
+                                                senderId: currentUserId,
+                                                postId: reel.postId,
+                                                postOwnerId: reel.userId,
+                                                postOwnerUsername:
+                                                    ownerUsername,
+                                                mediaType: reel.mediaType,
+                                                mediaUrl: mediaUrl,
+                                                thumbnailUrl: reel.thumbnailUrl,
+                                                caption: reel.caption,
+                                              );
                                           if (!mounted) return;
                                           navigator.pop();
                                           messenger.showSnackBar(
@@ -525,8 +543,8 @@ class _ReelsPageState extends State<ReelsPage>
         child: widget.initialReels != null
             ? _buildReelsView(_reels)
             : _reels.isEmpty && _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _buildReelsView(_reels),
+            ? const Center(child: CircularProgressIndicator())
+            : _buildReelsView(_reels),
       ),
     );
   }
@@ -600,10 +618,7 @@ class _ReelsPageState extends State<ReelsPage>
                 fit: StackFit.expand,
                 children: [
                   if (reel.effectivePosterUrl.isNotEmpty)
-                    Image.network(
-                      reel.effectivePosterUrl,
-                      fit: BoxFit.cover,
-                    )
+                    Image.network(reel.effectivePosterUrl, fit: BoxFit.cover)
                   else
                     Container(color: Colors.black),
                   Container(
@@ -623,7 +638,8 @@ class _ReelsPageState extends State<ReelsPage>
               child: FutureBuilder<UserModel?>(
                 future: _getUserFuture(reel.userId),
                 builder: (context, userSnapshot) {
-                  final username = userSnapshot.data?.username.isNotEmpty == true
+                  final username =
+                      userSnapshot.data?.username.isNotEmpty == true
                       ? userSnapshot.data!.username
                       : 'user';
                   return Container(
@@ -657,30 +673,30 @@ class _ReelsPageState extends State<ReelsPage>
                                       children: [
                                         CircleAvatar(
                                           radius: 14,
-                                          backgroundColor: (userSnapshot
-                                                          .data
-                                                          ?.photoUrl
-                                                          .isNotEmpty ??
-                                                      false)
-                                                  ? null
-                                                  : const Color(0xFFD81B3A),
+                                          backgroundColor:
+                                              (userSnapshot
+                                                      .data
+                                                      ?.photoUrl
+                                                      .isNotEmpty ??
+                                                  false)
+                                              ? null
+                                              : const Color(0xFF5C0002),
                                           backgroundImage:
                                               (userSnapshot
-                                                          .data
-                                                          ?.photoUrl
-                                                          .isNotEmpty ??
-                                                      false)
-                                                  ? NetworkImage(
-                                                      userSnapshot
-                                                          .data!
-                                                          .photoUrl,
-                                                    )
-                                                  : null,
-                                          child: (userSnapshot
-                                                          .data
-                                                          ?.photoUrl
-                                                          .isNotEmpty ??
-                                                      false)
+                                                      .data
+                                                      ?.photoUrl
+                                                      .isNotEmpty ??
+                                                  false)
+                                              ? NetworkImage(
+                                                  userSnapshot.data!.photoUrl,
+                                                )
+                                              : null,
+                                          child:
+                                              (userSnapshot
+                                                      .data
+                                                      ?.photoUrl
+                                                      .isNotEmpty ??
+                                                  false)
                                               ? null
                                               : const Icon(
                                                   Icons.person,
@@ -714,11 +730,11 @@ class _ReelsPageState extends State<ReelsPage>
                                     sourcePostId: reel.postId,
                                     style: const TextStyle(color: Colors.white),
                                     mentionStyle: const TextStyle(
-                                      color: Color(0xFFE53935),
+                                      color: const Color(0xFF5C0002),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     hashtagStyle: const TextStyle(
-                                      color: Color(0xFFD81B3A),
+                                      color: Color(0xFF5C0002),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     maxLines: 3,
@@ -735,188 +751,222 @@ class _ReelsPageState extends State<ReelsPage>
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                            if (currentUserId != null)
-                              StreamBuilder<bool>(
-                                stream: _databaseService.isPostLiked(
-                                  reel.postId,
-                                  currentUserId,
-                                ),
-                                builder: (context, likedSnapshot) {
-                                  final isLiked = likedSnapshot.data ?? false;
-                                  return IconButton(
-                                    onPressed: () async {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      try {
-                                        if (isLiked) {
-                                          await _databaseService.unlikePost(
-                                            reel.postId,
-                                            currentUserId,
-                                          );
-                                        } else {
-                                          await _databaseService.likePost(
-                                            reel.postId,
-                                            currentUserId,
+                              if (currentUserId != null)
+                                StreamBuilder<bool>(
+                                  stream: _databaseService.isPostLiked(
+                                    reel.postId,
+                                    currentUserId,
+                                  ),
+                                  builder: (context, likedSnapshot) {
+                                    final isLiked = likedSnapshot.data ?? false;
+                                    return IconButton(
+                                      onPressed: () async {
+                                        final messenger = ScaffoldMessenger.of(
+                                          context,
+                                        );
+                                        try {
+                                          if (isLiked) {
+                                            await _databaseService.unlikePost(
+                                              reel.postId,
+                                              currentUserId,
+                                            );
+                                          } else {
+                                            await _databaseService.likePost(
+                                              reel.postId,
+                                              currentUserId,
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (!mounted) return;
+                                          messenger.showSnackBar(
+                                            SnackBar(
+                                              content: Text(e.toString()),
+                                            ),
                                           );
                                         }
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        messenger.showSnackBar(
-                                          SnackBar(content: Text(e.toString())),
-                                        );
-                                      }
-                                    },
-                                    icon: _buildReelLikeIcon(isLiked: isLiked),
+                                      },
+                                      icon: _buildReelLikeIcon(
+                                        isLiked: isLiked,
+                                      ),
+                                    );
+                                  },
+                                )
+                              else
+                                _buildReelLikeIcon(isLiked: false),
+                              StreamBuilder<int>(
+                                stream: _databaseService.getPostLikeCount(
+                                  reel.postId,
+                                ),
+                                builder: (context, likeSnapshot) {
+                                  final likeCount =
+                                      likeSnapshot.data ?? reel.likes;
+                                  return Text(
+                                    '$likeCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   );
                                 },
-                              )
-                            else
-                              _buildReelLikeIcon(isLiked: false),
-                            StreamBuilder<int>(
-                              stream: _databaseService.getPostLikeCount(reel.postId),
-                              builder: (context, likeSnapshot) {
-                                final likeCount = likeSnapshot.data ?? reel.likes;
-                                return Text(
-                                  '$likeCount',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 8),
-                            IconButton(
-                              onPressed: currentUserId == null
-                                  ? null
-                                  : () => _openComments(reel),
-                              icon: _buildReelCommentIcon(),
-                            ),
-                            Text(
-                              '${reel.commentCount}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            IconButton(
-                              onPressed: currentUserId == null
-                                  ? null
-                                  : () => _shareReelViaDm(
+                              const SizedBox(height: 8),
+                              IconButton(
+                                onPressed: currentUserId == null
+                                    ? null
+                                    : () => _openComments(reel),
+                                icon: _buildReelCommentIcon(),
+                              ),
+                              Text(
+                                '${reel.commentCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              IconButton(
+                                onPressed: currentUserId == null
+                                    ? null
+                                    : () => _shareReelViaDm(
                                         reel: reel,
                                         currentUserId: currentUserId,
                                         ownerUsername: username,
                                       ),
-                              icon: _buildReelShareIcon(),
-                            ),
-                            const SizedBox(height: 8),
-                            if (currentUserId != null)
-                              StreamBuilder<bool>(
-                                stream: _databaseService.isPostSaved(
-                                  reel.postId,
-                                  currentUserId,
-                                ),
-                                builder: (context, savedSnapshot) {
-                                  final streamSaved = savedSnapshot.data ?? false;
-                                  final isSaved =
-                                      _savedOverrides[reel.postId] ?? streamSaved;
-                                  final isUpdating =
-                                      _saveUpdatingPostIds.contains(reel.postId);
-                                  return IconButton(
-                                    tooltip: isSaved ? 'Kaydı kaldır' : 'Postu kaydet',
-                                    onPressed: isUpdating
-                                        ? null
-                                        : () async {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      final targetSaved = !isSaved;
-                                      setState(() {
-                                        _savedOverrides[reel.postId] = targetSaved;
-                                        _saveUpdatingPostIds.add(reel.postId);
-                                      });
-                                      try {
-                                        if (targetSaved) {
-                                          await _databaseService.savePost(
-                                            reel.postId,
-                                            currentUserId,
-                                          );
-                                          if (mounted) {
-                                            messenger.showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Post kaydedildi'),
-                                              ),
-                                            );
-                                          }
-                                        } else {
-                                          await _databaseService.unsavePost(
-                                            reel.postId,
-                                            currentUserId,
-                                          );
-                                          if (mounted) {
-                                            messenger.showSnackBar(
-                                              const SnackBar(
-                                                content: Text('Kayıtlardan kaldırıldı'),
-                                              ),
-                                            );
-                                          }
-                                        }
-                                      } catch (e) {
-                                        if (!mounted) return;
-                                        setState(() {
-                                          _savedOverrides[reel.postId] = isSaved;
-                                        });
-                                        messenger.showSnackBar(
-                                          SnackBar(content: Text(e.toString())),
-                                        );
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() {
-                                            _saveUpdatingPostIds.remove(reel.postId);
-                                          });
-                                        }
-                                      }
-                                    },
-                                    icon: _buildReelSaveIcon(isSaved: isSaved),
-                                  );
-                                },
-                              )
-                            else
-                              _buildReelSaveIcon(isSaved: false),
-                            const SizedBox(height: 8),
-                            IconButton(
-                              onPressed: () => setState(() => _isMuted = !_isMuted),
-                              icon: Icon(
-                                _isMuted ? Icons.volume_off : Icons.volume_up,
-                                color: Colors.white,
+                                icon: _buildReelShareIcon(),
                               ),
-                            ),
-                            PopupMenuButton<String>(
-                              icon: const Icon(Icons.more_horiz, color: Colors.white),
-                              onSelected: (value) {
-                                if (value == 'not_interested') {
-                                  _markNotInterested(reel, index);
-                                } else if (value == 'delete_reel') {
-                                  _deleteReel(reel, index);
-                                }
-                              },
-                              itemBuilder: (context) {
-                                final items = <PopupMenuEntry<String>>[
-                                  const PopupMenuItem<String>(
-                                    value: 'not_interested',
-                                    child: Text('İlgilenmiyorum'),
+                              const SizedBox(height: 8),
+                              if (currentUserId != null)
+                                StreamBuilder<bool>(
+                                  stream: _databaseService.isPostSaved(
+                                    reel.postId,
+                                    currentUserId,
                                   ),
-                                ];
-                                if (currentUserId == reel.userId ||
-                                    _canModerateReels) {
-                                  items.add(
+                                  builder: (context, savedSnapshot) {
+                                    final streamSaved =
+                                        savedSnapshot.data ?? false;
+                                    final isSaved =
+                                        _savedOverrides[reel.postId] ??
+                                        streamSaved;
+                                    final isUpdating = _saveUpdatingPostIds
+                                        .contains(reel.postId);
+                                    return IconButton(
+                                      tooltip: isSaved
+                                          ? 'Kaydı kaldır'
+                                          : 'Postu kaydet',
+                                      onPressed: isUpdating
+                                          ? null
+                                          : () async {
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              final targetSaved = !isSaved;
+                                              setState(() {
+                                                _savedOverrides[reel.postId] =
+                                                    targetSaved;
+                                                _saveUpdatingPostIds.add(
+                                                  reel.postId,
+                                                );
+                                              });
+                                              try {
+                                                if (targetSaved) {
+                                                  await _databaseService
+                                                      .savePost(
+                                                        reel.postId,
+                                                        currentUserId,
+                                                      );
+                                                  if (mounted) {
+                                                    messenger.showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Post kaydedildi',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                } else {
+                                                  await _databaseService
+                                                      .unsavePost(
+                                                        reel.postId,
+                                                        currentUserId,
+                                                      );
+                                                  if (mounted) {
+                                                    messenger.showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Kayıtlardan kaldırıldı',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              } catch (e) {
+                                                if (!mounted) return;
+                                                setState(() {
+                                                  _savedOverrides[reel.postId] =
+                                                      isSaved;
+                                                });
+                                                messenger.showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(e.toString()),
+                                                  ),
+                                                );
+                                              } finally {
+                                                if (mounted) {
+                                                  setState(() {
+                                                    _saveUpdatingPostIds.remove(
+                                                      reel.postId,
+                                                    );
+                                                  });
+                                                }
+                                              }
+                                            },
+                                      icon: _buildReelSaveIcon(
+                                        isSaved: isSaved,
+                                      ),
+                                    );
+                                  },
+                                )
+                              else
+                                _buildReelSaveIcon(isSaved: false),
+                              const SizedBox(height: 8),
+                              IconButton(
+                                onPressed: () =>
+                                    setState(() => _isMuted = !_isMuted),
+                                icon: Icon(
+                                  _isMuted ? Icons.volume_off : Icons.volume_up,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              PopupMenuButton<String>(
+                                icon: const Icon(
+                                  Icons.more_horiz,
+                                  color: Colors.white,
+                                ),
+                                onSelected: (value) {
+                                  if (value == 'not_interested') {
+                                    _markNotInterested(reel, index);
+                                  } else if (value == 'delete_reel') {
+                                    _deleteReel(reel, index);
+                                  }
+                                },
+                                itemBuilder: (context) {
+                                  final items = <PopupMenuEntry<String>>[
                                     const PopupMenuItem<String>(
-                                      value: 'delete_reel',
-                                      child: Text('Videoyu Sil'),
+                                      value: 'not_interested',
+                                      child: Text('İlgilenmiyorum'),
                                     ),
-                                  );
-                                }
-                                return items;
-                              },
-                            ),
+                                  ];
+                                  if (currentUserId == reel.userId ||
+                                      _canModerateReels) {
+                                    items.add(
+                                      const PopupMenuItem<String>(
+                                        value: 'delete_reel',
+                                        child: Text('Videoyu Sil'),
+                                      ),
+                                    );
+                                  }
+                                  return items;
+                                },
+                              ),
                             ],
                           ),
                         ),
@@ -938,7 +988,11 @@ class _ReelsPageState extends State<ReelsPage>
       animation: _actionFxController,
       builder: (context, _) {
         final pulse = isLiked
-            ? 1.0 + (math.sin(_actionFxController.value * math.pi * 2).clamp(0, 1) * 0.08)
+            ? 1.0 +
+                  (math
+                          .sin(_actionFxController.value * math.pi * 2)
+                          .clamp(0, 1) *
+                      0.08)
             : 1.0;
         return Transform.scale(
           scale: pulse,

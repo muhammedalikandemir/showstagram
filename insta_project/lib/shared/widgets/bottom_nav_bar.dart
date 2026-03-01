@@ -40,25 +40,13 @@ class AppBottomNavBar extends StatelessWidget {
         onTap: onTap,
         items: [
           BottomNavigationBarItem(
-            icon: _BurningHomeNavIcon(
-              color: inactiveColor,
-              isLit: false,
-            ),
-            activeIcon: _BurningHomeNavIcon(
-              color: activeColor,
-              isLit: true,
-            ),
+            icon: _BurningHomeNavIcon(color: inactiveColor, isLit: false),
+            activeIcon: _BurningHomeNavIcon(color: activeColor, isLit: true),
             label: context.tr('home'),
           ),
           BottomNavigationBarItem(
-            icon: _PredatorEyeNavIcon(
-              color: inactiveColor,
-              animate: false,
-            ),
-            activeIcon: _PredatorEyeNavIcon(
-              color: activeColor,
-              animate: true,
-            ),
+            icon: _PredatorEyeNavIcon(color: inactiveColor, animate: false),
+            activeIcon: _PredatorEyeNavIcon(color: activeColor, animate: true),
             label: context.tr('search'),
           ),
           BottomNavigationBarItem(
@@ -79,10 +67,7 @@ class AppBottomNavBar extends StatelessWidget {
                 activityUnreadCount > 99 ? '99+' : '$activityUnreadCount',
                 style: const TextStyle(fontSize: 10),
               ),
-              child: _CrackedBellNavIcon(
-                color: inactiveColor,
-                isActive: false,
-              ),
+              child: _CrackedBellNavIcon(color: inactiveColor, isActive: false),
             ),
             activeIcon: Badge(
               isLabelVisible: activityUnreadCount > 0,
@@ -90,22 +75,13 @@ class AppBottomNavBar extends StatelessWidget {
                 activityUnreadCount > 99 ? '99+' : '$activityUnreadCount',
                 style: const TextStyle(fontSize: 10),
               ),
-              child: _CrackedBellNavIcon(
-                color: activeColor,
-                isActive: true,
-              ),
+              child: _CrackedBellNavIcon(color: activeColor, isActive: true),
             ),
             label: context.tr('activity'),
           ),
           BottomNavigationBarItem(
-            icon: _ClownMaskNavIcon(
-              color: inactiveColor,
-              isActive: false,
-            ),
-            activeIcon: _ClownMaskNavIcon(
-              color: activeColor,
-              isActive: true,
-            ),
+            icon: _ClownMaskNavIcon(color: inactiveColor, isActive: false),
+            activeIcon: _ClownMaskNavIcon(color: activeColor, isActive: true),
             label: context.tr('profile'),
           ),
         ],
@@ -115,10 +91,7 @@ class AppBottomNavBar extends StatelessWidget {
 }
 
 class _StaticHourglassNavIcon extends StatelessWidget {
-  const _StaticHourglassNavIcon({
-    required this.color,
-    required this.isActive,
-  });
+  const _StaticHourglassNavIcon({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -129,20 +102,14 @@ class _StaticHourglassNavIcon extends StatelessWidget {
       width: 24,
       height: 24,
       child: CustomPaint(
-        painter: _StaticHourglassPainter(
-          color: color,
-          isActive: isActive,
-        ),
+        painter: _StaticHourglassPainter(color: color, isActive: isActive),
       ),
     );
   }
 }
 
 class _StaticHourglassPainter extends CustomPainter {
-  const _StaticHourglassPainter({
-    required this.color,
-    required this.isActive,
-  });
+  const _StaticHourglassPainter({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -164,8 +131,16 @@ class _StaticHourglassPainter extends CustomPainter {
       ..color = color.withValues(alpha: 0.08);
 
     // Caps only
-    canvas.drawLine(Offset(w * 0.22, h * 0.10), Offset(w * 0.78, h * 0.10), outline);
-    canvas.drawLine(Offset(w * 0.22, h * 0.90), Offset(w * 0.78, h * 0.90), outline);
+    canvas.drawLine(
+      Offset(w * 0.22, h * 0.10),
+      Offset(w * 0.78, h * 0.10),
+      outline,
+    );
+    canvas.drawLine(
+      Offset(w * 0.22, h * 0.90),
+      Offset(w * 0.78, h * 0.90),
+      outline,
+    );
 
     final glass = Path()
       ..moveTo(w * 0.28, h * 0.14)
@@ -189,7 +164,7 @@ class _StaticHourglassPainter extends CustomPainter {
     final sandPaint = Paint()
       ..style = PaintingStyle.fill
       ..color = isActive
-          ? const Color(0xFFD81B3A)
+          ? const Color(0xFF5C0002)
           : color.withValues(alpha: 0.55);
 
     final topSand = Path()
@@ -229,10 +204,7 @@ class _StaticHourglassPainter extends CustomPainter {
 }
 
 class _BurningHomeNavIcon extends StatelessWidget {
-  const _BurningHomeNavIcon({
-    required this.color,
-    required this.isLit,
-  });
+  const _BurningHomeNavIcon({required this.color, required this.isLit});
 
   final Color color;
   final bool isLit;
@@ -243,20 +215,14 @@ class _BurningHomeNavIcon extends StatelessWidget {
       width: 24,
       height: 24,
       child: CustomPaint(
-        painter: _BurningHomePainter(
-          color: color,
-          isLit: isLit,
-        ),
+        painter: _BurningHomePainter(color: color, isLit: isLit),
       ),
     );
   }
 }
 
 class _BurningHomePainter extends CustomPainter {
-  const _BurningHomePainter({
-    required this.color,
-    required this.isLit,
-  });
+  const _BurningHomePainter({required this.color, required this.isLit});
 
   final Color color;
   final bool isLit;
@@ -302,8 +268,8 @@ class _BurningHomePainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isLit
-              ? const [Color(0xFF25272D), Color(0xFF111318)]
-              : const [Color(0xFF2B2D33), Color(0xFF1A1D22)],
+              ? const [Color(0xFF1A1A1A), Color(0xFF0D0D0D)]
+              : const [Color(0xFF1E1E1E), Color(0xFF111111)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
     canvas.drawPath(body, outline);
@@ -330,16 +296,13 @@ class _BurningHomePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF5A3B), Color(0xFFD30E35)],
+          colors: [Color(0xFFFF5A3B), Color(0xFF5C0002)],
         ).createShader(Rect.fromLTWH(0, 0, w, h));
 
       canvas.drawRRect(leftEye, ember);
       canvas.drawRRect(rightEye, ember);
 
-      canvas.drawRRect(
-        door,
-        ember,
-      );
+      canvas.drawRRect(door, ember);
 
       final flame = Path()
         ..moveTo(w * 0.50, h * 0.63)
@@ -349,13 +312,17 @@ class _BurningHomePainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         flame,
-        Paint()..style = PaintingStyle.fill..color = const Color(0xFFFFC04A),
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = const Color(0xFFFFC04A),
       );
 
       canvas.drawCircle(
         Offset(w * 0.50, h * 0.62),
         w * 0.18,
-        Paint()..style = PaintingStyle.fill..color = const Color(0x44FF2A2A),
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = const Color(0x44FF2A2A),
       );
     } else {
       final dimFill = Paint()
@@ -372,10 +339,26 @@ class _BurningHomePainter extends CustomPainter {
       ..strokeWidth = 1.1
       ..strokeCap = StrokeCap.round
       ..color = color.withValues(alpha: 0.9);
-    canvas.drawLine(Offset(w * 0.32, h * 0.46), Offset(w * 0.29, h * 0.54), crack);
-    canvas.drawLine(Offset(w * 0.29, h * 0.54), Offset(w * 0.33, h * 0.58), crack);
-    canvas.drawLine(Offset(w * 0.68, h * 0.46), Offset(w * 0.71, h * 0.54), crack);
-    canvas.drawLine(Offset(w * 0.71, h * 0.54), Offset(w * 0.67, h * 0.58), crack);
+    canvas.drawLine(
+      Offset(w * 0.32, h * 0.46),
+      Offset(w * 0.29, h * 0.54),
+      crack,
+    );
+    canvas.drawLine(
+      Offset(w * 0.29, h * 0.54),
+      Offset(w * 0.33, h * 0.58),
+      crack,
+    );
+    canvas.drawLine(
+      Offset(w * 0.68, h * 0.46),
+      Offset(w * 0.71, h * 0.54),
+      crack,
+    );
+    canvas.drawLine(
+      Offset(w * 0.71, h * 0.54),
+      Offset(w * 0.67, h * 0.58),
+      crack,
+    );
 
     canvas.drawRRect(leftEye, outline);
     canvas.drawRRect(rightEye, outline);
@@ -389,10 +372,7 @@ class _BurningHomePainter extends CustomPainter {
 }
 
 class _PredatorEyeNavIcon extends StatefulWidget {
-  const _PredatorEyeNavIcon({
-    required this.color,
-    required this.animate,
-  });
+  const _PredatorEyeNavIcon({required this.color, required this.animate});
 
   final Color color;
   final bool animate;
@@ -427,10 +407,7 @@ class _PredatorEyeNavIconState extends State<_PredatorEyeNavIcon>
         width: 26,
         height: 26,
         child: CustomPaint(
-          painter: _PredatorEyePainter(
-            color: widget.color,
-            phase: 0.12,
-          ),
+          painter: _PredatorEyePainter(color: widget.color, phase: 0.12),
         ),
       );
     }
@@ -454,10 +431,7 @@ class _PredatorEyeNavIconState extends State<_PredatorEyeNavIcon>
 }
 
 class _PredatorEyePainter extends CustomPainter {
-  const _PredatorEyePainter({
-    required this.color,
-    required this.phase,
-  });
+  const _PredatorEyePainter({required this.color, required this.phase});
 
   final Color color;
   final double phase;
@@ -497,12 +471,16 @@ class _PredatorEyePainter extends CustomPainter {
     canvas.drawCircle(
       irisCenter,
       w * 0.18,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFFD81B3A),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF5C0002),
     );
     canvas.drawCircle(
       irisCenter,
       w * 0.12,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFF15171B),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF0D0D0D),
     );
 
     final slit = RRect.fromRectAndRadius(
@@ -511,7 +489,9 @@ class _PredatorEyePainter extends CustomPainter {
     );
     canvas.drawRRect(
       slit,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFF0D0E12),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF080808),
     );
 
     final upperLid = Path()
@@ -530,22 +510,20 @@ class _PredatorEyePainter extends CustomPainter {
     canvas.drawCircle(
       Offset(w * 0.56, h * 0.43),
       w * 0.03,
-      Paint()..style = PaintingStyle.fill..color = Colors.white.withValues(alpha: 0.85),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = Colors.white.withValues(alpha: 0.85),
     );
   }
 
   @override
   bool shouldRepaint(covariant _PredatorEyePainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.phase != phase;
+    return oldDelegate.color != color || oldDelegate.phase != phase;
   }
 }
 
 class _CrackedBellNavIcon extends StatelessWidget {
-  const _CrackedBellNavIcon({
-    required this.color,
-    required this.isActive,
-  });
+  const _CrackedBellNavIcon({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -556,20 +534,14 @@ class _CrackedBellNavIcon extends StatelessWidget {
       width: 24,
       height: 24,
       child: CustomPaint(
-        painter: _CrackedBellPainter(
-          color: color,
-          isActive: isActive,
-        ),
+        painter: _CrackedBellPainter(color: color, isActive: isActive),
       ),
     );
   }
 }
 
 class _CrackedBellPainter extends CustomPainter {
-  const _CrackedBellPainter({
-    required this.color,
-    required this.isActive,
-  });
+  const _CrackedBellPainter({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -599,32 +571,39 @@ class _CrackedBellPainter extends CustomPainter {
       bell,
       Paint()
         ..style = PaintingStyle.fill
-        ..shader = (isActive
-                ? const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFD81B3A), Color(0xFFD81B3A)],
-                  )
-                : LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      color.withValues(alpha: 0.10),
-                      color.withValues(alpha: 0.05),
-                    ],
-                  ))
-            .createShader(Rect.fromLTWH(0, 0, w, h)),
+        ..shader =
+            (isActive
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF5C0002), Color(0xFF5C0002)],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          color.withValues(alpha: 0.10),
+                          color.withValues(alpha: 0.05),
+                        ],
+                      ))
+                .createShader(Rect.fromLTWH(0, 0, w, h)),
     );
     canvas.drawPath(bell, outline);
 
     // Bell base
-    canvas.drawLine(Offset(w * 0.26, h * 0.72), Offset(w * 0.74, h * 0.72), outline);
+    canvas.drawLine(
+      Offset(w * 0.26, h * 0.72),
+      Offset(w * 0.74, h * 0.72),
+      outline,
+    );
 
     // Clapper
     canvas.drawCircle(
       Offset(w * 0.50, h * 0.79),
       w * 0.06,
-      Paint()..style = PaintingStyle.fill..color = color,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = color,
     );
 
     // Cracks
@@ -633,13 +612,29 @@ class _CrackedBellPainter extends CustomPainter {
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round
       ..color = color.withValues(alpha: 0.95);
-    canvas.drawLine(Offset(w * 0.40, h * 0.39), Offset(w * 0.45, h * 0.50), crack);
-    canvas.drawLine(Offset(w * 0.45, h * 0.50), Offset(w * 0.40, h * 0.58), crack);
-    canvas.drawLine(Offset(w * 0.62, h * 0.44), Offset(w * 0.58, h * 0.52), crack);
+    canvas.drawLine(
+      Offset(w * 0.40, h * 0.39),
+      Offset(w * 0.45, h * 0.50),
+      crack,
+    );
+    canvas.drawLine(
+      Offset(w * 0.45, h * 0.50),
+      Offset(w * 0.40, h * 0.58),
+      crack,
+    );
+    canvas.drawLine(
+      Offset(w * 0.62, h * 0.44),
+      Offset(w * 0.58, h * 0.52),
+      crack,
+    );
 
     // Top handle
     canvas.drawArc(
-      Rect.fromCenter(center: Offset(w * 0.50, h * 0.24), width: w * 0.20, height: h * 0.14),
+      Rect.fromCenter(
+        center: Offset(w * 0.50, h * 0.24),
+        width: w * 0.20,
+        height: h * 0.14,
+      ),
       math.pi,
       math.pi,
       false,
@@ -651,7 +646,9 @@ class _CrackedBellPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(w * 0.50, h * 0.56),
         w * 0.18,
-        Paint()..style = PaintingStyle.fill..color = const Color(0x33D81B3A),
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = const Color(0x335C0002),
       );
     }
   }
@@ -663,10 +660,7 @@ class _CrackedBellPainter extends CustomPainter {
 }
 
 class _ClownMaskNavIcon extends StatefulWidget {
-  const _ClownMaskNavIcon({
-    required this.color,
-    required this.isActive,
-  });
+  const _ClownMaskNavIcon({required this.color, required this.isActive});
 
   final Color color;
   final bool isActive;
@@ -769,10 +763,7 @@ class _ClownMaskPainter extends CustomPainter {
         end: Alignment.bottomCenter,
         colors: isActive
             ? const [Color(0xFFEEEFF3), Color(0xFFC8CBD1)]
-            : [
-                color.withValues(alpha: 0.12),
-                color.withValues(alpha: 0.06),
-              ],
+            : [color.withValues(alpha: 0.12), color.withValues(alpha: 0.06)],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
     canvas.drawPath(mask, fill);
     canvas.drawPath(mask, outline);
@@ -810,18 +801,24 @@ class _ClownMaskPainter extends CustomPainter {
     );
     canvas.drawOval(
       eyeLeft,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFF111216),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF0D0D0D),
     );
     canvas.drawOval(
       eyeRight,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFF111216),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF0D0D0D),
     );
 
     // Nose
     canvas.drawCircle(
       Offset(w * 0.50, h * 0.54),
       w * 0.055,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFFD81B3A),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF5C0002),
     );
 
     // Scary smile
@@ -832,7 +829,9 @@ class _ClownMaskPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       smile,
-      Paint()..style = PaintingStyle.fill..color = const Color(0xFF15171B),
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = const Color(0xFF111111),
     );
     canvas.drawPath(smile, outline);
 
@@ -841,17 +840,31 @@ class _ClownMaskPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
       ..color = const Color(0xFFDDE1E7);
-    canvas.drawLine(Offset(w * 0.40, h * 0.69), Offset(w * 0.40, h * 0.73), tooth);
-    canvas.drawLine(Offset(w * 0.50, h * 0.70), Offset(w * 0.50, h * 0.74), tooth);
-    canvas.drawLine(Offset(w * 0.60, h * 0.69), Offset(w * 0.60, h * 0.73), tooth);
+    canvas.drawLine(
+      Offset(w * 0.40, h * 0.69),
+      Offset(w * 0.40, h * 0.73),
+      tooth,
+    );
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.70),
+      Offset(w * 0.50, h * 0.74),
+      tooth,
+    );
+    canvas.drawLine(
+      Offset(w * 0.60, h * 0.69),
+      Offset(w * 0.60, h * 0.73),
+      tooth,
+    );
 
     if (isActive) {
       final t = phase;
-      final leftLen = h * (0.05 + 0.10 * (0.5 + 0.5 * math.sin((t * 2 * math.pi))));
-      final rightLen = h * (0.05 + 0.10 * (0.5 + 0.5 * math.sin((t * 2 * math.pi) + 1.5)));
+      final leftLen =
+          h * (0.05 + 0.10 * (0.5 + 0.5 * math.sin((t * 2 * math.pi))));
+      final rightLen =
+          h * (0.05 + 0.10 * (0.5 + 0.5 * math.sin((t * 2 * math.pi) + 1.5)));
       final blood = Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFFD81B3A);
+        ..color = const Color(0xFF5C0002);
 
       // Tears from eyes
       canvas.drawRRect(
@@ -861,7 +874,11 @@ class _ClownMaskPainter extends CustomPainter {
         ),
         blood,
       );
-      canvas.drawCircle(Offset(w * 0.378, h * (0.48 + leftLen)), w * 0.016, blood);
+      canvas.drawCircle(
+        Offset(w * 0.378, h * (0.48 + leftLen)),
+        w * 0.016,
+        blood,
+      );
 
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -870,7 +887,11 @@ class _ClownMaskPainter extends CustomPainter {
         ),
         blood,
       );
-      canvas.drawCircle(Offset(w * 0.621, h * (0.48 + rightLen)), w * 0.016, blood);
+      canvas.drawCircle(
+        Offset(w * 0.621, h * (0.48 + rightLen)),
+        w * 0.016,
+        blood,
+      );
     }
   }
 

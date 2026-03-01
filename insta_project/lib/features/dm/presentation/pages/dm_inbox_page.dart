@@ -48,12 +48,17 @@ class _DmInboxPageState extends State<DmInboxPage> {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF0D0F14) : Colors.white;
-    final appBarColor = isDark ? const Color(0xFF11141B) : Colors.white;
-    final cardColor = isDark ? const Color(0xFF161A22) : const Color(0xFFF6F7FB);
-    final defaultBorder =
-        isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08);
-    final unreadTextColor = isDark ? const Color(0xFFECEEF3) : const Color(0xFF17191D);
+    final bgColor = isDark ? Colors.black : Colors.white;
+    final appBarColor = isDark ? const Color(0xFF0F0F0F) : Colors.white;
+    final cardColor = isDark
+        ? const Color(0xFF1A1A1A)
+        : const Color(0xFFF6F7FB);
+    final defaultBorder = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.08);
+    final unreadTextColor = isDark
+        ? const Color(0xFFECEEF3)
+        : const Color(0xFF111111);
 
     if (currentUserId == null) {
       return const Scaffold(
@@ -177,15 +182,13 @@ class _DmInboxPageState extends State<DmInboxPage> {
                           );
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Sohbet silindi'),
-                            ),
+                            const SnackBar(content: Text('Sohbet silindi')),
                           );
                         } catch (e) {
                           if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())),
-                          );
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text(e.toString())));
                         }
                       },
                       child: Ink(
@@ -195,16 +198,18 @@ class _DmInboxPageState extends State<DmInboxPage> {
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
-                          color: hasUnread ? const Color(0x33D81B3A) : cardColor,
+                          color: hasUnread
+                              ? const Color(0x335C0002)
+                              : cardColor,
                           border: Border.all(
                             color: hasUnread
-                                ? const Color(0xFFD81B3A).withValues(alpha: 0.7)
+                                ? const Color(0xFF5C0002).withValues(alpha: 0.7)
                                 : defaultBorder,
                           ),
                           boxShadow: hasUnread
                               ? [
                                   BoxShadow(
-                                    color: const Color(0x33D81B3A),
+                                    color: const Color(0x335C0002),
                                     blurRadius: 10,
                                     spreadRadius: 0.5,
                                   ),
@@ -216,12 +221,16 @@ class _DmInboxPageState extends State<DmInboxPage> {
                             CircleAvatar(
                               radius: 24,
                               backgroundColor: avatarUrl == null
-                                  ? const Color(0xFFD81B3A)
+                                  ? const Color(0xFF5C0002)
                                   : null,
-                              backgroundImage:
-                                  avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                              backgroundImage: avatarUrl != null
+                                  ? NetworkImage(avatarUrl)
+                                  : null,
                               child: avatarUrl == null
-                                  ? const Icon(Icons.person_outline, color: Colors.white)
+                                  ? const Icon(
+                                      Icons.person_outline,
+                                      color: Colors.white,
+                                    )
                                   : null,
                             ),
                             const SizedBox(width: 12),
@@ -235,9 +244,10 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                       Flexible(
                                         child: Text(
                                           username,
-                                          style: theme.textTheme.titleMedium?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -255,11 +265,12 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                     style: TextStyle(
                                       color: hasUnread
                                           ? unreadTextColor
-                                          : Theme.of(context)
-                                              .colorScheme
-                                              .onSurfaceVariant,
-                                      fontWeight:
-                                          hasUnread ? FontWeight.w600 : FontWeight.w400,
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                      fontWeight: hasUnread
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
                                     ),
                                   ),
                                 ],
@@ -272,10 +283,15 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                 children: [
                                   Text(
                                     lastTime,
-                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
                                           color: hasUnread
-                                              ? const Color(0xFFD81B3A)
-                                              : Theme.of(context).textTheme.labelSmall?.color,
+                                              ? const Color(0xFF5C0002)
+                                              : Theme.of(
+                                                  context,
+                                                ).textTheme.labelSmall?.color,
                                         ),
                                   ),
                                   if (hasUnread)
@@ -286,7 +302,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFD81B3A),
+                                        color: const Color(0xFF5C0002),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
@@ -322,7 +338,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
             child: Icon(
               Icons.add,
               size: 56,
-              color: Color(0xFFD81B3A),
+              color: Color(0xFF5C0002),
               weight: 900,
             ),
           ),
@@ -330,7 +346,6 @@ class _DmInboxPageState extends State<DmInboxPage> {
       ),
     );
   }
-
 }
 
 class _StartDmSheet extends StatefulWidget {
@@ -358,8 +373,7 @@ class _StartDmSheetState extends State<_StartDmSheet> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final availableHeight =
-        (media.size.height - media.viewInsets.bottom).clamp(
+    final availableHeight = (media.size.height - media.viewInsets.bottom).clamp(
       320.0,
       media.size.height,
     );
@@ -372,152 +386,161 @@ class _StartDmSheetState extends State<_StartDmSheet> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
-              children: [
-                Container(
-                  width: 42,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade400,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+            children: [
+              Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Yeni Mesaj',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Yeni Mesaj',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(height: 12),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest
-                        .withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: 'Takip ettiklerinde ara',
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() {}),
-                        icon: const Icon(Icons.search),
-                      ),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: 'Takip ettiklerinde ara',
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
                     ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: StreamBuilder<List<String>>(
-                    stream: widget.databaseService.getFollowing(
-                      widget.currentUserId,
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(() {}),
+                      icon: const Icon(Icons.search),
                     ),
-                    builder: (context, followingSnapshot) {
-                      if (followingSnapshot.connectionState ==
-                          ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: StreamBuilder<List<String>>(
+                  stream: widget.databaseService.getFollowing(
+                    widget.currentUserId,
+                  ),
+                  builder: (context, followingSnapshot) {
+                    if (followingSnapshot.connectionState ==
+                        ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
 
-                      final followedIds = followingSnapshot.data ?? <String>[];
-                      if (followedIds.isEmpty) {
-                        return const Center(
-                          child: Text('Önce birini takip etmelisin'),
-                        );
-                      }
-
-                      return FutureBuilder<List<UserModel>>(
-                        future: widget.databaseService.getUsersByIds(followedIds),
-                        builder: (context, usersSnapshot) {
-                          if (usersSnapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-
-                          final query = _searchController.text.trim().toLowerCase();
-                          final users = (usersSnapshot.data ?? <UserModel>[])
-                              .where((u) => u.uid != widget.currentUserId)
-                              .where((u) {
-                                if (query.isEmpty) return true;
-                                final username = u.username.toLowerCase();
-                                final displayName = u.displayName.toLowerCase();
-                                return username.contains(query) ||
-                                    displayName.contains(query);
-                              })
-                              .toList();
-
-                          if (users.isEmpty) {
-                            return const Center(
-                              child: Text('Takip ettiklerin arasında sonuç yok'),
-                            );
-                          }
-
-                          return ListView.builder(
-                            itemCount: users.length,
-                            itemBuilder: (context, index) {
-                              final user = users[index];
-                              final avatarUrl = user.photoUrl.isNotEmpty
-                                  ? user.photoUrl
-                                  : null;
-                              return ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: avatarUrl == null
-                                      ? const Color(0xFFD81B3A)
-                                      : null,
-                                  backgroundImage: avatarUrl != null
-                                      ? NetworkImage(avatarUrl)
-                                      : null,
-                                  child: avatarUrl == null
-                                      ? const Icon(Icons.person_outline, color: Colors.white)
-                                      : null,
-                                ),
-                                title: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(child: Text(user.username, overflow: TextOverflow.ellipsis)),
-                                    const SizedBox(width: 6),
-                                    UserRoleBadges(user: user, iconSize: 14),
-                                  ],
-                                ),
-                                subtitle: Text(user.displayName),
-                                onTap: () async {
-                                  final navigator = Navigator.of(context);
-                                  final threadId = await widget.databaseService
-                                      .getOrCreateDmThread(
-                                    currentUserId: widget.currentUserId,
-                                    otherUserId: user.uid,
-                                  );
-
-                                  if (!mounted) return;
-                                  navigator.pop();
-                                  await navigator.push(
-                                    MaterialPageRoute(
-                                      builder: (_) => DmChatPage(
-                                        threadId: threadId,
-                                        otherUserId: user.uid,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          );
-                        },
+                    final followedIds = followingSnapshot.data ?? <String>[];
+                    if (followedIds.isEmpty) {
+                      return const Center(
+                        child: Text('Önce birini takip etmelisin'),
                       );
-                    },
-                  ),
+                    }
+
+                    return FutureBuilder<List<UserModel>>(
+                      future: widget.databaseService.getUsersByIds(followedIds),
+                      builder: (context, usersSnapshot) {
+                        if (usersSnapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+
+                        final query = _searchController.text
+                            .trim()
+                            .toLowerCase();
+                        final users = (usersSnapshot.data ?? <UserModel>[])
+                            .where((u) => u.uid != widget.currentUserId)
+                            .where((u) {
+                              if (query.isEmpty) return true;
+                              final username = u.username.toLowerCase();
+                              final displayName = u.displayName.toLowerCase();
+                              return username.contains(query) ||
+                                  displayName.contains(query);
+                            })
+                            .toList();
+
+                        if (users.isEmpty) {
+                          return const Center(
+                            child: Text('Takip ettiklerin arasında sonuç yok'),
+                          );
+                        }
+
+                        return ListView.builder(
+                          itemCount: users.length,
+                          itemBuilder: (context, index) {
+                            final user = users[index];
+                            final avatarUrl = user.photoUrl.isNotEmpty
+                                ? user.photoUrl
+                                : null;
+                            return ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor: avatarUrl == null
+                                    ? const Color(0xFF5C0002)
+                                    : null,
+                                backgroundImage: avatarUrl != null
+                                    ? NetworkImage(avatarUrl)
+                                    : null,
+                                child: avatarUrl == null
+                                    ? const Icon(
+                                        Icons.person_outline,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                              title: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      user.username,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  UserRoleBadges(user: user, iconSize: 14),
+                                ],
+                              ),
+                              subtitle: Text(user.displayName),
+                              onTap: () async {
+                                final navigator = Navigator.of(context);
+                                final threadId = await widget.databaseService
+                                    .getOrCreateDmThread(
+                                      currentUserId: widget.currentUserId,
+                                      otherUserId: user.uid,
+                                    );
+
+                                if (!mounted) return;
+                                navigator.pop();
+                                await navigator.push(
+                                  MaterialPageRoute(
+                                    builder: (_) => DmChatPage(
+                                      threadId: threadId,
+                                      otherUserId: user.uid,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
+      ),
     );
   }
 }

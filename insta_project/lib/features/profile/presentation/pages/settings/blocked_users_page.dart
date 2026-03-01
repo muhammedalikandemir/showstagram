@@ -95,7 +95,7 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundColor: user.photoUrl.isEmpty
-                        ? const Color(0xFFD81B3A)
+                        ? const Color(0xFF5C0002)
                         : null,
                     backgroundImage: user.photoUrl.isNotEmpty
                         ? NetworkImage(user.photoUrl)

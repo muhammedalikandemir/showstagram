@@ -209,7 +209,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   radius: 38,
                   backgroundColor: (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
-                      ? const Color(0xFFD81B3A)
+                      ? const Color(0xFF5C0002)
                       : null,
                   backgroundImage: _selectedProfileImageBytes != null
                       ? MemoryImage(_selectedProfileImageBytes!)

@@ -129,12 +129,16 @@ class _UserProfilePageState extends State<UserProfilePage>
                                 followingSnapshot.data ?? <String>[];
                             if (followedIds.isEmpty) {
                               return const Center(
-                                child: Text('Profili paylaşmak için önce birini takip et'),
+                                child: Text(
+                                  'Profili paylaşmak için önce birini takip et',
+                                ),
                               );
                             }
 
                             return FutureBuilder<List<UserModel>>(
-                              future: _databaseService.getUsersByIds(followedIds),
+                              future: _databaseService.getUsersByIds(
+                                followedIds,
+                              ),
                               builder: (context, usersSnapshot) {
                                 if (usersSnapshot.connectionState ==
                                     ConnectionState.waiting) {
@@ -143,17 +147,21 @@ class _UserProfilePageState extends State<UserProfilePage>
                                   );
                                 }
 
-                                final users = (usersSnapshot.data ?? <UserModel>[])
-                                    .where((u) => u.uid != currentUserId)
-                                    .where((u) {
-                                      if (searchQuery.isEmpty) return true;
-                                      final username = u.username.toLowerCase();
-                                      final displayName =
-                                          u.displayName.toLowerCase();
-                                      return username.contains(searchQuery) ||
-                                          displayName.contains(searchQuery);
-                                    })
-                                    .toList();
+                                final users =
+                                    (usersSnapshot.data ?? <UserModel>[])
+                                        .where((u) => u.uid != currentUserId)
+                                        .where((u) {
+                                          if (searchQuery.isEmpty) return true;
+                                          final username = u.username
+                                              .toLowerCase();
+                                          final displayName = u.displayName
+                                              .toLowerCase();
+                                          return username.contains(
+                                                searchQuery,
+                                              ) ||
+                                              displayName.contains(searchQuery);
+                                        })
+                                        .toList();
 
                                 if (users.isEmpty) {
                                   return const Center(
@@ -173,41 +181,51 @@ class _UserProfilePageState extends State<UserProfilePage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFFD81B3A)
+                                            ? const Color(0xFF5C0002)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
                                             : null,
                                         child: avatarUrl == null
-                                            ? const Icon(Icons.person_outline, color: Colors.white)
+                                            ? const Icon(
+                                                Icons.person_outline,
+                                                color: Colors.white,
+                                              )
                                             : null,
                                       ),
                                       title: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Flexible(child: Text(user.username, overflow: TextOverflow.ellipsis)),
+                                          Flexible(
+                                            child: Text(
+                                              user.username,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
                                           const SizedBox(width: 6),
-                                          UserRoleBadges(user: user, iconSize: 14),
+                                          UserRoleBadges(
+                                            user: user,
+                                            iconSize: 14,
+                                          ),
                                         ],
                                       ),
                                       subtitle: Text(user.displayName),
                                       onTap: () async {
                                         final navigator = Navigator.of(context);
-                                        final threadId =
-                                            await _databaseService
-                                                .getOrCreateDmThread(
-                                          currentUserId: currentUserId,
-                                          otherUserId: user.uid,
-                                        );
+                                        final threadId = await _databaseService
+                                            .getOrCreateDmThread(
+                                              currentUserId: currentUserId,
+                                              otherUserId: user.uid,
+                                            );
 
                                         await _databaseService
                                             .sendDmProfileMessage(
-                                          threadId: threadId,
-                                          senderId: currentUserId,
-                                          profileUserId: profileUserId,
-                                          profileUsername: profileUsername,
-                                          profilePhotoUrl: profilePhotoUrl,
-                                        );
+                                              threadId: threadId,
+                                              senderId: currentUserId,
+                                              profileUserId: profileUserId,
+                                              profileUsername: profileUsername,
+                                              profilePhotoUrl: profilePhotoUrl,
+                                            );
 
                                         if (!mounted) return;
                                         navigator.pop();
@@ -267,9 +285,9 @@ class _UserProfilePageState extends State<UserProfilePage>
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) {
         setState(() => _isFollowActionLoading = false);
@@ -293,7 +311,9 @@ class _UserProfilePageState extends State<UserProfilePage>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.25),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -316,7 +336,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).pop(true),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFD81B3A),
+                        backgroundColor: const Color(0xFF5C0002),
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('Takipten Çık'),
@@ -338,10 +358,7 @@ class _UserProfilePageState extends State<UserProfilePage>
   }) async {
     final selectedUser = await Navigator.of(context).push<FollowListSelection>(
       MaterialPageRoute(
-        builder: (_) => FollowListPage(
-          userId: profileUserId,
-          type: type,
-        ),
+        builder: (_) => FollowListPage(userId: profileUserId, type: type),
       ),
     );
 
@@ -381,9 +398,7 @@ class _UserProfilePageState extends State<UserProfilePage>
         if (user == null) {
           return Scaffold(
             appBar: AppBar(title: Text(widget.username)),
-            body: const Center(
-              child: Text('Kullanıcı bulunamadı'),
-            ),
+            body: const Center(child: Text('Kullanıcı bulunamadı')),
           );
         }
 
@@ -399,7 +414,8 @@ class _UserProfilePageState extends State<UserProfilePage>
                 : profileUsername;
             final profileBio = liveUser.bio;
             final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-            final canMessage = currentUserId != null && currentUserId != liveUser.uid;
+            final canMessage =
+                currentUserId != null && currentUserId != liveUser.uid;
             final effectiveAvatarUrl = liveUser.photoUrl.isNotEmpty
                 ? liveUser.photoUrl
                 : (widget.avatarUrl ?? '');
@@ -444,14 +460,20 @@ class _UserProfilePageState extends State<UserProfilePage>
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(18),
-                            color: isDark ? const Color(0xFF14171E) : const Color(0xFFF8F9FC),
+                            color: isDark
+                                ? const Color(0xFF0A0A0A)
+                                : const Color(0xFFF8F9FC),
                             border: Border.all(
-                              color: const Color(0xFFD81B3A).withValues(alpha: 0.35),
+                              color: const Color(
+                                0xFF5C0002,
+                              ).withValues(alpha: 0.35),
                               width: 1.0,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFD81B3A).withValues(alpha: 0.10),
+                                color: const Color(
+                                  0xFF5C0002,
+                                ).withValues(alpha: 0.10),
                                 blurRadius: 18,
                                 spreadRadius: 0.4,
                               ),
@@ -470,30 +492,36 @@ class _UserProfilePageState extends State<UserProfilePage>
                                   const SizedBox(width: AppSizes.lg),
                                   Expanded(
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceAround,
                                       children: [
                                         ProfileStat(
                                           count: liveUser.postCount.toString(),
                                           label: 'Posts',
                                         ),
                                         StreamBuilder<int>(
-                                          stream: _databaseService.getFollowersCount(liveUser.uid),
+                                          stream: _databaseService
+                                              .getFollowersCount(liveUser.uid),
                                           builder: (context, followerSnapshot) {
                                             final followerCount =
-                                                followerSnapshot.data ?? liveUser.followers;
+                                                followerSnapshot.data ??
+                                                liveUser.followers;
                                             return InkWell(
                                               onTap: () => _openFollowList(
                                                 profileUserId: liveUser.uid,
                                                 type: FollowListType.followers,
                                               ),
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 6,
-                                                  vertical: 4,
-                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 4,
+                                                    ),
                                                 child: ProfileStat(
-                                                  count: followerCount.toString(),
+                                                  count: followerCount
+                                                      .toString(),
                                                   label: 'Followers',
                                                 ),
                                               ),
@@ -501,23 +529,28 @@ class _UserProfilePageState extends State<UserProfilePage>
                                           },
                                         ),
                                         StreamBuilder<int>(
-                                          stream: _databaseService.getFollowingCount(liveUser.uid),
+                                          stream: _databaseService
+                                              .getFollowingCount(liveUser.uid),
                                           builder: (context, followingSnapshot) {
                                             final followingCount =
-                                                followingSnapshot.data ?? liveUser.following;
+                                                followingSnapshot.data ??
+                                                liveUser.following;
                                             return InkWell(
                                               onTap: () => _openFollowList(
                                                 profileUserId: liveUser.uid,
                                                 type: FollowListType.following,
                                               ),
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(
-                                                  horizontal: 6,
-                                                  vertical: 4,
-                                                ),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 4,
+                                                    ),
                                                 child: ProfileStat(
-                                                  count: followingCount.toString(),
+                                                  count: followingCount
+                                                      .toString(),
                                                   label: 'Following',
                                                 ),
                                               ),
@@ -564,32 +597,39 @@ class _UserProfilePageState extends State<UserProfilePage>
                                           liveUser.uid,
                                         ),
                                         builder: (context, followSnapshot) {
-                                          final isFollowing = followSnapshot.data ?? false;
+                                          final isFollowing =
+                                              followSnapshot.data ?? false;
                                           return FilledButton(
                                             onPressed: _isFollowActionLoading
                                                 ? null
                                                 : () async {
                                                     if (isFollowing) {
-                                                      final confirm = await _confirmUnfollow();
+                                                      final confirm =
+                                                          await _confirmUnfollow();
                                                       if (!confirm) return;
                                                     }
-                                                    if (!context.mounted) return;
+                                                    if (!context.mounted)
+                                                      return;
                                                     await _toggleFollow(
-                                                      currentUserId: currentUserId,
-                                                      profileUserId: liveUser.uid,
+                                                      currentUserId:
+                                                          currentUserId,
+                                                      profileUserId:
+                                                          liveUser.uid,
                                                       isFollowing: isFollowing,
                                                     );
                                                   },
                                             style: FilledButton.styleFrom(
                                               backgroundColor: isFollowing
-                                                  ? const Color(0xFF1A1D24)
-                                                  : const Color(0xFFD81B3A),
+                                                  ? const Color(0xFF141414)
+                                                  : const Color(0xFF5C0002),
                                               foregroundColor: Colors.white,
-                                              minimumSize: const Size.fromHeight(42),
+                                              minimumSize:
+                                                  const Size.fromHeight(42),
                                               side: isFollowing
                                                   ? BorderSide(
-                                                      color: const Color(0xFFD81B3A)
-                                                          .withValues(alpha: 0.55),
+                                                      color: const Color(
+                                                        0xFF5C0002,
+                                                      ).withValues(alpha: 0.55),
                                                     )
                                                   : BorderSide.none,
                                             ),
@@ -597,21 +637,27 @@ class _UserProfilePageState extends State<UserProfilePage>
                                                 ? const SizedBox(
                                                     width: 16,
                                                     height: 16,
-                                                    child: CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      color: Colors.white,
-                                                    ),
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                          color: Colors.white,
+                                                        ),
                                                   )
                                                 : isFollowing
-                                                    ? const Row(
-                                                        mainAxisAlignment: MainAxisAlignment.center,
-                                                        children: [
-                                                          Icon(Icons.check, size: 16),
-                                                          SizedBox(width: 6),
-                                                          Text('Takiptesin'),
-                                                        ],
-                                                      )
-                                                    : const Text('Takip Et'),
+                                                ? const Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Icon(
+                                                        Icons.check,
+                                                        size: 16,
+                                                      ),
+                                                      SizedBox(width: 6),
+                                                      Text('Takiptesin'),
+                                                    ],
+                                                  )
+                                                : const Text('Takip Et'),
                                           );
                                         },
                                       ),
@@ -621,16 +667,22 @@ class _UserProfilePageState extends State<UserProfilePage>
                                       child: OutlinedButton.icon(
                                         onPressed: () async {
                                           if (widget.returnToExistingDm &&
-                                              widget.existingDmThreadId != null &&
-                                              widget.existingDmThreadId!.isNotEmpty) {
+                                              widget.existingDmThreadId !=
+                                                  null &&
+                                              widget
+                                                  .existingDmThreadId!
+                                                  .isNotEmpty) {
                                             Navigator.of(context).pop();
                                             return;
                                           }
 
-                                          final threadId = await _databaseService.getOrCreateDmThread(
-                                            currentUserId: currentUserId,
-                                            otherUserId: liveUser.uid,
-                                          );
+                                          final threadId =
+                                              await _databaseService
+                                                  .getOrCreateDmThread(
+                                                    currentUserId:
+                                                        currentUserId,
+                                                    otherUserId: liveUser.uid,
+                                                  );
                                           if (!context.mounted) return;
                                           await Navigator.of(context).push(
                                             MaterialPageRoute(
@@ -643,9 +695,13 @@ class _UserProfilePageState extends State<UserProfilePage>
                                         },
                                         style: OutlinedButton.styleFrom(
                                           side: BorderSide(
-                                            color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                                            color: const Color(
+                                              0xFF5C0002,
+                                            ).withValues(alpha: 0.55),
                                           ),
-                                          minimumSize: const Size.fromHeight(42),
+                                          minimumSize: const Size.fromHeight(
+                                            42,
+                                          ),
                                         ),
                                         icon: const Icon(Icons.send_outlined),
                                         label: const Text('Mesaj Gönder'),
@@ -658,19 +714,30 @@ class _UserProfilePageState extends State<UserProfilePage>
                                         profileUserId: liveUser.uid,
                                         profileUsername: profileUsername,
                                         profilePhotoUrl:
-                                            effectiveAvatarUrl.isNotEmpty ? effectiveAvatarUrl : null,
+                                            effectiveAvatarUrl.isNotEmpty
+                                            ? effectiveAvatarUrl
+                                            : null,
                                       ),
                                       style: OutlinedButton.styleFrom(
                                         minimumSize: const Size(100, 42),
-                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
                                         side: BorderSide(
-                                          color: const Color(0xFFD81B3A).withValues(alpha: 0.55),
+                                          color: const Color(
+                                            0xFF5C0002,
+                                          ).withValues(alpha: 0.55),
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                         ),
                                       ),
-                                      icon: const Icon(Icons.ios_share_outlined, size: 18),
+                                      icon: const Icon(
+                                        Icons.ios_share_outlined,
+                                        size: 18,
+                                      ),
                                       label: const Text('Paylaş'),
                                     ),
                                   ],
@@ -682,11 +749,12 @@ class _UserProfilePageState extends State<UserProfilePage>
                         const SizedBox(height: AppSizes.md),
                         TabBar(
                           controller: _tabController,
-                          indicatorColor: const Color(0xFFD81B3A),
+                          indicatorColor: const Color(0xFF5C0002),
                           indicatorWeight: 2.6,
                           labelColor: Theme.of(context).colorScheme.onSurface,
-                          unselectedLabelColor:
-                              Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                          unselectedLabelColor: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                           tabs: const [
                             Tab(icon: Icon(Icons.grid_on)),
                             Tab(icon: Icon(Icons.video_collection_outlined)),
@@ -701,7 +769,8 @@ class _UserProfilePageState extends State<UserProfilePage>
                                 databaseService: _databaseService,
                                 userId: liveUser.uid,
                                 username: profileUsername,
-                                currentUserId: FirebaseAuth.instance.currentUser?.uid,
+                                currentUserId:
+                                    FirebaseAuth.instance.currentUser?.uid,
                               ),
                               _UserVideoGrid(
                                 databaseService: _databaseService,
@@ -752,19 +821,17 @@ class _UserPostsGrid extends StatelessWidget {
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Text('Postlar yüklenemedi: ${snapshot.error}'),
-          );
+          return Center(child: Text('Postlar yüklenemedi: ${snapshot.error}'));
         }
 
         final posts = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'image')
+            .where(
+              (post) => post.imageUrl.isNotEmpty && post.mediaType == 'image',
+            )
             .toList();
 
         if (posts.isEmpty) {
-          return const Center(
-            child: Text('Henüz paylaşım yok'),
-          );
+          return const Center(child: Text('Henüz paylaşım yok'));
         }
 
         return GridView.builder(
@@ -833,10 +900,7 @@ class _UserPostsGrid extends StatelessWidget {
 }
 
 class _UserVideoGrid extends StatelessWidget {
-  const _UserVideoGrid({
-    required this.databaseService,
-    required this.userId,
-  });
+  const _UserVideoGrid({required this.databaseService, required this.userId});
 
   final DatabaseService databaseService;
   final String userId;
@@ -851,19 +915,17 @@ class _UserVideoGrid extends StatelessWidget {
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Text('Videolar yüklenemedi: ${snapshot.error}'),
-          );
+          return Center(child: Text('Videolar yüklenemedi: ${snapshot.error}'));
         }
 
         final videos = (snapshot.data ?? <PostModel>[])
-            .where((post) => post.imageUrl.isNotEmpty && post.mediaType == 'video')
+            .where(
+              (post) => post.imageUrl.isNotEmpty && post.mediaType == 'video',
+            )
             .toList();
 
         if (videos.isEmpty) {
-          return const Center(
-            child: Text('Henüz video post yok'),
-          );
+          return const Center(child: Text('Henüz video post yok'));
         }
 
         return GridView.builder(
@@ -959,9 +1021,7 @@ class _UserTaggedGrid extends StatelessWidget {
 
         final posts = snapshot.data ?? <PostModel>[];
         if (posts.isEmpty) {
-          return const Center(
-            child: Text('Henüz etiketlenen post yok'),
-          );
+          return const Center(child: Text('Henüz etiketlenen post yok'));
         }
 
         return GridView.builder(

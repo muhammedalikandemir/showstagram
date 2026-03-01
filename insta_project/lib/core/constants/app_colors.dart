@@ -9,6 +9,11 @@ class AppColors {
   static const Color accentOrange = Color(0xFFFF8A3D);
   static const Color danger = Color(0xFFFF4D67);
 
+  // Secondary Brand Color (Accent 2)
+  static const Color secondary = Color(0xFF5C0002);
+  static const Color secondaryLight = Color(0xFF8C1A1C);
+  static const Color secondaryDark = Color(0xFF3D0001);
+
   // Light Theme Colors
   static const Color background = Color(0xFFF9FAFF);
   static const Color surface = Color(0xFFFFFFFF);
@@ -24,15 +29,15 @@ class AppColors {
   static const Color overlay = Color(0x8A000000);
   
   // Dark Theme Colors
-  static const Color darkBackground = Color(0xFF0B0D12);
-  static const Color darkSurface = Color(0xFF11141B);
+  static const Color darkBackground = Color(0xFF000000);
+  static const Color darkSurface = Color(0xFF0F0F0F);
   static const Color darkTextPrimary = Color(0xFFF5F7FF);
   static const Color darkTextSecondary = Color(0xFFA3ADC2);
   static const Color darkMutedText = Color(0xFF7D879A);
-  static const Color darkBorder = Color(0xFF232B3A);
-  static const Color darkDivider = Color(0xFF1B2230);
+  static const Color darkBorder = Color(0xFF272727);
+  static const Color darkDivider = Color(0xFF1A1A1A);
   static const Color darkIconPrimary = Color(0xFFF5F7FF);
-  static const Color darkImagePlaceholder = Color(0xFF1D2432);
+  static const Color darkImagePlaceholder = Color(0xFF1D1D1D);
   static const Color darkOverlay = Color(0x8A000000);
 
   // Glass Surfaces (Dark UI)

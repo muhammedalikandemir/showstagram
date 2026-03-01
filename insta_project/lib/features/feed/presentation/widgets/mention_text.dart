@@ -21,8 +21,9 @@ class MentionText extends StatelessWidget {
   });
 
   static final RegExp _hashtagRegex = RegExp(r'#([a-zA-Z0-9_]{1,50})');
-  static final RegExp _tokenRegex =
-      RegExp(r'(@[a-zA-Z0-9._]{3,30})|(#([a-zA-Z0-9_]{1,50}))');
+  static final RegExp _tokenRegex = RegExp(
+    r'(@[a-zA-Z0-9._]{3,30})|(#([a-zA-Z0-9_]{1,50}))',
+  );
   static final DatabaseService _databaseService = DatabaseService();
 
   final String text;
@@ -49,8 +50,8 @@ class MentionText extends StatelessWidget {
   List<InlineSpan> _buildSpans(BuildContext context) {
     final spans = <InlineSpan>[];
     var start = 0;
-    const mentionRed = Color(0xFFE53935);
-    const hashtagRed = Color(0xFFD81B3A);
+    const mentionRed = Color(0xFF5C0002);
+    const hashtagRed = Color(0xFF5C0002);
     final effectiveMentionStyle =
         (mentionStyle ?? style)?.copyWith(
           color: mentionRed,

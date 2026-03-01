@@ -9,7 +9,8 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       colorScheme: const ColorScheme.light(
         primary: AppColors.accentPurple,
-        secondary: AppColors.accent,
+        secondary: AppColors.secondary,
+        onSecondary: Colors.white,
         surface: AppColors.surface,
         onSurface: AppColors.textPrimary,
       ),
@@ -130,7 +131,7 @@ class AppTheme {
         unselectedLabelColor: AppColors.textSecondary,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: Color(0xFFD81B3A),
+        color: AppColors.secondary,
       ),
     );
   }
@@ -142,7 +143,9 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.darkBackground,
       colorScheme: const ColorScheme.dark(
         primary: AppColors.accent,
-        secondary: AppColors.accentPink,
+        onPrimary: Colors.white,
+        secondary: AppColors.secondary,
+        onSecondary: Colors.white,
         surface: AppColors.darkSurface,
         onSurface: AppColors.darkTextPrimary,
         error: AppColors.danger,
@@ -278,7 +281,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.darkBackground,
-        selectedItemColor: AppColors.accent,
+        selectedItemColor: AppColors.secondary,
         unselectedItemColor: AppColors.darkTextSecondary,
         type: BottomNavigationBarType.fixed,
         showSelectedLabels: false,
@@ -292,7 +295,7 @@ class AppTheme {
         unselectedLabelColor: AppColors.darkTextSecondary,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: Color(0xFFD81B3A),
+        color: AppColors.secondary,
       ),
     );
   }

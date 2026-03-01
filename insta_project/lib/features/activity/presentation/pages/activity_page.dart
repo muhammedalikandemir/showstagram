@@ -63,26 +63,22 @@ class _ActivityPageState extends State<ActivityPage> {
   Color _colorFor(String type) {
     switch (type) {
       case 'like':
-        return const Color(0xFFD81B3A);
+        return const Color(0xFF5C0002);
       case 'follow':
-        return const Color(0xFFB71C2F);
+        return const Color(0xFF8C1A1C);
       case 'unfollow':
-        return const Color(0xFF6E2B35);
+        return const Color(0xFF3D0001);
       case 'comment':
-        return const Color(0xFFD81B3A);
+        return const Color(0xFF5C0002);
       case 'mention':
-        return const Color(0xFFD81B3A);
+        return const Color(0xFF5C0002);
       default:
-        return const Color(0xFF8B2E3B);
+        return const Color(0xFF5C0002);
     }
   }
 
   Widget _eventBadge(String type) {
-    return Icon(
-      _iconFor(type),
-      color: Colors.white,
-      size: 11,
-    );
+    return Icon(_iconFor(type), color: Colors.white, size: 11);
   }
 
   /// Bildirim metni
@@ -147,9 +143,9 @@ class _ActivityPageState extends State<ActivityPage> {
       ).showSnackBar(const SnackBar(content: Text('Bildirim silindi')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bildirim silinemedi: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Bildirim silinemedi: $e')));
     }
   }
 
@@ -209,18 +205,14 @@ class _ActivityPageState extends State<ActivityPage> {
       final playbackUrl = post.effectivePlaybackUrl.trim();
       if (playbackUrl.isNotEmpty) {
         unawaited(
-          NetworkVideoPlayer.prefetch(playbackUrl).timeout(
-            const Duration(milliseconds: 220),
-            onTimeout: () {},
-          ),
+          NetworkVideoPlayer.prefetch(
+            playbackUrl,
+          ).timeout(const Duration(milliseconds: 220), onTimeout: () {}),
         );
       }
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => ReelsPage(
-            initialReels: [post],
-            initialIndex: 0,
-          ),
+          builder: (_) => ReelsPage(initialReels: [post], initialIndex: 0),
         ),
       );
       return;
@@ -242,10 +234,7 @@ class _ActivityPageState extends State<ActivityPage> {
     if (post.isVideo) {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => ReelsPage(
-            initialReels: [post],
-            initialIndex: 0,
-          ),
+          builder: (_) => ReelsPage(initialReels: [post], initialIndex: 0),
         ),
       );
       return;
@@ -395,11 +384,11 @@ class _ActivityPageState extends State<ActivityPage> {
               child: ListTile(
                 onTap: canOpenContent
                     ? () => _openNotificationContent(
-                          notif: notif,
-                          currentUserId: currentUserId,
-                          notificationId: notifId,
-                          isRead: isRead,
-                        )
+                        notif: notif,
+                        currentUserId: currentUserId,
+                        notificationId: notifId,
+                        isRead: isRead,
+                      )
                     : null,
                 onLongPress: () => _confirmAndDeleteNotification(notifId),
                 leading: GestureDetector(
@@ -418,7 +407,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     children: [
                       CircleAvatar(
                         backgroundColor: avatarUrl == null
-                            ? const Color(0xFFD81B3A)
+                            ? const Color(0xFF5C0002)
                             : null,
                         backgroundImage: avatarUrl != null
                             ? CachedNetworkImageProvider(avatarUrl)

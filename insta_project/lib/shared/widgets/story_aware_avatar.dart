@@ -28,8 +28,10 @@ class StoryAwareAvatar extends StatelessWidget {
 
     final avatarCore = CircleAvatar(
       radius: radius,
-      backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
-      backgroundImage: hasAvatar ? CachedNetworkImageProvider(avatarUrl!) : null,
+      backgroundColor: hasAvatar ? null : const Color(0xFF5C0002),
+      backgroundImage: hasAvatar
+          ? CachedNetworkImageProvider(avatarUrl!)
+          : null,
       child: hasAvatar
           ? null
           : Icon(Icons.person, size: radius * 0.9, color: Colors.white),
@@ -57,7 +59,7 @@ class StoryAwareAvatar extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: hasActiveStory && hasUnseenStory
                 ? const LinearGradient(
-                    colors: [Color(0xFFE53935), Color(0xFFB71C1C)],
+                    colors: [Color(0xFF8C1A1C), Color(0xFF5C0002)],
                   )
                 : null,
           ),
@@ -66,9 +68,10 @@ class StoryAwareAvatar extends StatelessWidget {
             backgroundColor: Colors.white,
             child: CircleAvatar(
               radius: radius - 2,
-              backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
-              backgroundImage:
-                  hasAvatar ? CachedNetworkImageProvider(avatarUrl!) : null,
+              backgroundColor: hasAvatar ? null : const Color(0xFF5C0002),
+              backgroundImage: hasAvatar
+                  ? CachedNetworkImageProvider(avatarUrl!)
+                  : null,
               child: hasAvatar
                   ? null
                   : Icon(Icons.person, size: radius * 0.9, color: Colors.white),
@@ -81,10 +84,8 @@ class StoryAwareAvatar extends StatelessWidget {
             if (hasActiveStory) {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => StoryViewerPage(
-                    username: username,
-                    stories: stories,
-                  ),
+                  builder: (_) =>
+                      StoryViewerPage(username: username, stories: stories),
                 ),
               );
               return;
