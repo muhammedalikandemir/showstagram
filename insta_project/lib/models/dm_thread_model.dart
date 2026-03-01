@@ -6,6 +6,7 @@ class DmThreadModel {
     required this.participants,
     required this.lastMessage,
     required this.lastSenderId,
+    required this.unreadCount,
     required this.lastMessageAt,
     required this.createdAt,
     required this.deletedFor,
@@ -15,6 +16,7 @@ class DmThreadModel {
   final List<String> participants;
   final String lastMessage;
   final String lastSenderId;
+  final Map<String, int> unreadCount;
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
   final Map<String, bool> deletedFor;
@@ -24,12 +26,16 @@ class DmThreadModel {
     final participantsRaw = data['participants'] as List<dynamic>? ?? <dynamic>[];
     final deletedForRaw =
         data['deletedFor'] as Map<String, dynamic>? ?? <String, dynamic>{};
+    final unreadRaw = data['unreadCount'] as Map<String, dynamic>? ?? <String, dynamic>{};
 
     return DmThreadModel(
       threadId: doc.id,
       participants: participantsRaw.map((e) => e.toString()).toList(),
       lastMessage: (data['lastMessage'] ?? '').toString(),
       lastSenderId: (data['lastSenderId'] ?? '').toString(),
+      unreadCount: unreadRaw.map(
+        (key, value) => MapEntry(key, (value is int) ? value : int.tryParse('$value') ?? 0),
+      ),
       lastMessageAt: (data['lastMessageAt'] as Timestamp?)?.toDate(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       deletedFor: deletedForRaw.map(
@@ -46,4 +52,6 @@ class DmThreadModel {
   }
 
   bool isDeletedFor(String userId) => deletedFor[userId] == true;
+
+  int unreadFor(String userId) => unreadCount[userId] ?? 0;
 }

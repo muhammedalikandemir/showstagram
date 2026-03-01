@@ -18,6 +18,16 @@ class DmInboxPage extends StatefulWidget {
 class _DmInboxPageState extends State<DmInboxPage> {
   final DatabaseService _databaseService = DatabaseService();
 
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
   Future<void> _openNewDmBottomSheet(String currentUserId) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -36,6 +46,14 @@ class _DmInboxPageState extends State<DmInboxPage> {
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF0D0F14) : Colors.white;
+    final appBarColor = isDark ? const Color(0xFF11141B) : Colors.white;
+    final cardColor = isDark ? const Color(0xFF161A22) : const Color(0xFFF6F7FB);
+    final defaultBorder =
+        isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.08);
+    final unreadTextColor = isDark ? const Color(0xFFECEEF3) : const Color(0xFF17191D);
 
     if (currentUserId == null) {
       return const Scaffold(
@@ -44,7 +62,10 @@ class _DmInboxPageState extends State<DmInboxPage> {
     }
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
+        backgroundColor: appBarColor,
+        elevation: 0,
         title: const Text(
           'Mesajlar',
           style: TextStyle(fontWeight: FontWeight.w700),
@@ -102,6 +123,8 @@ class _DmInboxPageState extends State<DmInboxPage> {
                   final avatarUrl = (user?.photoUrl.isNotEmpty ?? false)
                       ? user!.photoUrl
                       : null;
+                  final unread = thread.unreadFor(currentUserId);
+                  final hasUnread = unread > 0;
 
                   return Material(
                     color: Colors.transparent,
@@ -172,10 +195,21 @@ class _DmInboxPageState extends State<DmInboxPage> {
                         ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.35),
+                          color: hasUnread ? const Color(0x33D81B3A) : cardColor,
+                          border: Border.all(
+                            color: hasUnread
+                                ? const Color(0xFFD81B3A).withValues(alpha: 0.7)
+                                : defaultBorder,
+                          ),
+                          boxShadow: hasUnread
+                              ? [
+                                  BoxShadow(
+                                    color: const Color(0x33D81B3A),
+                                    blurRadius: 10,
+                                    spreadRadius: 0.5,
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Row(
                           children: [
@@ -198,8 +232,8 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                       Flexible(
                                         child: Text(
                                           username,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w600,
+                                          style: theme.textTheme.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.w700,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -216,9 +250,13 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
+                                      color: hasUnread
+                                          ? unreadTextColor
+                                          : Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                      fontWeight:
+                                          hasUnread ? FontWeight.w600 : FontWeight.w400,
                                     ),
                                   ),
                                 ],
@@ -226,9 +264,38 @@ class _DmInboxPageState extends State<DmInboxPage> {
                             ),
                             const SizedBox(width: 8),
                             if (lastTime.isNotEmpty)
-                              Text(
-                                lastTime,
-                                style: Theme.of(context).textTheme.labelSmall,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    lastTime,
+                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                          color: hasUnread
+                                              ? const Color(0xFFD81B3A)
+                                              : Theme.of(context).textTheme.labelSmall?.color,
+                                        ),
+                                  ),
+                                  if (hasUnread)
+                                    Container(
+                                      margin: const EdgeInsets.only(top: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFD81B3A),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        unread > 99 ? '99+' : '$unread',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                           ],
                         ),
@@ -241,12 +308,26 @@ class _DmInboxPageState extends State<DmInboxPage> {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openNewDmBottomSheet(currentUserId),
-        child: const Icon(Icons.chat_outlined),
+      floatingActionButton: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _openNewDmBottomSheet(currentUserId),
+          child: const SizedBox(
+            width: 56,
+            height: 56,
+            child: Icon(
+              Icons.add,
+              size: 56,
+              color: Color(0xFFD81B3A),
+              weight: 900,
+            ),
+          ),
+        ),
       ),
     );
   }
+
 }
 
 class _StartDmSheet extends StatefulWidget {

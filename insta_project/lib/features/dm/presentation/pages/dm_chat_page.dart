@@ -308,7 +308,19 @@ class _DmChatPageState extends State<DmChatPage> {
   @override
   Widget build(BuildContext context) {
     final currentUserId = FirebaseAuth.instance.currentUser?.uid;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final scaffoldBg = isDark ? const Color(0xFF0D0F14) : Colors.white;
+    final appBarBg = isDark ? const Color(0xFF11141B) : Colors.white;
+    final chatTop = isDark ? const Color(0xFF0F1218) : const Color(0xFFFFFFFF);
+    final chatBottom = isDark ? const Color(0xFF131723) : const Color(0xFFF5F6FA);
+    final incomingBubble = isDark ? const Color(0xFF1C212B) : const Color(0xFFF1F3F8);
+    final incomingText = isDark ? const Color(0xFFE9ECF2) : const Color(0xFF1A1C20);
+    final inputBg = isDark ? const Color(0xFF1A1F29) : const Color(0xFFFFFFFF);
+    final inputBorder = isDark
+        ? const Color(0xFFD81B3A).withValues(alpha: 0.28)
+        : const Color(0xFFD81B3A).withValues(alpha: 0.32);
 
     if (currentUserId == null) {
       return const Scaffold(
@@ -317,7 +329,10 @@ class _DmChatPageState extends State<DmChatPage> {
     }
 
     return Scaffold(
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
+        backgroundColor: appBarBg,
+        elevation: 0,
         titleSpacing: 0,
         title: StreamBuilder<UserModel?>(
           stream: _databaseService.getUserStream(widget.otherUserId),
@@ -379,7 +394,9 @@ class _DmChatPageState extends State<DmChatPage> {
                             isOnline ? 'Aktif' : 'Aktif değil',
                             style: TextStyle(
                               fontSize: 12,
-                              color: isOnline ? Colors.green : Colors.grey,
+                              color: isOnline
+                                  ? const Color(0xFFD81B3A)
+                                  : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -401,8 +418,8 @@ class _DmChatPageState extends State<DmChatPage> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    colorScheme.surface,
-                    colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                    chatTop,
+                    chatBottom,
                   ],
                 ),
               ),
@@ -461,8 +478,15 @@ class _DmChatPageState extends State<DmChatPage> {
                           constraints: const BoxConstraints(maxWidth: 290),
                           decoration: BoxDecoration(
                             color: isMine
-                                ? colorScheme.primary
-                                : colorScheme.surfaceContainerHighest,
+                                ? const Color(0xFFD81B3A)
+                                : incomingBubble,
+                            border: Border.all(
+                              color: isMine
+                                  ? const Color(0xFFFF4A66).withValues(alpha: 0.45)
+                                  : (isDark
+                                        ? Colors.white.withValues(alpha: 0.10)
+                                        : Colors.black.withValues(alpha: 0.10)),
+                            ),
                             borderRadius: BorderRadius.only(
                               topLeft: const Radius.circular(16),
                               topRight: const Radius.circular(16),
@@ -495,10 +519,8 @@ class _DmChatPageState extends State<DmChatPage> {
                               else
                                 Text(
                                   message.text,
-                                  style: TextStyle(
-                                    color: isMine
-                                        ? colorScheme.onPrimary
-                                        : colorScheme.onSurface,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isMine ? colorScheme.onPrimary : incomingText,
                                   ),
                                 ),
                               if (timeLabel.isNotEmpty)
@@ -506,11 +528,12 @@ class _DmChatPageState extends State<DmChatPage> {
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
                                     timeLabel,
-                                    style: TextStyle(
-                                      fontSize: 11,
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       color: isMine
                                           ? colorScheme.onPrimary.withValues(alpha: 0.7)
-                                          : colorScheme.onSurfaceVariant,
+                                          : (isDark
+                                              ? Colors.white.withValues(alpha: 0.55)
+                                              : colorScheme.onSurfaceVariant),
                                     ),
                                   ),
                                 ),
@@ -533,8 +556,9 @@ class _DmChatPageState extends State<DmChatPage> {
                   Expanded(
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest.withValues(
-                          alpha: 0.65,
+                        color: inputBg,
+                        border: Border.all(
+                          color: inputBorder,
                         ),
                         borderRadius: BorderRadius.circular(24),
                       ),
@@ -543,11 +567,17 @@ class _DmChatPageState extends State<DmChatPage> {
                         maxLength: InputLimits.dmMessageMax,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
-                        decoration: const InputDecoration(
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
                           hintText: 'Mesaj yaz...',
+                          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                           counterText: '',
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
+                          contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 12,
                           ),
@@ -559,6 +589,8 @@ class _DmChatPageState extends State<DmChatPage> {
                   FilledButton.tonal(
                     onPressed: _sendMessage,
                     style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFD81B3A),
+                      foregroundColor: Colors.white,
                       shape: const CircleBorder(),
                       padding: const EdgeInsets.all(12),
                     ),
