@@ -30,7 +30,7 @@ class AnatomicalHeartPainter extends CustomPainter {
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFFF8A96), Color(0xFFD42036), Color(0xFF70020D)],
+            colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
             stops: [0.0, 0.43, 1.0],
           )
         : const LinearGradient(
@@ -94,7 +94,7 @@ class AnatomicalHeartPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.05
       ..color = isFilled
-          ? const Color(0xFF3D0108).withValues(alpha: 0.72)
+          ? const Color(0xFFD81B3A).withValues(alpha: 0.72)
           : Colors.black.withValues(alpha: 0.66);
 
     canvas.drawPath(
@@ -115,7 +115,7 @@ class AnatomicalHeartPainter extends CustomPainter {
 
     final vesselPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = isFilled ? const Color(0xFF5A0911) : const Color(0xFF333333);
+      ..color = isFilled ? const Color(0xFFD81B3A) : const Color(0xFF333333);
 
     _drawVesselStump(
       canvas,
@@ -181,7 +181,7 @@ class AnatomicalHeartPainter extends CustomPainter {
     final linkStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.45
-      ..color = isFilled ? const Color(0xFF2B0A0F) : const Color(0xFF181818);
+      ..color = isFilled ? const Color(0xFFD81B3A) : const Color(0xFF181818);
     final linkHighlight = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.62
@@ -263,7 +263,7 @@ class RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF2F46), Color(0xFFB10018), Color(0xFF4C0008)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.22, h * 0.26, w * 0.56, h * 0.18)),
     );
     canvas.drawPath(upperLip, outline);
@@ -282,7 +282,7 @@ class RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF4058), Color(0xFFB70019), Color(0xFF5A000A)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.21, h * 0.69, w * 0.58, h * 0.18)),
     );
     canvas.drawPath(lowerLip, outline);
@@ -336,18 +336,18 @@ class RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF2C47), Color(0xFFCF001C), Color(0xFF6A000D)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.39, h * 0.63, w * 0.22, h * 0.19)),
     );
 
     final sideGlow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = const Color(0xFFD1001E).withValues(alpha: 0.88);
+      ..color = const Color(0xFFD81B3A).withValues(alpha: 0.88);
     canvas.drawLine(Offset(w * 0.23, h * 0.54), Offset(w * 0.20, h * 0.79), sideGlow);
     canvas.drawLine(Offset(w * 0.77, h * 0.54), Offset(w * 0.80, h * 0.79), sideGlow);
 
-    final bloodPaint = Paint()..style = PaintingStyle.fill..color = const Color(0xFFD1001E);
+    final bloodPaint = Paint()..style = PaintingStyle.fill..color = const Color(0xFFD81B3A);
     final dripA = 0.09 + (t * 0.18);
     final dripB = 0.07 + (((t + 0.32) % 1.0) * 0.16);
     final dripC = 0.06 + (((t + 0.68) % 1.0) * 0.15);
@@ -558,7 +558,7 @@ class SealedBookmarkPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isSaved
-              ? const [Color(0xFF9F0018), Color(0xFF62000F), Color(0xFF280008)]
+              ? const [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)]
               : const [Color(0xFF2A2A2E), Color(0xFF1D1E22), Color(0xFF121317)],
         ).createShader(Rect.fromLTWH(w * 0.10, h * 0.08, w * 0.80, h * 0.82)),
     );
@@ -567,7 +567,7 @@ class SealedBookmarkPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
       ..color = isSaved
-          ? const Color(0xFFEE8897).withValues(alpha: 0.65)
+          ? const Color(0xFFD81B3A).withValues(alpha: 0.65)
           : const Color(0xFF7B7F87).withValues(alpha: 0.58);
     canvas.drawLine(Offset(w * 0.22, h * 0.18), Offset(w * 0.22, h * 0.78), stitch);
     canvas.drawLine(Offset(w * 0.78, h * 0.18), Offset(w * 0.78, h * 0.78), stitch);
@@ -610,7 +610,7 @@ class SealedBookmarkPainter extends CustomPainter {
       w * 0.077,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = isSaved ? const Color(0xFFA10019) : const Color(0xFF22242A),
+        ..color = isSaved ? const Color(0xFFD81B3A) : const Color(0xFF22242A),
     );
 
     if (isSaved) {
@@ -622,7 +622,7 @@ class SealedBookmarkPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xFFFF5E79).withValues(alpha: 0.92),
+          ..color = const Color(0xFFD81B3A).withValues(alpha: 0.92),
       );
     }
 

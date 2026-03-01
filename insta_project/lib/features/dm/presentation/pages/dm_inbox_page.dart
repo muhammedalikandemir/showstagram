@@ -160,11 +160,11 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                 ListTile(
                                   leading: const Icon(
                                     Icons.delete_outline,
-                                    color: Colors.red,
+                                    color: const Color(0xFFD81B3A),
                                   ),
                                   title: const Text(
                                     'Sohbeti Sil',
-                                    style: TextStyle(color: Colors.red),
+                                    style: TextStyle(color: const Color(0xFFD81B3A)),
                                   ),
                                   onTap: () =>
                                       Navigator.of(sheetContext).pop('delete'),
@@ -199,17 +199,17 @@ class _DmInboxPageState extends State<DmInboxPage> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
                           color: hasUnread
-                              ? const Color(0x335C0002)
+                              ? const Color(0x33D81B3A)
                               : cardColor,
                           border: Border.all(
                             color: hasUnread
-                                ? const Color(0xFF5C0002).withValues(alpha: 0.7)
+                                ? const Color(0xFFD81B3A).withValues(alpha: 0.7)
                                 : defaultBorder,
                           ),
                           boxShadow: hasUnread
                               ? [
                                   BoxShadow(
-                                    color: const Color(0x335C0002),
+                                    color: const Color(0x33D81B3A),
                                     blurRadius: 10,
                                     spreadRadius: 0.5,
                                   ),
@@ -221,7 +221,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
                             CircleAvatar(
                               radius: 24,
                               backgroundColor: avatarUrl == null
-                                  ? const Color(0xFF5C0002)
+                                  ? const Color(0xFFD81B3A)
                                   : null,
                               backgroundImage: avatarUrl != null
                                   ? NetworkImage(avatarUrl)
@@ -288,7 +288,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                         .labelSmall
                                         ?.copyWith(
                                           color: hasUnread
-                                              ? const Color(0xFF5C0002)
+                                              ? const Color(0xFFD81B3A)
                                               : Theme.of(
                                                   context,
                                                 ).textTheme.labelSmall?.color,
@@ -302,7 +302,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF5C0002),
+                                        color: const Color(0xFFD81B3A),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
@@ -338,7 +338,7 @@ class _DmInboxPageState extends State<DmInboxPage> {
             child: Icon(
               Icons.add,
               size: 56,
-              color: Color(0xFF5C0002),
+              color: Color(0xFFD81B3A),
               weight: 900,
             ),
           ),
@@ -484,7 +484,7 @@ class _StartDmSheetState extends State<_StartDmSheet> {
                             return ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: avatarUrl == null
-                                    ? const Color(0xFF5C0002)
+                                    ? const Color(0xFFD81B3A)
                                     : null,
                                 backgroundImage: avatarUrl != null
                                     ? NetworkImage(avatarUrl)

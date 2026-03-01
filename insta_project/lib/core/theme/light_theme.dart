@@ -13,7 +13,7 @@ const _txtSub     = Color(0xFF6E6E6E);
 const _border     = Color(0xFFDDE3F0);
 const _divider    = Color(0xFFE8ECF7);
 const _icon       = Color(0xFF111111);
-const _brand      = Color(0xFF5C0002);
+const _brand      = Color(0xFFD81B3A);
 const _inputFill  = Color(0xFFF2F2F2);
 
 class LightTheme {

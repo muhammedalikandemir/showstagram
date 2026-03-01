@@ -50,8 +50,8 @@ class MentionText extends StatelessWidget {
   List<InlineSpan> _buildSpans(BuildContext context) {
     final spans = <InlineSpan>[];
     var start = 0;
-    const mentionRed = Color(0xFF5C0002);
-    const hashtagRed = Color(0xFF5C0002);
+    const mentionRed = Color(0xFFD81B3A);
+    const hashtagRed = Color(0xFFD81B3A);
     final effectiveMentionStyle =
         (mentionStyle ?? style)?.copyWith(
           color: mentionRed,

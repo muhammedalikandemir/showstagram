@@ -64,7 +64,7 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -114,7 +114,7 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                   FilledButton.tonalIcon(
                     onPressed: _addCustomInterest,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF5C0002),
+                      backgroundColor: const Color(0xFFD81B3A),
                       foregroundColor: Colors.white,
                     ),
                     icon: const Icon(Icons.add),
@@ -135,16 +135,16 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                           label: Text('#$interest'),
                           selected: selected,
                           selectedColor: const Color(
-                            0xFF5C0002,
+                            0xFFD81B3A,
                           ).withValues(alpha: 0.18),
-                          checkmarkColor: const Color(0xFF5C0002),
+                          checkmarkColor: const Color(0xFFD81B3A),
                           side: BorderSide(
                             color: selected
-                                ? const Color(0xFF5C0002)
+                                ? const Color(0xFFD81B3A)
                                 : Theme.of(context).dividerColor,
                           ),
                           labelStyle: TextStyle(
-                            color: selected ? const Color(0xFF5C0002) : null,
+                            color: selected ? const Color(0xFFD81B3A) : null,
                             fontWeight: selected ? FontWeight.w700 : null,
                           ),
                           onSelected: (value) {
@@ -165,15 +165,15 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                               label: Text('#$custom'),
                               selected: true,
                               selectedColor: const Color(
-                                0xFF5C0002,
+                                0xFFD81B3A,
                               ).withValues(alpha: 0.18),
-                              checkmarkColor: const Color(0xFF5C0002),
-                              side: const BorderSide(color: Color(0xFF5C0002)),
+                              checkmarkColor: const Color(0xFFD81B3A),
+                              side: const BorderSide(color: Color(0xFFD81B3A)),
                               labelStyle: const TextStyle(
-                                color: Color(0xFF5C0002),
+                                color: Color(0xFFD81B3A),
                                 fontWeight: FontWeight.w700,
                               ),
-                              deleteIconColor: const Color(0xFF5C0002),
+                              deleteIconColor: const Color(0xFFD81B3A),
                               onDeleted: () {
                                 setState(() {
                                   _selectedInterests.remove(custom);
@@ -190,7 +190,7 @@ class _InterestsOnboardingPageState extends State<InterestsOnboardingPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF5C0002),
+                    backgroundColor: const Color(0xFFD81B3A),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(

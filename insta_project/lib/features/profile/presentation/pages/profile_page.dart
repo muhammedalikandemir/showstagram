@@ -131,10 +131,10 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.logout, color: Colors.red),
+                  leading: const Icon(Icons.logout, color: const Color(0xFFD81B3A)),
                   title: Text(
                     context.tr('sign_out'),
-                    style: TextStyle(color: Colors.red),
+                    style: TextStyle(color: const Color(0xFFD81B3A)),
                   ),
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -165,7 +165,7 @@ class _ProfilePageState extends State<ProfilePage>
             onPressed: () => Navigator.of(dialogCtx).pop(true),
             child: Text(
               ctx.tr('sign_out'),
-              style: TextStyle(color: Colors.red),
+              style: TextStyle(color: const Color(0xFFD81B3A)),
             ),
           ),
         ],
@@ -212,7 +212,7 @@ class _ProfilePageState extends State<ProfilePage>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
       );
     } finally {
       if (mounted) {
@@ -357,7 +357,7 @@ class _ProfilePageState extends State<ProfilePage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFF5C0002)
+                                            ? const Color(0xFFD81B3A)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
@@ -528,7 +528,7 @@ class _ProfilePageState extends State<ProfilePage>
                   messenger.showSnackBar(
                     SnackBar(
                       content: Text(e.toString()),
-                      backgroundColor: Colors.red,
+                      backgroundColor: const Color(0xFFD81B3A),
                     ),
                   );
                 } finally {
@@ -617,7 +617,7 @@ class _ProfilePageState extends State<ProfilePage>
                   messenger.showSnackBar(
                     SnackBar(
                       content: Text(e.toString()),
-                      backgroundColor: Colors.red,
+                      backgroundColor: const Color(0xFFD81B3A),
                     ),
                   );
                 }
@@ -645,13 +645,13 @@ class _ProfilePageState extends State<ProfilePage>
                           ? const Color(0xFF0A0A0A)
                           : const Color(0xFFF8F9FC),
                       border: Border.all(
-                        color: const Color(0xFF5C0002).withValues(alpha: 0.35),
+                        color: const Color(0xFFD81B3A).withValues(alpha: 0.35),
                         width: 1.0,
                       ),
                       boxShadow: [
                         BoxShadow(
                           color: const Color(
-                            0xFF5C0002,
+                            0xFFD81B3A,
                           ).withValues(alpha: 0.12),
                           blurRadius: 20,
                           spreadRadius: 0.5,
@@ -731,7 +731,7 @@ class _ProfilePageState extends State<ProfilePage>
                                             shape: BoxShape.circle,
                                             border: Border.all(
                                               color: hasActiveStory
-                                                  ? const Color(0xFF5C0002)
+                                                  ? const Color(0xFFD81B3A)
                                                   : colorScheme.outline
                                                         .withValues(
                                                           alpha: 0.24,
@@ -742,7 +742,7 @@ class _ProfilePageState extends State<ProfilePage>
                                           child: CircleAvatar(
                                             radius: AppSizes.avatarLg,
                                             backgroundColor: avatarImage == null
-                                                ? const Color(0xFF5C0002)
+                                                ? const Color(0xFFD81B3A)
                                                 : null,
                                             backgroundImage: avatarImage,
                                             child: avatarImage == null
@@ -766,7 +766,7 @@ class _ProfilePageState extends State<ProfilePage>
                                             width: 24,
                                             height: 24,
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF5C0002),
+                                              color: const Color(0xFFD81B3A),
                                               shape: BoxShape.circle,
                                               border: Border.all(
                                                 color: isDark
@@ -910,7 +910,7 @@ class _ProfilePageState extends State<ProfilePage>
                                 style: OutlinedButton.styleFrom(
                                   side: BorderSide(
                                     color: const Color(
-                                      0xFF5C0002,
+                                      0xFFD81B3A,
                                     ).withValues(alpha: 0.55),
                                   ),
                                   minimumSize: const Size.fromHeight(42),
@@ -933,7 +933,7 @@ class _ProfilePageState extends State<ProfilePage>
                                 style: OutlinedButton.styleFrom(
                                   side: BorderSide(
                                     color: const Color(
-                                      0xFF5C0002,
+                                      0xFFD81B3A,
                                     ).withValues(alpha: 0.55),
                                   ),
                                   minimumSize: const Size.fromHeight(42),
@@ -954,7 +954,7 @@ class _ProfilePageState extends State<ProfilePage>
                                 padding: EdgeInsets.zero,
                                 side: BorderSide(
                                   color: const Color(
-                                    0xFF5C0002,
+                                    0xFFD81B3A,
                                   ).withValues(alpha: 0.55),
                                 ),
                               ),
@@ -974,7 +974,7 @@ class _ProfilePageState extends State<ProfilePage>
                     _buildPeopleYouMayKnowSection(currentUser.uid),
                   TabBar(
                     controller: _tabController,
-                    indicatorColor: const Color(0xFF5C0002),
+                    indicatorColor: const Color(0xFFD81B3A),
                     indicatorWeight: 2.6,
                     labelColor: Theme.of(context).colorScheme.onSurface,
                     unselectedLabelColor: Theme.of(
@@ -1067,7 +1067,7 @@ class _ProfilePageState extends State<ProfilePage>
                             : const Color(0xFFF6F7FB),
                         border: Border.all(
                           color: const Color(
-                            0xFF5C0002,
+                            0xFFD81B3A,
                           ).withValues(alpha: 0.36),
                         ),
                         borderRadius: BorderRadius.circular(14),
@@ -1092,7 +1092,7 @@ class _ProfilePageState extends State<ProfilePage>
                                   radius: 18,
                                   backgroundColor:
                                       suggestedUser.photoUrl.isEmpty
-                                      ? const Color(0xFF5C0002)
+                                      ? const Color(0xFFD81B3A)
                                       : null,
                                   backgroundImage:
                                       suggestedUser.photoUrl.isNotEmpty
@@ -1131,7 +1131,7 @@ class _ProfilePageState extends State<ProfilePage>
                                       targetUserId: suggestedUser.uid,
                                     ),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF5C0002),
+                                backgroundColor: const Color(0xFFD81B3A),
                                 foregroundColor: Colors.white,
                                 minimumSize: const Size.fromHeight(38),
                                 shape: RoundedRectangleBorder(

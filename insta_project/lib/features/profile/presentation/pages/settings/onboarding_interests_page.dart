@@ -92,7 +92,7 @@ class _OnboardingInterestsPageState extends State<OnboardingInterestsPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

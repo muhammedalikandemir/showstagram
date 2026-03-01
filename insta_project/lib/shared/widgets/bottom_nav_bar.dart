@@ -75,7 +75,10 @@ class AppBottomNavBar extends StatelessWidget {
                 activityUnreadCount > 99 ? '99+' : '$activityUnreadCount',
                 style: const TextStyle(fontSize: 10),
               ),
-              child: _CrackedBellNavIcon(color: activeColor, isActive: true),
+              child: _CrackedBellNavIcon(
+                color: const Color(0xFFD81B3A),
+                isActive: true,
+              ),
             ),
             label: context.tr('activity'),
           ),
@@ -164,7 +167,7 @@ class _StaticHourglassPainter extends CustomPainter {
     final sandPaint = Paint()
       ..style = PaintingStyle.fill
       ..color = isActive
-          ? const Color(0xFF5C0002)
+          ? const Color(0xFFD81B3A)
           : color.withValues(alpha: 0.55);
 
     final topSand = Path()
@@ -296,7 +299,7 @@ class _BurningHomePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF5A3B), Color(0xFF5C0002)],
+          colors: [Color(0xFFFF5A3B), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(0, 0, w, h));
 
       canvas.drawRRect(leftEye, ember);
@@ -322,7 +325,7 @@ class _BurningHomePainter extends CustomPainter {
         w * 0.18,
         Paint()
           ..style = PaintingStyle.fill
-          ..color = const Color(0x44FF2A2A),
+          ..color = const Color(0x44D81B3A),
       );
     } else {
       final dimFill = Paint()
@@ -473,7 +476,7 @@ class _PredatorEyePainter extends CustomPainter {
       w * 0.18,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFF5C0002),
+        ..color = const Color(0xFFD81B3A),
     );
     canvas.drawCircle(
       irisCenter,
@@ -550,13 +553,14 @@ class _CrackedBellPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final outlineColor = isActive ? const Color(0xFF111111) : color;
 
     final outline = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.7
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
-      ..color = color;
+      ..color = outlineColor;
 
     final bell = Path()
       ..moveTo(w * 0.20, h * 0.72)
@@ -576,7 +580,7 @@ class _CrackedBellPainter extends CustomPainter {
                     ? const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0xFF5C0002), Color(0xFF5C0002)],
+                        colors: [Color(0xFFD81B3A), Color(0xFFD81B3A)],
                       )
                     : LinearGradient(
                         begin: Alignment.topCenter,
@@ -611,7 +615,7 @@ class _CrackedBellPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round
-      ..color = color.withValues(alpha: 0.95);
+      ..color = outlineColor.withValues(alpha: 0.95);
     canvas.drawLine(
       Offset(w * 0.40, h * 0.39),
       Offset(w * 0.45, h * 0.50),
@@ -648,7 +652,7 @@ class _CrackedBellPainter extends CustomPainter {
         w * 0.18,
         Paint()
           ..style = PaintingStyle.fill
-          ..color = const Color(0x335C0002),
+          ..color = const Color(0x33D81B3A),
       );
     }
   }
@@ -818,7 +822,7 @@ class _ClownMaskPainter extends CustomPainter {
       w * 0.055,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFF5C0002),
+        ..color = const Color(0xFFD81B3A),
     );
 
     // Scary smile
@@ -864,7 +868,7 @@ class _ClownMaskPainter extends CustomPainter {
           h * (0.05 + 0.10 * (0.5 + 0.5 * math.sin((t * 2 * math.pi) + 1.5)));
       final blood = Paint()
         ..style = PaintingStyle.fill
-        ..color = const Color(0xFF5C0002);
+        ..color = const Color(0xFFD81B3A);
 
       // Tears from eyes
       canvas.drawRRect(

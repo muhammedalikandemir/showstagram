@@ -16,7 +16,7 @@ class Avatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: (imageUrl == null || imageUrl!.isEmpty)
-          ? const Color(0xFF5C0002)
+          ? const Color(0xFFD81B3A)
           : null,
       backgroundImage: (imageUrl != null && imageUrl!.isNotEmpty)
           ? CachedNetworkImageProvider(imageUrl!)

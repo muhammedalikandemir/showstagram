@@ -53,7 +53,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
         );
       }
     }
@@ -98,7 +98,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
         );
       }
     }
@@ -123,7 +123,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
         );
       }
     }
@@ -144,7 +144,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFD81B3A)),
             child: const Text('Sil'),
           ),
         ],
@@ -166,7 +166,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+            SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
           );
         }
       }
@@ -478,7 +478,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               const SizedBox(width: 4),
               Icon(
                 Icons.admin_panel_settings,
-                color: user.isDeveloper ? Colors.orange : Colors.red,
+                color: user.isDeveloper ? Colors.orange : const Color(0xFFD81B3A),
                 size: 16,
               ),
             ],
@@ -525,7 +525,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                     _buildActionChip(
                       'Kullanıcıyı Sil',
                       Icons.delete,
-                      Colors.red,
+                      const Color(0xFFD81B3A),
                       () => _deleteUser(user),
                     ),
                   ],

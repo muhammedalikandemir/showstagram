@@ -7,12 +7,12 @@ class AppColors {
   static const Color accentPurple = Color(0xFF8B5CFF);
   static const Color accentPink = Color(0xFFFF4FCB);
   static const Color accentOrange = Color(0xFFFF8A3D);
-  static const Color danger = Color(0xFFFF4D67);
+  static const Color danger = Color(0xFFD81B3A);
 
   // Secondary Brand Color (Accent 2)
-  static const Color secondary = Color(0xFF5C0002);
-  static const Color secondaryLight = Color(0xFF8C1A1C);
-  static const Color secondaryDark = Color(0xFF3D0001);
+  static const Color secondary = Color(0xFFD81B3A);
+  static const Color secondaryLight = Color(0xFFD81B3A);
+  static const Color secondaryDark = Color(0xFFD81B3A);
 
   // Light Theme Colors
   static const Color background = Color(0xFFF9FAFF);

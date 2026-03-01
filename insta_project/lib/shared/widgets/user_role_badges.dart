@@ -54,7 +54,7 @@ class UserRoleBadges extends StatelessWidget {
           child: Icon(
             Icons.admin_panel_settings,
             size: iconSize,
-            color: showDeveloper ? Colors.orange : Colors.red,
+            color: showDeveloper ? Colors.orange : const Color(0xFFD81B3A),
           ),
         ),
       );

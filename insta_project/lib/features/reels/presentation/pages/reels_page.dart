@@ -430,7 +430,7 @@ class _ReelsPageState extends State<ReelsPage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFF5C0002)
+                                            ? const Color(0xFFD81B3A)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
@@ -680,7 +680,7 @@ class _ReelsPageState extends State<ReelsPage>
                                                       .isNotEmpty ??
                                                   false)
                                               ? null
-                                              : const Color(0xFF5C0002),
+                                              : const Color(0xFFD81B3A),
                                           backgroundImage:
                                               (userSnapshot
                                                       .data
@@ -730,11 +730,11 @@ class _ReelsPageState extends State<ReelsPage>
                                     sourcePostId: reel.postId,
                                     style: const TextStyle(color: Colors.white),
                                     mentionStyle: const TextStyle(
-                                      color: const Color(0xFF5C0002),
+                                      color: const Color(0xFFD81B3A),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     hashtagStyle: const TextStyle(
-                                      color: Color(0xFF5C0002),
+                                      color: Color(0xFFD81B3A),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     maxLines: 3,
@@ -983,7 +983,7 @@ class _ReelsPageState extends State<ReelsPage>
   }
 
   Widget _buildReelLikeIcon({required bool isLiked}) {
-    final color = isLiked ? Colors.redAccent : Colors.white;
+    final color = isLiked ? const Color(0xFFD81B3A) : Colors.white;
     return AnimatedBuilder(
       animation: _actionFxController,
       builder: (context, _) {

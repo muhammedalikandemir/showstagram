@@ -50,7 +50,7 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFD81B3A),
           ),
         );
       }
@@ -95,7 +95,7 @@ class _BlockedUsersPageState extends State<BlockedUsersPage> {
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundColor: user.photoUrl.isEmpty
-                        ? const Color(0xFF5C0002)
+                        ? const Color(0xFFD81B3A)
                         : null,
                     backgroundImage: user.photoUrl.isNotEmpty
                         ? NetworkImage(user.photoUrl)

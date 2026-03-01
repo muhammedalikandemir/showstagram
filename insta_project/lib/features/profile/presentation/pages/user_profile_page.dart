@@ -181,7 +181,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFF5C0002)
+                                            ? const Color(0xFFD81B3A)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
@@ -336,7 +336,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).pop(true),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF5C0002),
+                        backgroundColor: const Color(0xFFD81B3A),
                         foregroundColor: Colors.white,
                       ),
                       child: const Text('Takipten Çık'),
@@ -465,14 +465,14 @@ class _UserProfilePageState extends State<UserProfilePage>
                                 : const Color(0xFFF8F9FC),
                             border: Border.all(
                               color: const Color(
-                                0xFF5C0002,
+                                0xFFD81B3A,
                               ).withValues(alpha: 0.35),
                               width: 1.0,
                             ),
                             boxShadow: [
                               BoxShadow(
                                 color: const Color(
-                                  0xFF5C0002,
+                                  0xFFD81B3A,
                                 ).withValues(alpha: 0.10),
                                 blurRadius: 18,
                                 spreadRadius: 0.4,
@@ -621,14 +621,14 @@ class _UserProfilePageState extends State<UserProfilePage>
                                             style: FilledButton.styleFrom(
                                               backgroundColor: isFollowing
                                                   ? const Color(0xFF141414)
-                                                  : const Color(0xFF5C0002),
+                                                  : const Color(0xFFD81B3A),
                                               foregroundColor: Colors.white,
                                               minimumSize:
                                                   const Size.fromHeight(42),
                                               side: isFollowing
                                                   ? BorderSide(
                                                       color: const Color(
-                                                        0xFF5C0002,
+                                                        0xFFD81B3A,
                                                       ).withValues(alpha: 0.55),
                                                     )
                                                   : BorderSide.none,
@@ -696,7 +696,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                                         style: OutlinedButton.styleFrom(
                                           side: BorderSide(
                                             color: const Color(
-                                              0xFF5C0002,
+                                              0xFFD81B3A,
                                             ).withValues(alpha: 0.55),
                                           ),
                                           minimumSize: const Size.fromHeight(
@@ -725,7 +725,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                                         ),
                                         side: BorderSide(
                                           color: const Color(
-                                            0xFF5C0002,
+                                            0xFFD81B3A,
                                           ).withValues(alpha: 0.55),
                                         ),
                                         shape: RoundedRectangleBorder(
@@ -749,7 +749,7 @@ class _UserProfilePageState extends State<UserProfilePage>
                         const SizedBox(height: AppSizes.md),
                         TabBar(
                           controller: _tabController,
-                          indicatorColor: const Color(0xFF5C0002),
+                          indicatorColor: const Color(0xFFD81B3A),
                           indicatorWeight: 2.6,
                           labelColor: Theme.of(context).colorScheme.onSurface,
                           unselectedLabelColor: Theme.of(

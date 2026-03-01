@@ -13,7 +13,7 @@ const _txtSub = Color(0xFFA3ADC2);
 const _border = Color(0xFF272727);
 const _divider = Color(0xFF1A1A1A);
 const _icon = Color(0xFFF5F7FF);
-const _brand = Color(0xFF5C0002);
+const _brand = Color(0xFFD81B3A);
 const _accent = Color(0xFF18E0FF);
 
 class DarkTheme {
@@ -28,7 +28,7 @@ class DarkTheme {
         surface: _surface,
         onPrimary: Colors.white,
         onSurface: _txt,
-        error: Color(0xFFFF4D67),
+        error: Color(0xFFD81B3A),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: _bg,

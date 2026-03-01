@@ -13,7 +13,7 @@ const _txtSub      = Color(0xFFCCCCCC);
 const _border      = Color(0xFFFFFFFF);
 const _divider     = Color(0xFF555555);
 const _icon        = Color(0xFFFFFFFF);
-const _brand       = Color(0xFF5C0002);
+const _brand       = Color(0xFFD81B3A);
 
 class HighContrastTheme {
   static ThemeData get data {
@@ -28,7 +28,7 @@ class HighContrastTheme {
         onPrimary: Colors.white,
         onSecondary: Colors.white,
         onSurface: _txt,
-        error: Color(0xFFFF5555),
+        error: Color(0xFFD81B3A),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: _bg,

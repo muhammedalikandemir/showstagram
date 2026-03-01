@@ -93,7 +93,7 @@ class _SearchPageState extends State<SearchPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString()),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     } finally {
@@ -121,20 +121,20 @@ class _SearchPageState extends State<SearchPage> {
                   hint: context.tr('search_input_hint'),
                   child: TextField(
                     controller: _searchController,
-                    cursorColor: const Color(0xFF5C0002),
+                    cursorColor: const Color(0xFFD81B3A),
                     onChanged: (value) => setState(() => _searchQuery = value),
                     decoration: InputDecoration(
                       hintText: context.tr('search_placeholder'),
                       prefixIcon: const Icon(
                         Icons.search,
-                        color: Color(0xFF5C0002),
+                        color: Color(0xFFD81B3A),
                       ),
                       suffixIcon: trimmedQuery.isEmpty
                           ? null
                           : IconButton(
                               icon: const Icon(
                                 Icons.close,
-                                color: Color(0xFF5C0002),
+                                color: Color(0xFFD81B3A),
                               ),
                               onPressed: () {
                                 _searchController.clear();

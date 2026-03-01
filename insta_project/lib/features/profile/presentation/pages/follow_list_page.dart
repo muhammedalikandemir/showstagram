@@ -137,11 +137,11 @@ class FollowListPage extends StatelessWidget {
                                     ListTile(
                                       leading: const Icon(
                                         Icons.block,
-                                        color: Colors.red,
+                                        color: const Color(0xFFD81B3A),
                                       ),
                                       title: const Text(
                                         'Engelle',
-                                        style: TextStyle(color: Colors.red),
+                                        style: TextStyle(color: const Color(0xFFD81B3A)),
                                       ),
                                       onTap: () => Navigator.of(sheetContext).pop(
                                         'block',

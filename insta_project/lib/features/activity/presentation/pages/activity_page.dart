@@ -63,17 +63,17 @@ class _ActivityPageState extends State<ActivityPage> {
   Color _colorFor(String type) {
     switch (type) {
       case 'like':
-        return const Color(0xFF5C0002);
+        return const Color(0xFFD81B3A);
       case 'follow':
-        return const Color(0xFF8C1A1C);
+        return const Color(0xFFD81B3A);
       case 'unfollow':
-        return const Color(0xFF3D0001);
+        return const Color(0xFFD81B3A);
       case 'comment':
-        return const Color(0xFF5C0002);
+        return const Color(0xFFD81B3A);
       case 'mention':
-        return const Color(0xFF5C0002);
+        return const Color(0xFFD81B3A);
       default:
-        return const Color(0xFF5C0002);
+        return const Color(0xFFD81B3A);
     }
   }
 
@@ -407,7 +407,7 @@ class _ActivityPageState extends State<ActivityPage> {
                     children: [
                       CircleAvatar(
                         backgroundColor: avatarUrl == null
-                            ? const Color(0xFF5C0002)
+                            ? const Color(0xFFD81B3A)
                             : null,
                         backgroundImage: avatarUrl != null
                             ? CachedNetworkImageProvider(avatarUrl)

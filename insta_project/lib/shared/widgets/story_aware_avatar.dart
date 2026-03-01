@@ -28,7 +28,7 @@ class StoryAwareAvatar extends StatelessWidget {
 
     final avatarCore = CircleAvatar(
       radius: radius,
-      backgroundColor: hasAvatar ? null : const Color(0xFF5C0002),
+      backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
       backgroundImage: hasAvatar
           ? CachedNetworkImageProvider(avatarUrl!)
           : null,
@@ -59,7 +59,7 @@ class StoryAwareAvatar extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: hasActiveStory && hasUnseenStory
                 ? const LinearGradient(
-                    colors: [Color(0xFF8C1A1C), Color(0xFF5C0002)],
+                    colors: [Color(0xFFD81B3A), Color(0xFFD81B3A)],
                   )
                 : null,
           ),
@@ -68,7 +68,7 @@ class StoryAwareAvatar extends StatelessWidget {
             backgroundColor: Colors.white,
             child: CircleAvatar(
               radius: radius - 2,
-              backgroundColor: hasAvatar ? null : const Color(0xFF5C0002),
+              backgroundColor: hasAvatar ? null : const Color(0xFFD81B3A),
               backgroundImage: hasAvatar
                   ? CachedNetworkImageProvider(avatarUrl!)
                   : null,

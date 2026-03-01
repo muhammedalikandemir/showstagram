@@ -80,7 +80,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fotoğraf seçilemedi: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }
@@ -107,7 +107,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Bu kullanıcı adı zaten kullanılıyor'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFD81B3A),
           ),
         );
         return;
@@ -169,7 +169,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
       );
     } finally {
       if (mounted) {
@@ -187,7 +187,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           TextButton(
             onPressed: _isSaving ? null : _saveProfile,
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF5C0002),
+              foregroundColor: const Color(0xFFD81B3A),
             ),
             child: const Text(
               'Kaydet',
@@ -213,7 +213,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   backgroundColor:
                       (_selectedProfileImageBytes == null &&
                           widget.initialPhotoUrl.isEmpty)
-                      ? const Color(0xFF5C0002)
+                      ? const Color(0xFFD81B3A)
                       : null,
                   backgroundImage: _selectedProfileImageBytes != null
                       ? MemoryImage(_selectedProfileImageBytes!)
@@ -237,8 +237,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                               ? null
                               : () => _pickProfileImage(ImageSource.camera),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF5C0002),
-                            side: const BorderSide(color: Color(0xFF5C0002)),
+                            foregroundColor: const Color(0xFFD81B3A),
+                            side: const BorderSide(color: Color(0xFFD81B3A)),
                           ),
                           icon: const Icon(Icons.photo_camera),
                           label: const Text('Kameradan Çek'),
@@ -252,8 +252,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                               ? null
                               : () => _pickProfileImage(ImageSource.gallery),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF5C0002),
-                            side: const BorderSide(color: Color(0xFF5C0002)),
+                            foregroundColor: const Color(0xFFD81B3A),
+                            side: const BorderSide(color: Color(0xFFD81B3A)),
                           ),
                           icon: const Icon(Icons.photo_library),
                           label: const Text('Galeriden Seç'),
@@ -322,7 +322,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _saveProfile,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF5C0002),
+                  backgroundColor: const Color(0xFFD81B3A),
                   foregroundColor: Colors.white,
                 ),
                 child: _isSaving

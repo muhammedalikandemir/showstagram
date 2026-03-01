@@ -628,7 +628,7 @@ class _PostCardState extends State<PostCard>
       width: size,
       height: size * 1.24,
       decoration: BoxDecoration(
-        color: const Color(0xFFE0172B),
+        color: const Color(0xFFD81B3A),
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(size),
           bottom: Radius.circular(size * 0.6),
@@ -946,7 +946,7 @@ class _PostCardState extends State<PostCard>
       messenger.showSnackBar(
         SnackBar(
           content: Text('Beğeni işlemi başarısız: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }
@@ -1100,7 +1100,7 @@ class _PostCardState extends State<PostCard>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFF5C0002)
+                                            ? const Color(0xFFD81B3A)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
@@ -1198,7 +1198,7 @@ class _PostCardState extends State<PostCard>
       messenger.showSnackBar(
         SnackBar(
           content: Text('Kaydetme işlemi başarısız: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     } finally {
@@ -1212,25 +1212,44 @@ class _PostCardState extends State<PostCard>
     if (postId == null || currentUserId == null) return;
 
     final controller = TextEditingController(text: _displayCaption);
+    const bloodRed = Color(0xFFD81B3A);
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Açıklamayı Düzenle'),
         content: TextField(
           controller: controller,
+          cursorColor: bloodRed,
           maxLength: _maxCaptionLength,
           maxLines: 3,
           decoration: const InputDecoration(
             hintText: 'Yeni açıklama',
-            border: OutlineInputBorder(),
+            border: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed, width: 2),
+            ),
+            counterStyle: TextStyle(color: bloodRed),
           ),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: bloodRed,
+              overlayColor: bloodRed.withValues(alpha: 0.12),
+            ),
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('İptal'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: bloodRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(controller.text),
             child: const Text('Kaydet'),
           ),
@@ -1244,7 +1263,7 @@ class _PostCardState extends State<PostCard>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Açıklama en fazla 50 karakter olabilir'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;
@@ -1381,9 +1400,9 @@ class _AnatomicalHeartPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFF8A96),
-              Color(0xFFD42036),
-              Color(0xFF70020D),
+              Color(0xFFD81B3A),
+              Color(0xFFD81B3A),
+              Color(0xFFD81B3A),
             ],
             stops: [0.0, 0.43, 1.0],
           )
@@ -1450,7 +1469,7 @@ class _AnatomicalHeartPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.05
       ..color = isFilled
-          ? const Color(0xFF3D0108).withValues(alpha: 0.72)
+          ? const Color(0xFFD81B3A).withValues(alpha: 0.72)
           : Colors.black.withValues(alpha: 0.66);
     canvas.drawPath(
       Path()
@@ -1468,7 +1487,7 @@ class _AnatomicalHeartPainter extends CustomPainter {
     );
     canvas.restore();
 
-    final vesselColor = isFilled ? const Color(0xFF5A0911) : const Color(0xFF333333);
+    final vesselColor = isFilled ? const Color(0xFFD81B3A) : const Color(0xFF333333);
     final vesselPaint = Paint()
       ..style = PaintingStyle.fill
       ..color = vesselColor;
@@ -1537,7 +1556,7 @@ class _AnatomicalHeartPainter extends CustomPainter {
     final linkStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.45
-      ..color = isFilled ? const Color(0xFF2B0A0F) : const Color(0xFF181818);
+      ..color = isFilled ? const Color(0xFFD81B3A) : const Color(0xFF181818);
     final linkHighlight = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.62
@@ -1645,7 +1664,7 @@ class _RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF2F46), Color(0xFFB10018), Color(0xFF4C0008)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.22, h * 0.26, w * 0.56, h * 0.18)),
     );
     canvas.drawPath(upperLip, outline);
@@ -1664,7 +1683,7 @@ class _RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF4058), Color(0xFFB70019), Color(0xFF5A000A)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.21, h * 0.69, w * 0.58, h * 0.18)),
     );
     canvas.drawPath(lowerLip, outline);
@@ -1722,14 +1741,14 @@ class _RazorTonguePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFF2C47), Color(0xFFCF001C), Color(0xFF6A000D)],
+          colors: [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)],
         ).createShader(Rect.fromLTWH(w * 0.39, h * 0.63, w * 0.22, h * 0.19)),
     );
 
     final sideGlow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = const Color(0xFFD1001E).withValues(alpha: 0.88);
+      ..color = const Color(0xFFD81B3A).withValues(alpha: 0.88);
     canvas.drawLine(
       Offset(w * 0.23, h * 0.54),
       Offset(w * 0.20, h * 0.79),
@@ -1743,7 +1762,7 @@ class _RazorTonguePainter extends CustomPainter {
 
     final bloodPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = const Color(0xFFD1001E);
+      ..color = const Color(0xFFD81B3A);
     final dripA = 0.09 + (t * 0.18);
     final dripB = 0.07 + (((t + 0.32) % 1.0) * 0.16);
     final dripC = 0.06 + (((t + 0.68) % 1.0) * 0.15);
@@ -2016,7 +2035,7 @@ class _SealedBookmarkPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: isSaved
-            ? const [Color(0xFF9F0018), Color(0xFF62000F), Color(0xFF280008)]
+            ? const [Color(0xFFD81B3A), Color(0xFFD81B3A), Color(0xFFD81B3A)]
             : const [Color(0xFF2A2A2E), Color(0xFF1D1E22), Color(0xFF121317)],
       ).createShader(Rect.fromLTWH(w * 0.10, h * 0.08, w * 0.80, h * 0.82));
     canvas.drawPath(bookmark, fill);
@@ -2025,7 +2044,7 @@ class _SealedBookmarkPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.8
       ..color = isSaved
-          ? const Color(0xFFEE8897).withValues(alpha: 0.65)
+          ? const Color(0xFFD81B3A).withValues(alpha: 0.65)
           : const Color(0xFF7B7F87).withValues(alpha: 0.58);
     canvas.drawPath(
       Path()
@@ -2078,14 +2097,14 @@ class _SealedBookmarkPainter extends CustomPainter {
       w * 0.077,
       Paint()
         ..style = PaintingStyle.fill
-        ..color = isSaved ? const Color(0xFFA10019) : const Color(0xFF22242A),
+        ..color = isSaved ? const Color(0xFFD81B3A) : const Color(0xFF22242A),
     );
 
     if (isSaved) {
       final seal = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
-        ..color = const Color(0xFFFF5E79).withValues(alpha: 0.92);
+        ..color = const Color(0xFFD81B3A).withValues(alpha: 0.92);
       canvas.drawArc(
         Rect.fromCircle(center: ringCenter, radius: w * 0.072),
         -0.5,

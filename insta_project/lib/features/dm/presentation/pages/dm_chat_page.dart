@@ -118,7 +118,7 @@ class _DmChatPageState extends State<DmChatPage> {
             CircleAvatar(
               radius: 18,
               backgroundColor: sharedPhotoUrl.isEmpty
-                  ? const Color(0xFF5C0002)
+                  ? const Color(0xFFD81B3A)
                   : null,
               backgroundImage: sharedPhotoUrl.isNotEmpty
                   ? NetworkImage(sharedPhotoUrl)
@@ -337,8 +337,8 @@ class _DmChatPageState extends State<DmChatPage> {
         : const Color(0xFF1A1C20);
     final inputBg = isDark ? const Color(0xFF0F0F0F) : const Color(0xFFFFFFFF);
     final inputBorder = isDark
-        ? const Color(0xFF5C0002).withValues(alpha: 0.28)
-        : const Color(0xFF5C0002).withValues(alpha: 0.32);
+        ? const Color(0xFFD81B3A).withValues(alpha: 0.28)
+        : const Color(0xFFD81B3A).withValues(alpha: 0.32);
 
     if (currentUserId == null) {
       return const Scaffold(
@@ -386,7 +386,7 @@ class _DmChatPageState extends State<DmChatPage> {
                       CircleAvatar(
                         radius: 16,
                         backgroundColor: avatarUrl == null
-                            ? const Color(0xFF5C0002)
+                            ? const Color(0xFFD81B3A)
                             : null,
                         backgroundImage: avatarUrl != null
                             ? NetworkImage(avatarUrl)
@@ -422,7 +422,7 @@ class _DmChatPageState extends State<DmChatPage> {
                             style: TextStyle(
                               fontSize: 12,
                               color: isOnline
-                                  ? const Color(0xFF5C0002)
+                                  ? const Color(0xFFD81B3A)
                                   : theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
@@ -503,12 +503,12 @@ class _DmChatPageState extends State<DmChatPage> {
                           constraints: const BoxConstraints(maxWidth: 290),
                           decoration: BoxDecoration(
                             color: isMine
-                                ? const Color(0xFF5C0002)
+                                ? const Color(0xFFD81B3A)
                                 : incomingBubble,
                             border: Border.all(
                               color: isMine
                                   ? const Color(
-                                      0xFFFF4A66,
+                                      0xFFD81B3A,
                                     ).withValues(alpha: 0.45)
                                   : (isDark
                                         ? Colors.white.withValues(alpha: 0.10)
@@ -620,7 +620,7 @@ class _DmChatPageState extends State<DmChatPage> {
                   FilledButton.tonal(
                     onPressed: _sendMessage,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF5C0002),
+                      backgroundColor: const Color(0xFFD81B3A),
                       foregroundColor: Colors.white,
                       shape: const CircleBorder(),
                       padding: const EdgeInsets.all(12),

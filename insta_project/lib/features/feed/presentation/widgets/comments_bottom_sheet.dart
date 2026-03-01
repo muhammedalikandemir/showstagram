@@ -497,7 +497,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
           content: Text(
             'Yorum en fazla ${InputLimits.commentMax} karakter olabilir',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;
@@ -521,7 +521,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Yorum gönderilemedi: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }
@@ -535,10 +535,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              leading: const Icon(Icons.delete_outline, color: const Color(0xFFD81B3A)),
               title: const Text(
                 'Yorumu Sil',
-                style: TextStyle(color: Colors.red),
+                style: TextStyle(color: const Color(0xFFD81B3A)),
               ),
               onTap: () => Navigator.of(context).pop('delete'),
             ),
@@ -557,7 +557,7 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Yorum silinemedi: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }

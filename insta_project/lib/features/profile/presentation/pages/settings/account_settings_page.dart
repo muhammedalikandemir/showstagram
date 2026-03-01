@@ -100,7 +100,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFD81B3A),
           ),
         );
       }
@@ -121,7 +121,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Yeni şifreler eşleşmiyor'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;
@@ -163,7 +163,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Şifre değiştirilemedi: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFD81B3A),
           ),
         );
       }
@@ -186,7 +186,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Çıkış Yap',
-                style: TextStyle(color: Colors.red)),
+                style: TextStyle(color: const Color(0xFFD81B3A))),
           ),
         ],
       ),
@@ -206,7 +206,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: const [
-            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            Icon(Icons.warning_amber_rounded, color: const Color(0xFFD81B3A)),
             SizedBox(width: 8),
             Text('Hesabı Sil'),
           ],
@@ -224,7 +224,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             child: const Text('İptal'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD81B3A)),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Evet, Sil',
                 style: TextStyle(color: Colors.white)),
@@ -254,7 +254,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             child: const Text('İptal'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFD81B3A)),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Onayla',
                 style: TextStyle(color: Colors.white)),
@@ -279,7 +279,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Hesap silinemedi: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: const Color(0xFFD81B3A),
           ),
         );
       }
@@ -302,6 +302,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    const appRed = Color(0xFFD81B3A);
     if (_isDeleting) {
       return Scaffold(
         appBar: AppBar(title: const Text('Hesap Ayarları')),
@@ -309,7 +310,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: Colors.red),
+              CircularProgressIndicator(color: const Color(0xFFD81B3A)),
               SizedBox(height: 16),
               Text('Hesap siliniyor...'),
             ],
@@ -333,11 +334,18 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               child: SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: appRed,
+                ),
               ),
             )
           else
             TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: appRed,
+                overlayColor: appRed.withValues(alpha: 0.12),
+              ),
               onPressed: _saveProfile,
               child: const Text('Kaydet'),
             ),
@@ -355,6 +363,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _usernameController,
+              cursorColor: appRed,
               decoration: const InputDecoration(
                 labelText: 'Kullanıcı Adı',
                 border: OutlineInputBorder(),
@@ -369,6 +378,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _displayNameController,
+              cursorColor: appRed,
               decoration: const InputDecoration(
                 labelText: 'Görünen Ad',
                 border: OutlineInputBorder(),
@@ -381,6 +391,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _bioController,
+              cursorColor: appRed,
               decoration: const InputDecoration(
                 labelText: 'Bio',
                 border: OutlineInputBorder(),
@@ -398,6 +409,10 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
                 TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: appRed,
+                    overlayColor: appRed.withValues(alpha: 0.12),
+                  ),
                   onPressed: () {
                     setState(() {
                       _showPasswordSection = !_showPasswordSection;
@@ -414,6 +429,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _currentPasswordController,
+                cursorColor: appRed,
                 decoration: InputDecoration(
                   labelText: 'Mevcut Şifre',
                   border: const OutlineInputBorder(),
@@ -430,6 +446,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _newPasswordController,
+                cursorColor: appRed,
                 decoration: InputDecoration(
                   labelText: 'Yeni Şifre',
                   border: const OutlineInputBorder(),
@@ -446,6 +463,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _confirmPasswordController,
+                cursorColor: appRed,
                 decoration: InputDecoration(
                   labelText: 'Yeni Şifre (Tekrar)',
                   border: const OutlineInputBorder(),
@@ -464,6 +482,12 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _changePassword,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: appRed,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: appRed.withValues(alpha: 0.45),
+                    disabledForegroundColor: Colors.white70,
+                  ),
                   child: const Text('Şifreyi Güncelle'),
                 ),
               ),
@@ -477,9 +501,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.logout, color: Colors.red),
+              leading: const Icon(Icons.logout, color: const Color(0xFFD81B3A)),
               title: const Text('Çıkış Yap',
-                  style: TextStyle(color: Colors.red)),
+                  style: TextStyle(color: const Color(0xFFD81B3A))),
               onTap: _confirmSignOut,
             ),
             const Divider(height: 32),
@@ -487,14 +511,14 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             Row(
               children: [
                 const Icon(Icons.warning_amber_rounded,
-                    color: Colors.red, size: 16),
+                    color: const Color(0xFFD81B3A), size: 16),
                 const SizedBox(width: 6),
                 Text(
                   'Tehlikeli Alan',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
-                    color: Colors.red.shade700,
+                    color: const Color(0xFFD81B3A),
                   ),
                 ),
               ],
@@ -502,16 +526,16 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.red.shade300),
+                border: Border.all(color: const Color(0xFFD81B3A)),
                 borderRadius: BorderRadius.circular(8),
-                color: Colors.red.withAlpha(15),
+                color: const Color(0xFFD81B3A).withAlpha(15),
               ),
               child: ListTile(
-                leading: const Icon(Icons.delete_forever, color: Colors.red),
+                leading: const Icon(Icons.delete_forever, color: const Color(0xFFD81B3A)),
                 title: const Text(
                   'Hesabı Kalıcı Olarak Sil',
                   style: TextStyle(
-                      color: Colors.red, fontWeight: FontWeight.w600),
+                      color: const Color(0xFFD81B3A), fontWeight: FontWeight.w600),
                 ),
                 subtitle: const Text(
                   'Tüm verileriniz kalıcı olarak silinir.',

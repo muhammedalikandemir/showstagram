@@ -545,7 +545,7 @@ class _ThornBubblePainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: hasUnread
-            ? const [Color(0xFF5C0002), Color(0xFF8C1A1C)]
+            ? const [Color(0xFFD81B3A), Color(0xFFD81B3A)]
             : [color.withValues(alpha: 0.10), color.withValues(alpha: 0.04)],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
 
@@ -568,7 +568,7 @@ class _ThornBubblePainter extends CustomPainter {
 
     // Red vines around bubble
     final vineColor = hasUnread
-        ? const Color(0xFF5C0002)
+        ? const Color(0xFFD81B3A)
         : color.withValues(alpha: 0.35);
     final vine = Paint()
       ..style = PaintingStyle.stroke
@@ -645,7 +645,7 @@ class _ThornBubblePainter extends CustomPainter {
     // Inner pulse (red)
     if (hasUnread) {
       // Same red used in Explore eye icon.
-      final red = const Color(0xFF5C0002);
+      final red = const Color(0xFFD81B3A);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(w * 0.30, h * 0.34, w * 0.40, h * 0.22),

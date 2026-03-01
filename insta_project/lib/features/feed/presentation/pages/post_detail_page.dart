@@ -452,7 +452,7 @@ class _PostDetailPageState extends State<PostDetailPage>
         CircleAvatar(
           radius: 14,
           backgroundColor: avatarUrl == null
-              ? const Color(0xFF5C0002)
+              ? const Color(0xFFD81B3A)
               : null,
           backgroundImage: avatarUrl != null
               ? CachedNetworkImageProvider(avatarUrl)
@@ -699,7 +699,7 @@ class _PostDetailPageState extends State<PostDetailPage>
       width: size,
       height: size * 1.24,
       decoration: BoxDecoration(
-        color: const Color(0xFFE0172B),
+        color: const Color(0xFFD81B3A),
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(size),
           bottom: Radius.circular(size * 0.6),
@@ -964,7 +964,7 @@ class _PostDetailPageState extends State<PostDetailPage>
                                     return ListTile(
                                       leading: CircleAvatar(
                                         backgroundColor: avatarUrl == null
-                                            ? const Color(0xFF5C0002)
+                                            ? const Color(0xFFD81B3A)
                                             : null,
                                         backgroundImage: avatarUrl != null
                                             ? NetworkImage(avatarUrl)
@@ -1057,7 +1057,7 @@ class _PostDetailPageState extends State<PostDetailPage>
       messenger.showSnackBar(
         SnackBar(
           content: Text('Kaydetme işlemi başarısız: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     } finally {
@@ -1112,7 +1112,7 @@ class _PostDetailPageState extends State<PostDetailPage>
       messenger.showSnackBar(
         SnackBar(
           content: Text('Beğeni işlemi başarısız: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }
@@ -1124,25 +1124,44 @@ class _PostDetailPageState extends State<PostDetailPage>
     if (postId == null || currentUserId == null) return;
 
     final controller = TextEditingController(text: _displayCaption);
+    const bloodRed = Color(0xFFD81B3A);
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Açıklamayı Düzenle'),
         content: TextField(
           controller: controller,
+          cursorColor: bloodRed,
           maxLength: _maxCaptionLength,
           maxLines: 3,
           decoration: const InputDecoration(
             hintText: 'Yeni açıklama',
-            border: OutlineInputBorder(),
+            border: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: bloodRed, width: 2),
+            ),
+            counterStyle: TextStyle(color: bloodRed),
           ),
         ),
         actions: [
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: bloodRed,
+              overlayColor: bloodRed.withValues(alpha: 0.12),
+            ),
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('İptal'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: bloodRed,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.of(context).pop(controller.text),
             child: const Text('Kaydet'),
           ),
@@ -1156,7 +1175,7 @@ class _PostDetailPageState extends State<PostDetailPage>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Açıklama en fazla 50 karakter olabilir'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;

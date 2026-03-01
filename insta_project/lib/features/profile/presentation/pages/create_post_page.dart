@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:video_player/video_player.dart';
 
-import '../../../../core/constants/input_limits.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
 
@@ -49,7 +48,7 @@ class CreatePostPage extends StatefulWidget {
 }
 
 class _CreatePostPageState extends State<CreatePostPage> {
-  static const int _maxCaptionLength = InputLimits.postCaptionMax;
+  static const int _maxCaptionLength = 50;
   static const Duration _maxVideoDuration = Duration(seconds: 20);
   static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
   static const int _imageFullMaxLongEdge = 2560;
@@ -110,7 +109,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fotoğraf seçilemedi: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
     }
@@ -130,7 +129,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           content: Text(
             'Bu video formatı desteklenmiyor. Lütfen MP4/M4V/WEBM seçin.',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;
@@ -262,12 +261,12 @@ class _CreatePostPageState extends State<CreatePostPage> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: const Color(0xFF5C0002).withValues(alpha: 0.45),
+              color: const Color(0xFFD81B3A).withValues(alpha: 0.45),
             ),
           ),
           child: Row(
             children: [
-              Icon(icon, color: const Color(0xFF5C0002)),
+              Icon(icon, color: const Color(0xFFD81B3A)),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -278,7 +277,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                   ),
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF5C0002)),
+              const Icon(Icons.chevron_right_rounded, color: Color(0xFFD81B3A)),
             ],
           ),
         ),
@@ -306,7 +305,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Lütfen önce bir medya seç'),
-          backgroundColor: Colors.red,
+          backgroundColor: const Color(0xFFD81B3A),
         ),
       );
       return;
@@ -419,7 +418,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     } catch (e) {
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+        SnackBar(content: Text(e.toString()), backgroundColor: const Color(0xFFD81B3A)),
       );
     } finally {
       if (mounted) {
@@ -435,7 +434,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
     final panelColor = isDark
         ? const Color(0xFF0A0A0A)
         : const Color(0xFFF5F6FA);
-    final borderColor = const Color(0xFF5C0002).withValues(alpha: 0.45);
+    final borderColor = const Color(0xFFD81B3A).withValues(alpha: 0.45);
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : const Color(0xFFF1F2F7),
@@ -459,7 +458,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                 border: Border.all(color: borderColor, width: 1.2),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF5C0002).withValues(alpha: 0.10),
+                    color: const Color(0xFFD81B3A).withValues(alpha: 0.10),
                     blurRadius: 18,
                     spreadRadius: 0.4,
                   ),
@@ -476,7 +475,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
                                 ? Icons.videocam_outlined
                                 : Icons.add_photo_alternate_outlined,
                             size: 52,
-                            color: const Color(0xFF5C0002),
+                            color: const Color(0xFFD81B3A),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -502,7 +501,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _captionController,
-            cursorColor: const Color(0xFF5C0002),
+            cursorColor: const Color(0xFFD81B3A),
             maxLength: _maxCaptionLength,
             minLines: 2,
             maxLines: 5,
@@ -510,9 +509,9 @@ class _CreatePostPageState extends State<CreatePostPage> {
             decoration: InputDecoration(
               labelText: 'Açıklama',
               hintText: 'Bir şeyler yaz...',
-              labelStyle: const TextStyle(color: Color(0xFF5C0002)),
+              labelStyle: const TextStyle(color: Color(0xFFD81B3A)),
               floatingLabelStyle: const TextStyle(
-                color: Color(0xFF5C0002),
+                color: Color(0xFFD81B3A),
                 fontWeight: FontWeight.w700,
               ),
               filled: true,
@@ -527,7 +526,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
               ),
               focusedBorder: const OutlineInputBorder(
                 borderRadius: BorderRadius.all(Radius.circular(14)),
-                borderSide: BorderSide(color: Color(0xFF5C0002), width: 1.6),
+                borderSide: BorderSide(color: Color(0xFFD81B3A), width: 1.6),
               ),
               counterStyle: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -541,7 +540,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
             child: ElevatedButton(
               onPressed: _isUploading ? null : _sharePost,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5C0002),
+                backgroundColor: const Color(0xFFD81B3A),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),

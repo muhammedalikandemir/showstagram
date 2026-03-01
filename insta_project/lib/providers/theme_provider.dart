@@ -61,7 +61,7 @@ class ThemeProvider with ChangeNotifier {
   static const Color lightSecondary = Color(0xFF67718B);
   static const Color lightTextField = Color(0xFFF1F4FB);
   static const Color lightBorder = Color(0xFFDCE2F0);
-  static const Color lightFocusBorder = Color(0xFF5C0002);
+  static const Color lightFocusBorder = Color(0xFFD81B3A);
 
   // Dark Theme Colors
   static const Color darkBackground = Color(0xFF000000);
@@ -88,11 +88,11 @@ class ThemeProvider with ChangeNotifier {
 
   // Button colors
   Color get buttonColor =>
-      _isDarkMode ? const Color(0xFFE3E8F2) : const Color(0xFF5C0002);
+      _isDarkMode ? const Color(0xFFE3E8F2) : const Color(0xFFD81B3A);
   Color get buttonTextColor => _isDarkMode ? Colors.black : Colors.white;
 
   // Error color
-  Color get errorColor => Colors.red;
+  Color get errorColor => const Color(0xFFD81B3A);
 
   // Success color
   Color get successColor => Colors.green;
