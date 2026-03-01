@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/constants/input_limits.dart';
 import '../../../../models/dm_message_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/database_service.dart';
@@ -54,6 +55,17 @@ class _DmChatPageState extends State<DmChatPage> {
 
     final text = _messageController.text;
     if (text.trim().isEmpty) return;
+    if (text.trim().length > InputLimits.dmMessageMax) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Mesaj en fazla ${InputLimits.dmMessageMax} karakter olabilir',
+          ),
+        ),
+      );
+      return;
+    }
 
     _messageController.clear();
     await _databaseService.sendDmMessage(
@@ -528,10 +540,12 @@ class _DmChatPageState extends State<DmChatPage> {
                       ),
                       child: TextField(
                         controller: _messageController,
+                        maxLength: InputLimits.dmMessageMax,
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _sendMessage(),
                         decoration: const InputDecoration(
                           hintText: 'Mesaj yaz...',
+                          counterText: '',
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.symmetric(
                             horizontal: 16,

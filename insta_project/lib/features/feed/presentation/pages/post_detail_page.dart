@@ -11,7 +11,7 @@ import '../../../../shared/widgets/gothic_action_icons.dart';
 import '../../../../shared/widgets/network_video_player.dart';
 import '../../../../shared/widgets/user_role_badges.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
-import '../widgets/comments_bottom_sheet.dart';
+import '../widgets/inline_comments_panel.dart';
 import '../widgets/mention_text.dart';
 
 class PostDetailPage extends StatefulWidget {
@@ -67,6 +67,7 @@ class _PostDetailPageState extends State<PostDetailPage>
   bool _isPostActionLoading = false;
   bool _isCurrentUserAdmin = false;
   bool _isHeartLooping = false;
+  bool _commentsOpen = false;
   bool? _lastSavedState;
   late int _displayLikeCount;
   late int _displayCommentCount;
@@ -220,9 +221,12 @@ class _PostDetailPageState extends State<PostDetailPage>
             ),
         ],
       ),
-      body: AdaptivePageContainer(
-        builder: (context, viewportWidth) {
-          final imageHeight = Responsive.isMedium(viewportWidth)
+      resizeToAvoidBottomInset: false,
+      body: Stack(
+        children: [
+          AdaptivePageContainer(
+            builder: (context, viewportWidth) {
+              final imageHeight = Responsive.isMedium(viewportWidth)
               ? 520.0
               : 420.0;
 
@@ -380,6 +384,27 @@ class _PostDetailPageState extends State<PostDetailPage>
             ],
           );
         },
+          ),
+          if (_commentsOpen &&
+              widget.postId != null &&
+              widget.currentUserId != null)
+            Positioned.fill(
+              child: InlineCommentsPanel(
+                postId: widget.postId!,
+                currentUserId: widget.currentUserId!,
+                initialCount:
+                    _displayCommentCount < 0 ? 0 : _displayCommentCount,
+                heightFactor: 0.78,
+                onClose: () => setState(() => _commentsOpen = false),
+                onCountChanged: (value) {
+                  if (!mounted) return;
+                  setState(
+                    () => _displayCommentCount = value < 0 ? 0 : value,
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -776,7 +801,7 @@ class _PostDetailPageState extends State<PostDetailPage>
     }
   }
 
-  Future<void> _openCommentsSheet() async {
+  void _openCommentsSheet() {
     final postId = widget.postId;
     final currentUserId = widget.currentUserId;
     if (postId == null ||
@@ -785,18 +810,7 @@ class _PostDetailPageState extends State<PostDetailPage>
         currentUserId.isEmpty) {
       return;
     }
-
-    await CommentsBottomSheet.openModal(
-      context: context,
-      postId: postId,
-      currentUserId: currentUserId,
-      initialCount: _displayCommentCount < 0 ? 0 : _displayCommentCount,
-      onCountChanged: (value) {
-        if (!mounted) return;
-        setState(() => _displayCommentCount = value < 0 ? 0 : value);
-      },
-      heightFactor: 0.78,
-    );
+    setState(() => _commentsOpen = true);
   }
 
   Future<void> _sharePost() async {

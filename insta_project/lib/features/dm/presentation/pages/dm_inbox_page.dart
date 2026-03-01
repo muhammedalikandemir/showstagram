@@ -273,17 +273,21 @@ class _StartDmSheetState extends State<_StartDmSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final media = MediaQuery.of(context);
+    final availableHeight =
+        (media.size.height - media.viewInsets.bottom).clamp(
+      320.0,
+      media.size.height,
+    );
+    final sheetHeight = (availableHeight * 0.72).clamp(320.0, 520.0);
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 420,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
+    return SafeArea(
+      top: false,
+      child: SizedBox(
+        height: sheetHeight,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
               children: [
                 Container(
                   width: 42,
@@ -427,7 +431,6 @@ class _StartDmSheetState extends State<_StartDmSheet> {
             ),
           ),
         ),
-      ),
     );
   }
 }

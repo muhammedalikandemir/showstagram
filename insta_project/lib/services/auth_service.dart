@@ -5,6 +5,7 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../core/constants/input_limits.dart';
 import 'database_service.dart';
 import 'notification_service.dart';
 
@@ -43,8 +44,33 @@ class AuthService {
     required String displayName,
   }) async {
     try {
+      final normalizedUsername = username.trim().toLowerCase();
+      final trimmedDisplayName = displayName.trim();
+
+      if (normalizedUsername.length < InputLimits.usernameMin ||
+          normalizedUsername.length > InputLimits.usernameMax) {
+        throw Exception(
+          'Kullanıcı adı ${InputLimits.usernameMin}-${InputLimits.usernameMax} karakter olmalı',
+        );
+      }
+      if (normalizedUsername.contains(' ')) {
+        throw Exception('Kullanıcı adı boşluk içeremez');
+      }
+      if (trimmedDisplayName.isEmpty ||
+          trimmedDisplayName.length > InputLimits.displayNameMax) {
+        throw Exception(
+          'Görünen ad 1-${InputLimits.displayNameMax} karakter olmalı',
+        );
+      }
+      if (password.length < InputLimits.passwordMin ||
+          password.length > InputLimits.passwordMax) {
+        throw Exception(
+          'Şifre ${InputLimits.passwordMin}-${InputLimits.passwordMax} karakter olmalı',
+        );
+      }
+
       // Username'in unique olup olmadığını kontrol et
-      final usernameExists = await _checkUsernameExists(username);
+      final usernameExists = await _checkUsernameExists(normalizedUsername);
       if (usernameExists) {
         throw Exception('Bu kullanıcı adı zaten kullanılıyor');
       }
@@ -60,8 +86,8 @@ class AuthService {
         await _createUserDocument(
           userId: userCredential.user!.uid,
           email: email,
-          username: username,
-          displayName: displayName,
+          username: normalizedUsername,
+          displayName: trimmedDisplayName,
         );
         await userCredential.user!.sendEmailVerification();
         await NotificationService.instance.syncTokenForSignedInUser();

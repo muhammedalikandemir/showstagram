@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 
+import '../../../../core/constants/input_limits.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
 
@@ -249,6 +250,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _usernameController,
+              maxLength: InputLimits.usernameMax,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Kullanıcı adı',
@@ -257,7 +259,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
               validator: (value) {
                 final text = value?.trim() ?? '';
                 if (text.isEmpty) return 'Kullanıcı adı gerekli';
-                if (text.length < 3) return 'En az 3 karakter olmalı';
+                if (text.length < InputLimits.usernameMin) {
+                  return 'En az ${InputLimits.usernameMin} karakter olmalı';
+                }
+                if (text.length > InputLimits.usernameMax) {
+                  return 'En fazla ${InputLimits.usernameMax} karakter olmalı';
+                }
                 if (text.contains(' ')) return 'Boşluk içeremez';
                 return null;
               },
@@ -265,14 +272,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _displayNameController,
+              maxLength: InputLimits.displayNameMax,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'İsim',
                 hintText: 'Ad Soyad',
               ),
               validator: (value) {
-                if ((value?.trim().isEmpty ?? true)) {
+                final trimmed = value?.trim() ?? '';
+                if (trimmed.isEmpty) {
                   return 'İsim gerekli';
+                }
+                if (trimmed.length > InputLimits.displayNameMax) {
+                  return 'İsim en fazla ${InputLimits.displayNameMax} karakter olmalı';
                 }
                 return null;
               },
@@ -281,7 +293,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             TextFormField(
               controller: _bioController,
               maxLines: 3,
-              maxLength: 160,
+              maxLength: InputLimits.bioMax,
               decoration: const InputDecoration(
                 labelText: 'Bio',
                 hintText: 'Kendinden bahset',

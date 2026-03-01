@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import '../core/constants/input_limits.dart';
 import '../models/user_model.dart';
 import '../models/post_model.dart';
 import '../models/dm_message_model.dart';
@@ -17,9 +18,13 @@ class DatabaseService {
   static final Map<String, UserModel> _userCache = <String, UserModel>{};
 
   static const int _whereInBatchSize = 30;
-  static const int _maxPostCaptionLength = 50;
-  static final RegExp _mentionRegex = RegExp(r'@([a-zA-Z0-9._]{3,30})');
-  static final RegExp _hashtagRegex = RegExp(r'#([a-zA-Z0-9_]{1,50})');
+  static const int _maxPostCaptionLength = InputLimits.postCaptionMax;
+  static final RegExp _mentionRegex = RegExp(
+    '@([a-zA-Z0-9._]{${InputLimits.usernameMin},${InputLimits.usernameMax}})',
+  );
+  static final RegExp _hashtagRegex = RegExp(
+    '#([a-zA-Z0-9_]{1,${InputLimits.hashtagMax}})',
+  );
 
   Future<Set<String>> _getBlockedUserIdsOnce(String userId) async {
     if (userId.isEmpty) return <String>{};
@@ -1191,6 +1196,11 @@ class DatabaseService {
     if (trimmedText.isEmpty) {
       throw Exception('Yorum metni boş olamaz');
     }
+    if (trimmedText.length > InputLimits.commentMax) {
+      throw Exception(
+        'Yorum en fazla ${InputLimits.commentMax} karakter olabilir',
+      );
+    }
 
     try {
       final commentRef = _firestore.collection('comments').doc();
@@ -1932,6 +1942,11 @@ class DatabaseService {
   }) async {
     final trimmedText = text.trim();
     if (threadId.isEmpty || senderId.isEmpty || trimmedText.isEmpty) return;
+    if (trimmedText.length > InputLimits.dmMessageMax) {
+      throw Exception(
+        'Mesaj en fazla ${InputLimits.dmMessageMax} karakter olabilir',
+      );
+    }
 
     try {
       final threadRef = _firestore.collection('dm_threads').doc(threadId);

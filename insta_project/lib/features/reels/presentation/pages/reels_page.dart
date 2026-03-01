@@ -503,6 +503,18 @@ class _ReelsPageState extends State<ReelsPage>
     super.dispose();
   }
 
+  Future<void> _openComments(PostModel reel) async {
+    final currentUserId = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUserId == null) return;
+    await CommentsBottomSheet.openModal(
+      context: context,
+      postId: reel.postId,
+      currentUserId: currentUserId,
+      initialCount: reel.commentCount,
+      heightFactor: 0.72,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -782,13 +794,7 @@ class _ReelsPageState extends State<ReelsPage>
                             IconButton(
                               onPressed: currentUserId == null
                                   ? null
-                                  : () => CommentsBottomSheet.openModal(
-                                        context: context,
-                                        postId: reel.postId,
-                                        currentUserId: currentUserId,
-                                        initialCount: reel.commentCount,
-                                        heightFactor: 0.62,
-                                      ),
+                                  : () => _openComments(reel),
                               icon: _buildReelCommentIcon(),
                             ),
                             Text(

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/input_limits.dart';
 import '../../../../models/user_model.dart';
 import '../../../../services/admin_service.dart';
 import '../../../../services/database_service.dart';
@@ -35,42 +36,28 @@ class CommentsBottomSheet extends StatefulWidget {
     ValueChanged<int>? onCountChanged,
     double heightFactor = 0.78,
   }) async {
-    final scaffold = Scaffold.maybeOf(context);
-    if (scaffold != null) {
-      PersistentBottomSheetController? controller;
-      controller = scaffold.showBottomSheet(
-        (sheetContext) => SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * heightFactor,
-          child: CommentsBottomSheet(
-            postId: postId,
-            currentUserId: currentUserId,
-            initialCount: initialCount < 0 ? 0 : initialCount,
-            onCountChanged: onCountChanged,
-            onRequestClose: () => controller?.close(),
-          ),
-        ),
-        enableDrag: true,
-        showDragHandle: true,
-      );
-      await controller.closed;
-      return;
-    }
-
-    // Fallback: Scaffold bulunamazsa modal ile aç.
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (sheetContext) => SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * heightFactor,
-        child: CommentsBottomSheet(
-          postId: postId,
-          currentUserId: currentUserId,
-          initialCount: initialCount < 0 ? 0 : initialCount,
-          onCountChanged: onCountChanged,
-        ),
-      ),
+      builder: (sheetContext) {
+        final media = MediaQuery.of(sheetContext);
+        // Yükseklik klavyeye bağlı olarak küçülmez; klavye
+        // sadece composer'ın iç padding'ini etkiler.
+        final targetHeight =
+            (media.size.height * heightFactor).clamp(280.0, media.size.height);
+
+        return SizedBox(
+          height: targetHeight,
+          child: CommentsBottomSheet(
+            postId: postId,
+            currentUserId: currentUserId,
+            initialCount: initialCount < 0 ? 0 : initialCount,
+            onCountChanged: onCountChanged,
+          ),
+        );
+      },
     );
   }
 
@@ -131,7 +118,6 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     return SafeArea(
       child: Container(
         decoration: BoxDecoration(
@@ -170,13 +156,26 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Comments',
+                    'Yorumlar',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                   ),
                 ),
-                Text(
-                  '$_count',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest
+                        .withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$_count',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -307,56 +306,48 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Wrap(
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
+                                        Row(
                                           children: [
-                                            GestureDetector(
-                                              onTap: commenterId.isEmpty
-                                                  ? null
-                                                  : () => _openUserProfile(
-                                                      commenterId: commenterId,
-                                                      username: commenterName,
-                                                      avatarUrl: avatarUrl,
-                                                    ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    commenterName,
-                                                    style: Theme.of(context)
-                                                        .textTheme
-                                                        .bodyMedium
-                                                        ?.copyWith(
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  UserRoleBadges(
-                                                    user: commenter,
-                                                    iconSize: 13,
-                                                    spacing: 2,
-                                                  ),
-                                                ],
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: commenterId.isEmpty
+                                                    ? null
+                                                    : () => _openUserProfile(
+                                                        commenterId: commenterId,
+                                                        username: commenterName,
+                                                        avatarUrl: avatarUrl,
+                                                      ),
+                                                child: Text(
+                                                  commenterName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .bodyMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
                                               ),
                                             ),
-                                            Text(
-                                              ' ',
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodyMedium,
-                                            ),
-                                            MentionText(
-                                              text: text,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodyMedium,
-                                              currentUserId:
-                                                  widget.currentUserId,
-                                              sourcePostId: widget.postId,
+                                            const SizedBox(width: 6),
+                                            UserRoleBadges(
+                                              user: commenter,
+                                              iconSize: 13,
+                                              spacing: 2,
                                             ),
                                           ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        MentionText(
+                                          text: text,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium,
+                                          currentUserId: widget.currentUserId,
+                                          sourcePostId: widget.postId,
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
@@ -383,24 +374,31 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
               ),
             ),
             const SizedBox(height: 10),
-            AnimatedContainer(
-              duration: Duration.zero,
-              padding: EdgeInsets.only(
-                bottom: keyboardInset > 0 ? keyboardInset + 8 : 0,
-              ),
+              Padding(
+                padding: EdgeInsets.only(
+                  // Klavye açıkken composer yalnızca klavye kadar yukarı
+                  // kayar; tüm panel etkilenmez.
+                  bottom: MediaQuery.viewInsetsOf(context).bottom + 8,
+                ),
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _commentController,
                       enabled: !_isCommentSending,
+                      maxLength: InputLimits.commentMax,
                       minLines: 1,
                       maxLines: 3,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => _submitComment(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Yorum yaz...',
+                        counterText: '',
                         border: OutlineInputBorder(),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
                       ),
                     ),
                   ),
@@ -493,6 +491,17 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
   Future<void> _submitComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
+    if (text.length > InputLimits.commentMax) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Yorum en fazla ${InputLimits.commentMax} karakter olabilir',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
 
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isCommentSending = true);

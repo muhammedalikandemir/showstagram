@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as path;
 import 'package:video_player/video_player.dart';
 
+import '../../../../core/constants/input_limits.dart';
 import '../../../../services/database_service.dart';
 import '../../../../services/storage_service.dart';
 
@@ -53,7 +54,7 @@ class CreatePostPage extends StatefulWidget {
 }
 
 class _CreatePostPageState extends State<CreatePostPage> {
-  static const int _maxCaptionLength = 50;
+  static const int _maxCaptionLength = InputLimits.postCaptionMax;
   static const Duration _maxVideoDuration = Duration(seconds: 20);
   static const int _maxVideoBytes = 150 * 1024 * 1024; // 150 MB
   static const int _imageFullMaxLongEdge = 2560;

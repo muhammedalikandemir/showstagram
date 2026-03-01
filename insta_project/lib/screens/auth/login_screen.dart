@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:insta_project/core/constants/input_limits.dart';
 import 'package:insta_project/services/auth_service.dart';
 import 'package:insta_project/l10n/app_strings.dart';
 import 'package:insta_project/providers/theme_provider.dart';
@@ -210,6 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Password Field
                   TextFormField(
                     controller: _passwordController,
+                    maxLength: InputLimits.passwordMax,
                     obscureText: _obscurePassword,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
@@ -275,8 +277,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (value == null || value.isEmpty) {
                         return context.tr('password_required');
                       }
-                      if (value.length < 6) {
+                      if (value.length < InputLimits.passwordMin) {
                         return context.tr('password_min_6');
+                      }
+                      if (value.length > InputLimits.passwordMax) {
+                        return 'Şifre en fazla ${InputLimits.passwordMax} karakter olabilir';
                       }
                       return null;
                     },

@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:insta_project/core/constants/input_limits.dart';
 import 'package:insta_project/services/auth_service.dart';
 import 'package:insta_project/providers/theme_provider.dart';
 import 'package:insta_project/widgets/theme_toggle_button.dart';
@@ -234,6 +235,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   // Username Field
                   TextFormField(
                     controller: _usernameController,
+                    maxLength: InputLimits.usernameMax,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: 'Kullanıcı Adı',
@@ -285,8 +287,11 @@ class _SignupScreenState extends State<SignupScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Kullanıcı adı gerekli';
                       }
-                      if (value.length < 3) {
-                        return 'Kullanıcı adı en az 3 karakter olmalı';
+                      if (value.length < InputLimits.usernameMin) {
+                        return 'Kullanıcı adı en az ${InputLimits.usernameMin} karakter olmalı';
+                      }
+                      if (value.length > InputLimits.usernameMax) {
+                        return 'Kullanıcı adı en fazla ${InputLimits.usernameMax} karakter olabilir';
                       }
                       if (value.contains(' ')) {
                         return 'Kullanıcı adı boşluk içeremez';
@@ -299,6 +304,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   // Display Name Field
                   TextFormField(
                     controller: _displayNameController,
+                    maxLength: InputLimits.displayNameMax,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: 'Ad Soyad',
@@ -350,6 +356,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Ad soyad gerekli';
                       }
+                      if (value.trim().length > InputLimits.displayNameMax) {
+                        return 'Ad soyad en fazla ${InputLimits.displayNameMax} karakter olabilir';
+                      }
                       return null;
                     },
                   ),
@@ -358,6 +367,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   // Password Field
                   TextFormField(
                     controller: _passwordController,
+                    maxLength: InputLimits.passwordMax,
                     obscureText: _obscurePassword,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
@@ -423,8 +433,11 @@ class _SignupScreenState extends State<SignupScreen> {
                       if (value == null || value.isEmpty) {
                         return 'Şifre gerekli';
                       }
-                      if (value.length < 6) {
-                        return 'Şifre en az 6 karakter olmalı';
+                      if (value.length < InputLimits.passwordMin) {
+                        return 'Şifre en az ${InputLimits.passwordMin} karakter olmalı';
+                      }
+                      if (value.length > InputLimits.passwordMax) {
+                        return 'Şifre en fazla ${InputLimits.passwordMax} karakter olabilir';
                       }
                       return null;
                     },
