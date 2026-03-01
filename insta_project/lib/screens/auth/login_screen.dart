@@ -149,6 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    cursorColor: themeProvider.buttonColor,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: context.tr('email'),
@@ -213,6 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _passwordController,
                     maxLength: InputLimits.passwordMax,
                     obscureText: _obscurePassword,
+                    cursorColor: themeProvider.buttonColor,
                     style: TextStyle(fontSize: 16, color: themeProvider.primaryColor),
                     decoration: InputDecoration(
                       labelText: context.tr('password'),

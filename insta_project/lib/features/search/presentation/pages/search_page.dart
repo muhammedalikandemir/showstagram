@@ -121,14 +121,21 @@ class _SearchPageState extends State<SearchPage> {
                   hint: context.tr('search_input_hint'),
                   child: TextField(
                     controller: _searchController,
+                    cursorColor: const Color(0xFFD81B3A),
                     onChanged: (value) => setState(() => _searchQuery = value),
                     decoration: InputDecoration(
                       hintText: context.tr('search_placeholder'),
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: Color(0xFFD81B3A),
+                      ),
                       suffixIcon: trimmedQuery.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.close),
+                              icon: const Icon(
+                                Icons.close,
+                                color: Color(0xFFD81B3A),
+                              ),
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() => _searchQuery = '');

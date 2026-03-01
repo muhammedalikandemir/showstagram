@@ -61,16 +61,16 @@ class ThemeProvider with ChangeNotifier {
   static const Color lightSecondary = Color(0xFF67718B);
   static const Color lightTextField = Color(0xFFF1F4FB);
   static const Color lightBorder = Color(0xFFDCE2F0);
-  static const Color lightFocusBorder = Color(0xFF8B5CFF);
+  static const Color lightFocusBorder = Color(0xFFD81B3A);
   
   // Dark Theme Colors
   static const Color darkBackground = Color(0xFF0B0D12);
   static const Color darkSurface = Color(0xFF11141B);
   static const Color darkPrimary = Color(0xFFF5F7FF);
-  static const Color darkSecondary = Color(0xFFA3ADC2);
-  static const Color darkTextField = Color(0xFF1A2030);
-  static const Color darkBorder = Color(0xFF273147);
-  static const Color darkFocusBorder = Color(0xFF18E0FF);
+  static const Color darkSecondary = Color(0xFFC9CED8);
+  static const Color darkTextField = Color(0xFF17181D);
+  static const Color darkBorder = Color(0xFF3A3A34);
+  static const Color darkFocusBorder = Color(0xFFE3E8F2);
   
   // Current theme colors
   Color get backgroundColor => _isDarkMode ? darkBackground : lightBackground;
@@ -83,11 +83,11 @@ class ThemeProvider with ChangeNotifier {
   
   // Icon colors
   Color get iconColor =>
-      _isDarkMode ? const Color(0xFFA8B2C8) : const Color(0xFF7482A4);
+      _isDarkMode ? const Color(0xFFD8DEE8) : const Color(0xFF7482A4);
   
   // Button colors
   Color get buttonColor =>
-      _isDarkMode ? const Color(0xFF18E0FF) : const Color(0xFF8B5CFF);
+      _isDarkMode ? const Color(0xFFE3E8F2) : const Color(0xFFD81B3A);
   Color get buttonTextColor => _isDarkMode ? Colors.black : Colors.white;
   
   // Error color
