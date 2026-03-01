@@ -215,16 +215,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             icon: AnimatedBuilder(
                               animation: _clockTickController,
                               builder: (context, _) {
-                                final now = DateTime.now();
-                                return SizedBox(
-                                  width: 28,
-                                  height: 28,
-                                  child: CustomPaint(
-                                    painter: _BrokenClockPainter(
-                                      color:
-                                          Theme.of(context).iconTheme.color ??
-                                          Colors.black,
-                                      now: now,
+                                return Transform.translate(
+                                  offset: const Offset(-2, 0),
+                                  child: SizedBox(
+                                    width: 34,
+                                    height: 34,
+                                    child: CustomPaint(
+                                      painter: _ThornBubblePainter(
+                                        color:
+                                            Theme.of(context).iconTheme.color ??
+                                            Colors.black,
+                                        progress: _clockTickController.value,
+                                      ),
                                     ),
                                   ),
                                 );
@@ -510,116 +512,114 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 }
 
-class _BrokenClockPainter extends CustomPainter {
-  const _BrokenClockPainter({required this.color, required this.now});
+class _ThornBubblePainter extends CustomPainter {
+  const _ThornBubblePainter({required this.color, required this.progress});
 
   final Color color;
-  final DateTime now;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final center = Offset(w * 0.5, h * 0.53);
-    final radius = w * 0.38;
+    final p = progress.clamp(0.0, 1.0);
+    final pulse = 0.55 + (0.45 * math.sin(p * math.pi * 2).abs());
 
-    final ring = Paint()
+    final outline = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
       ..color = color;
-    final face = Paint()
+
+    final bubbleFill = Paint()
       ..style = PaintingStyle.fill
-      ..color = color.withValues(alpha: 0.10);
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          color.withValues(alpha: 0.10),
+          color.withValues(alpha: 0.04),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
 
-    canvas.drawCircle(center, radius, face);
-    canvas.drawCircle(center, radius, ring);
+    // Main chat bubble
+    final bubble = Path()
+      ..moveTo(w * 0.18, h * 0.30)
+      ..quadraticBezierTo(w * 0.18, h * 0.20, w * 0.28, h * 0.20)
+      ..lineTo(w * 0.72, h * 0.20)
+      ..quadraticBezierTo(w * 0.82, h * 0.20, w * 0.82, h * 0.30)
+      ..lineTo(w * 0.82, h * 0.60)
+      ..quadraticBezierTo(w * 0.82, h * 0.70, w * 0.72, h * 0.70)
+      ..lineTo(w * 0.46, h * 0.70)
+      ..lineTo(w * 0.30, h * 0.84)
+      ..lineTo(w * 0.34, h * 0.70)
+      ..lineTo(w * 0.28, h * 0.70)
+      ..quadraticBezierTo(w * 0.18, h * 0.70, w * 0.18, h * 0.60)
+      ..close();
+    canvas.drawPath(bubble, bubbleFill);
+    canvas.drawPath(bubble, outline);
 
-    // Clock marks
-    final mark = Paint()
+    // Red vines around bubble
+    final vineColor = const Color(0xFFD81B3A);
+    final vine = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = color;
-    for (var i = 0; i < 12; i++) {
-      final angle = -1.5708 + (i * 0.523599); // -pi/2 + i*(pi/6)
-      final outer = Offset(
-        center.dx + (radius - 1.2) * math.cos(angle),
-        center.dy + (radius - 1.2) * math.sin(angle),
+      ..strokeWidth = 1.15
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = vineColor.withValues(alpha: 0.95);
+    final leaf = Paint()
+      ..style = PaintingStyle.fill
+      ..color = vineColor;
+
+    final sway = 0.5 + 0.5 * math.sin(p * math.pi * 2);
+    final leftVine = Path()
+      ..moveTo(w * 0.18, h * 0.30)
+      ..quadraticBezierTo(w * (0.10 - 0.01 * sway), h * 0.42, w * 0.18, h * 0.56)
+      ..quadraticBezierTo(w * (0.10 + 0.01 * sway), h * 0.66, w * 0.20, h * 0.72);
+    final topVine = Path()
+      ..moveTo(w * 0.24, h * 0.20)
+      ..quadraticBezierTo(w * 0.40, h * (0.10 + 0.01 * sway), w * 0.56, h * 0.20)
+      ..quadraticBezierTo(w * 0.68, h * (0.12 - 0.01 * sway), w * 0.76, h * 0.20);
+    final rightVine = Path()
+      ..moveTo(w * 0.82, h * 0.30)
+      ..quadraticBezierTo(w * (0.90 + 0.01 * sway), h * 0.44, w * 0.82, h * 0.56)
+      ..quadraticBezierTo(w * (0.90 - 0.01 * sway), h * 0.66, w * 0.80, h * 0.72);
+    canvas.drawPath(leftVine, vine);
+    canvas.drawPath(topVine, vine);
+    canvas.drawPath(rightVine, vine);
+
+    void drawLeaf(double x, double y, double rx, double ry) {
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, y), width: rx, height: ry),
+        leaf,
       );
-      final inner = Offset(
-        center.dx + (radius - (i % 3 == 0 ? 7 : 5)) * math.cos(angle),
-        center.dy + (radius - (i % 3 == 0 ? 7 : 5)) * math.sin(angle),
-      );
-      canvas.drawLine(inner, outer, mark);
     }
 
-    final secondFraction = now.second + (now.millisecond / 1000.0);
-    final minuteFraction = now.minute + (secondFraction / 60.0);
-    final hourFraction = (now.hour % 12) + (minuteFraction / 60.0);
+    drawLeaf(w * 0.12, h * 0.42, w * 0.03, h * 0.015);
+    drawLeaf(w * 0.11, h * 0.62, w * 0.03, h * 0.015);
+    drawLeaf(w * 0.34, h * 0.13, w * 0.028, h * 0.014);
+    drawLeaf(w * 0.52, h * 0.11, w * 0.028, h * 0.014);
+    drawLeaf(w * 0.70, h * 0.14, w * 0.028, h * 0.014);
+    drawLeaf(w * 0.89, h * 0.46, w * 0.03, h * 0.015);
+    drawLeaf(w * 0.90, h * 0.64, w * 0.03, h * 0.015);
 
-    final minuteAngle = -1.5708 + (minuteFraction / 60.0) * 6.2831853;
-    final hourAngle = -1.5708 + (hourFraction / 12.0) * 6.2831853;
-
-    final minuteHand = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.9
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    final hourHand = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-
-    canvas.drawLine(
-      center,
-      Offset(
-        center.dx + radius * 0.67 * math.cos(minuteAngle),
-        center.dy + radius * 0.67 * math.sin(minuteAngle),
+    // Inner pulse (red)
+    // Same red used in Explore eye icon.
+    final red = const Color(0xFFD81B3A);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.30, h * 0.34, w * 0.40, h * 0.22),
+        Radius.circular(w * 0.05),
       ),
-      minuteHand,
-    );
-    canvas.drawLine(
-      center,
-      Offset(
-        center.dx + radius * 0.47 * math.cos(hourAngle),
-        center.dy + radius * 0.47 * math.sin(hourAngle),
-      ),
-      hourHand,
-    );
-    canvas.drawCircle(center, 2.4, Paint()..style = PaintingStyle.fill..color = color);
-
-    // Broken crack
-    final crack = Path()
-      ..moveTo(center.dx - radius * 0.78, center.dy - radius * 0.20)
-      ..lineTo(center.dx - radius * 0.38, center.dy - radius * 0.05)
-      ..lineTo(center.dx - radius * 0.18, center.dy + radius * 0.14)
-      ..lineTo(center.dx + radius * 0.10, center.dy + radius * 0.08)
-      ..lineTo(center.dx + radius * 0.24, center.dy + radius * 0.30);
-    canvas.drawPath(
-      crack,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = color.withValues(alpha: 0.95),
+      Paint()..style = PaintingStyle.fill..color = red.withValues(alpha: 0.78 + 0.20 * pulse),
     );
 
-    // Small broken edge segment
-    final shard = Path()
-      ..moveTo(center.dx + radius * 0.72, center.dy - radius * 0.42)
-      ..lineTo(center.dx + radius * 0.90, center.dy - radius * 0.56)
-      ..lineTo(center.dx + radius * 0.83, center.dy - radius * 0.29)
-      ..close();
-    canvas.drawPath(
-      shard,
-      Paint()..style = PaintingStyle.fill..color = color.withValues(alpha: 0.20),
-    );
-    canvas.drawPath(shard, ring);
+    // Text lines intentionally removed.
   }
 
   @override
-  bool shouldRepaint(covariant _BrokenClockPainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.now.second != now.second;
+  bool shouldRepaint(covariant _ThornBubblePainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.progress != progress;
   }
 }
