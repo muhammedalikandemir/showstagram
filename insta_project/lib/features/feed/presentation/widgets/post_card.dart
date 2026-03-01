@@ -80,6 +80,8 @@ class _PostCardState extends State<PostCard>
   late final AnimationController _likeFxController;
   late final Animation<double> _heartBeatScale;
   late final AnimationController _commentFxController;
+  late final AnimationController _saveFxController;
+  bool? _lastSavedState;
   int get _safeCommentCount => widget.commentCount < 0 ? 0 : widget.commentCount;
 
   @override
@@ -122,6 +124,10 @@ class _PostCardState extends State<PostCard>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat();
+    _saveFxController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 360),
+    );
     _loadCurrentUserAdminState();
   }
 
@@ -143,6 +149,7 @@ class _PostCardState extends State<PostCard>
 
   @override
   void dispose() {
+    _saveFxController.dispose();
     _commentFxController.dispose();
     _likeFxController.dispose();
     _pageController.dispose();
@@ -743,9 +750,9 @@ class _PostCardState extends State<PostCard>
         widget.currentUserId!.isNotEmpty;
 
     if (!hasSaveBackend) {
-      return const Tooltip(
+      return Tooltip(
         message: 'Save post',
-        child: Icon(Icons.bookmark_border),
+        child: _buildSealedBookmarkIcon(isSaved: false),
       );
     }
 
@@ -753,12 +760,49 @@ class _PostCardState extends State<PostCard>
       stream: _databaseService.isPostSaved(widget.postId!, widget.currentUserId!),
       builder: (context, snapshot) {
         final isSaved = snapshot.data ?? false;
+        if (_lastSavedState != isSaved) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            _lastSavedState = isSaved;
+            if (isSaved) {
+              _saveFxController.forward(from: 0);
+            } else {
+              _saveFxController.value = 0;
+            }
+          });
+        }
         return IconButton(
           tooltip: isSaved ? 'Kaydı kaldır' : 'Postu kaydet',
           onPressed: _isSaveUpdating
               ? null
               : () => _toggleSaveWithBackend(currentSaved: isSaved),
-          icon: Icon(isSaved ? Icons.bookmark : Icons.bookmark_border),
+          icon: _buildSealedBookmarkIcon(isSaved: isSaved),
+        );
+      },
+    );
+  }
+
+  Widget _buildSealedBookmarkIcon({required bool isSaved}) {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _saveFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: CustomPaint(
+                painter: _SealedBookmarkPainter(
+                  isSaved: isSaved,
+                  stamp: _saveFxController.value,
+                  strokeColor: color,
+                ),
+              ),
+            ),
+          ),
         );
       },
     );
@@ -1926,6 +1970,142 @@ class _ChainedHandsSharePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ChainedHandsSharePainter oldDelegate) {
     return oldDelegate.progress != progress ||
+        oldDelegate.strokeColor != strokeColor;
+  }
+}
+
+class _SealedBookmarkPainter extends CustomPainter {
+  _SealedBookmarkPainter({
+    required this.isSaved,
+    required this.stamp,
+    required this.strokeColor,
+  });
+
+  final bool isSaved;
+  final double stamp;
+  final Color strokeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final pulse = 1.0 + (math.sin(stamp * math.pi) * 0.08);
+    canvas.save();
+    canvas.translate(w / 2, h / 2);
+    canvas.scale(pulse, 1.0 - ((pulse - 1.0) * 0.38));
+    canvas.translate(-w / 2, -h / 2);
+
+    final bookmark = Path()
+      ..moveTo(w * 0.18, h * 0.08)
+      ..lineTo(w * 0.82, h * 0.08)
+      ..quadraticBezierTo(w * 0.88, h * 0.08, w * 0.88, h * 0.15)
+      ..lineTo(w * 0.88, h * 0.88)
+      ..lineTo(w * 0.50, h * 0.71)
+      ..lineTo(w * 0.12, h * 0.88)
+      ..lineTo(w * 0.12, h * 0.15)
+      ..quadraticBezierTo(w * 0.12, h * 0.08, w * 0.18, h * 0.08)
+      ..close();
+
+    final fill = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: isSaved
+            ? const [Color(0xFF9F0018), Color(0xFF62000F), Color(0xFF280008)]
+            : const [Color(0xFF2A2A2E), Color(0xFF1D1E22), Color(0xFF121317)],
+      ).createShader(Rect.fromLTWH(w * 0.10, h * 0.08, w * 0.80, h * 0.82));
+    canvas.drawPath(bookmark, fill);
+
+    final stitch = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = isSaved
+          ? const Color(0xFFEE8897).withValues(alpha: 0.65)
+          : const Color(0xFF7B7F87).withValues(alpha: 0.58);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.22, h * 0.18)
+        ..lineTo(w * 0.22, h * 0.78),
+      stitch,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.78, h * 0.18)
+        ..lineTo(w * 0.78, h * 0.78),
+      stitch,
+    );
+
+    final crack = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..color = Colors.black.withValues(alpha: isSaved ? 0.24 : 0.36);
+    if (!isSaved) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.32, h * 0.39)
+          ..lineTo(w * 0.44, h * 0.46)
+          ..lineTo(w * 0.36, h * 0.57),
+        crack,
+      );
+      canvas.drawPath(
+        Path()
+          ..moveTo(w * 0.67, h * 0.34)
+          ..lineTo(w * 0.57, h * 0.45)
+          ..lineTo(w * 0.65, h * 0.52),
+        crack,
+      );
+    }
+
+    final ringCenter = Offset(w * 0.50, h * 0.42);
+    canvas.drawCircle(
+      ringCenter,
+      w * 0.13,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFC7CED8), Color(0xFF8E97A5), Color(0xFF4E5663)],
+        ).createShader(Rect.fromCircle(center: ringCenter, radius: w * 0.13)),
+    );
+    canvas.drawCircle(
+      ringCenter,
+      w * 0.077,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = isSaved ? const Color(0xFFA10019) : const Color(0xFF22242A),
+    );
+
+    if (isSaved) {
+      final seal = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFFFF5E79).withValues(alpha: 0.92);
+      canvas.drawArc(
+        Rect.fromCircle(center: ringCenter, radius: w * 0.072),
+        -0.5,
+        4.9,
+        false,
+        seal,
+      );
+    }
+
+    canvas.drawPath(
+      bookmark,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = strokeColor.withValues(alpha: 0.9),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SealedBookmarkPainter oldDelegate) {
+    return oldDelegate.isSaved != isSaved ||
+        oldDelegate.stamp != stamp ||
         oldDelegate.strokeColor != strokeColor;
   }
 }
