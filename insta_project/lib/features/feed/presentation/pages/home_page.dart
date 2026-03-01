@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:insta_project/l10n/app_strings.dart';
+import 'dart:math' as math;
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
@@ -12,7 +12,6 @@ import '../../../../models/post_model.dart';
 import '../../../../models/user_model.dart';
 import '../../../../shared/widgets/adaptive_page_container.dart';
 import '../../../dm/presentation/pages/dm_inbox_page.dart';
-import '../../../activity/presentation/pages/activity_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
 import '../../../profile/presentation/pages/user_profile_page.dart';
 import '../../../reels/presentation/pages/reels_page.dart';
@@ -27,11 +26,27 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
   static final DatabaseService _databaseService = DatabaseService();
   static final FirebaseAuth _auth = FirebaseAuth.instance;
   final Set<String> _hiddenPostIds = <String>{};
   final Set<String> _trackedImpressionPostIds = <String>{};
+  late final AnimationController _clockTickController;
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTickController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _clockTickController.dispose();
+    super.dispose();
+  }
 
   Future<void> _trackImpressions(
     String currentUserId,
@@ -188,75 +203,32 @@ class _HomePageState extends State<HomePage> {
                       ),
                       Row(
                         children: [
-                          Container(
-                            margin: const EdgeInsets.only(right: 6),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? AppColors.glassDark
-                                  : Colors.black.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color:
-                                    Theme.of(context).brightness == Brightness.dark
-                                    ? AppColors.glassStroke.withValues(alpha: 0.32)
-                                    : Colors.black.withValues(alpha: 0.08),
-                              ),
-                            ),
-                            child: IconButton(
-                              tooltip: context.tr('likes'),
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const ActivityPage(),
-                                  ),
-                                );
-                              },
-                              icon: currentUser == null
-                                  ? const Icon(CupertinoIcons.heart)
-                                  : StreamBuilder<int>(
-                                      stream:
-                                          _databaseService.getUnreadNotificationCount(
-                                        currentUser.uid,
-                                      ),
-                                      builder: (context, snapshot) {
-                                        final unreadCount = snapshot.data ?? 0;
-                                        return Badge(
-                                          isLabelVisible: unreadCount > 0,
-                                          label: Text(
-                                            unreadCount > 99
-                                                ? '99+'
-                                                : '$unreadCount',
-                                            style: const TextStyle(fontSize: 10),
-                                          ),
-                                          child: const Icon(CupertinoIcons.heart),
-                                        );
-                                      },
+                          IconButton(
+                            tooltip: context.tr('messages'),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const DmInboxPage(),
+                                ),
+                              );
+                            },
+                            icon: AnimatedBuilder(
+                              animation: _clockTickController,
+                              builder: (context, _) {
+                                final now = DateTime.now();
+                                return SizedBox(
+                                  width: 28,
+                                  height: 28,
+                                  child: CustomPaint(
+                                    painter: _BrokenClockPainter(
+                                      color:
+                                          Theme.of(context).iconTheme.color ??
+                                          Colors.black,
+                                      now: now,
                                     ),
-                            ),
-                          ),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).brightness == Brightness.dark
-                                  ? AppColors.glassDark
-                                  : Colors.black.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color:
-                                    Theme.of(context).brightness == Brightness.dark
-                                    ? AppColors.glassStroke.withValues(alpha: 0.32)
-                                    : Colors.black.withValues(alpha: 0.08),
-                              ),
-                            ),
-                            child: IconButton(
-                              tooltip: context.tr('messages'),
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const DmInboxPage(),
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.send_outlined),
                             ),
                           ),
                         ],
@@ -535,5 +507,119 @@ class _HomePageState extends State<HomePage> {
         },
       ),
     );
+  }
+}
+
+class _BrokenClockPainter extends CustomPainter {
+  const _BrokenClockPainter({required this.color, required this.now});
+
+  final Color color;
+  final DateTime now;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final center = Offset(w * 0.5, h * 0.53);
+    final radius = w * 0.38;
+
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = color;
+    final face = Paint()
+      ..style = PaintingStyle.fill
+      ..color = color.withValues(alpha: 0.10);
+
+    canvas.drawCircle(center, radius, face);
+    canvas.drawCircle(center, radius, ring);
+
+    // Clock marks
+    final mark = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..color = color;
+    for (var i = 0; i < 12; i++) {
+      final angle = -1.5708 + (i * 0.523599); // -pi/2 + i*(pi/6)
+      final outer = Offset(
+        center.dx + (radius - 1.2) * math.cos(angle),
+        center.dy + (radius - 1.2) * math.sin(angle),
+      );
+      final inner = Offset(
+        center.dx + (radius - (i % 3 == 0 ? 7 : 5)) * math.cos(angle),
+        center.dy + (radius - (i % 3 == 0 ? 7 : 5)) * math.sin(angle),
+      );
+      canvas.drawLine(inner, outer, mark);
+    }
+
+    final secondFraction = now.second + (now.millisecond / 1000.0);
+    final minuteFraction = now.minute + (secondFraction / 60.0);
+    final hourFraction = (now.hour % 12) + (minuteFraction / 60.0);
+
+    final minuteAngle = -1.5708 + (minuteFraction / 60.0) * 6.2831853;
+    final hourAngle = -1.5708 + (hourFraction / 12.0) * 6.2831853;
+
+    final minuteHand = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.9
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    final hourHand = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+
+    canvas.drawLine(
+      center,
+      Offset(
+        center.dx + radius * 0.67 * math.cos(minuteAngle),
+        center.dy + radius * 0.67 * math.sin(minuteAngle),
+      ),
+      minuteHand,
+    );
+    canvas.drawLine(
+      center,
+      Offset(
+        center.dx + radius * 0.47 * math.cos(hourAngle),
+        center.dy + radius * 0.47 * math.sin(hourAngle),
+      ),
+      hourHand,
+    );
+    canvas.drawCircle(center, 2.4, Paint()..style = PaintingStyle.fill..color = color);
+
+    // Broken crack
+    final crack = Path()
+      ..moveTo(center.dx - radius * 0.78, center.dy - radius * 0.20)
+      ..lineTo(center.dx - radius * 0.38, center.dy - radius * 0.05)
+      ..lineTo(center.dx - radius * 0.18, center.dy + radius * 0.14)
+      ..lineTo(center.dx + radius * 0.10, center.dy + radius * 0.08)
+      ..lineTo(center.dx + radius * 0.24, center.dy + radius * 0.30);
+    canvas.drawPath(
+      crack,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color.withValues(alpha: 0.95),
+    );
+
+    // Small broken edge segment
+    final shard = Path()
+      ..moveTo(center.dx + radius * 0.72, center.dy - radius * 0.42)
+      ..lineTo(center.dx + radius * 0.90, center.dy - radius * 0.56)
+      ..lineTo(center.dx + radius * 0.83, center.dy - radius * 0.29)
+      ..close();
+    canvas.drawPath(
+      shard,
+      Paint()..style = PaintingStyle.fill..color = color.withValues(alpha: 0.20),
+    );
+    canvas.drawPath(shard, ring);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrokenClockPainter oldDelegate) {
+    return oldDelegate.color != color || oldDelegate.now.second != now.second;
   }
 }
