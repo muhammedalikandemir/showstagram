@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:insta_project/l10n/app_strings.dart';
 import 'dart:math' as math;
 
-import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_sizes.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../services/database_service.dart';
@@ -185,18 +184,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           Text(
                             'Showstagram',
                             style: textTheme.headlineSmall?.copyWith(
-                              fontSize: 33,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.accent,
-                              shape: BoxShape.circle,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
                             ),
                           ),
                         ],

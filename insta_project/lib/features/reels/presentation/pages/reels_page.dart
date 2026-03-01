@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -630,108 +629,92 @@ class _ReelsPageState extends State<ReelsPage>
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(
-                                sigmaX: 10,
-                                sigmaY: 10,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.44),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.14),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 2, 2, 2),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(24),
+                                  onTap: () {
+                                    _openReelOwnerProfile(
+                                      userId: reel.userId,
+                                      username: username,
+                                      avatarUrl: userSnapshot.data?.photoUrl,
+                                    );
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                      horizontal: 2,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 14,
+                                          backgroundImage:
+                                              (userSnapshot
+                                                          .data
+                                                          ?.photoUrl
+                                                          .isNotEmpty ??
+                                                      false)
+                                                  ? NetworkImage(
+                                                      userSnapshot
+                                                          .data!
+                                                          .photoUrl,
+                                                    )
+                                                  : null,
+                                          child: (userSnapshot
+                                                          .data
+                                                          ?.photoUrl
+                                                          .isNotEmpty ??
+                                                      false)
+                                              ? null
+                                              : const Icon(
+                                                  Icons.person,
+                                                  size: 16,
+                                                ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          '@$username',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        UserRoleBadges(
+                                          user: userSnapshot.data,
+                                          iconSize: 16,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(24),
-                                      onTap: () {
-                                        _openReelOwnerProfile(
-                                          userId: reel.userId,
-                                          username: username,
-                                          avatarUrl: userSnapshot.data?.photoUrl,
-                                        );
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 2,
-                                          horizontal: 2,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            CircleAvatar(
-                                              radius: 14,
-                                              backgroundImage:
-                                                  (userSnapshot
-                                                              .data
-                                                              ?.photoUrl
-                                                              .isNotEmpty ??
-                                                          false)
-                                                      ? NetworkImage(
-                                                          userSnapshot
-                                                              .data!
-                                                              .photoUrl,
-                                                        )
-                                                      : null,
-                                              child: (userSnapshot
-                                                              .data
-                                                              ?.photoUrl
-                                                              .isNotEmpty ??
-                                                          false)
-                                                  ? null
-                                                  : const Icon(
-                                                      Icons.person,
-                                                      size: 16,
-                                                    ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              '@$username',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            UserRoleBadges(
-                                              user: userSnapshot.data,
-                                              iconSize: 16,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                if (reel.caption.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  MentionText(
+                                    text: reel.caption,
+                                    currentUserId: currentUserId,
+                                    sourcePostId: reel.postId,
+                                    style: const TextStyle(color: Colors.white),
+                                    mentionStyle: const TextStyle(
+                                      color: Color(0xFF8FEFFF),
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    if (reel.caption.trim().isNotEmpty) ...[
-                                      const SizedBox(height: 6),
-                                      MentionText(
-                                        text: reel.caption,
-                                        currentUserId: currentUserId,
-                                        sourcePostId: reel.postId,
-                                        style: const TextStyle(color: Colors.white),
-                                        mentionStyle: const TextStyle(
-                                          color: Color(0xFF8FEFFF),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                        hashtagStyle: const TextStyle(
-                                          color: Color(0xFF18E0FF),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
+                                    hashtagStyle: const TextStyle(
+                                      color: Color(0xFF18E0FF),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ),
