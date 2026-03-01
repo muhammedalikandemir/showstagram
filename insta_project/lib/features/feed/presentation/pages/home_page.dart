@@ -212,23 +212,35 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                 ),
                               );
                             },
-                            icon: AnimatedBuilder(
-                              animation: _clockTickController,
-                              builder: (context, _) {
-                                return Transform.translate(
-                                  offset: const Offset(-2, 0),
-                                  child: SizedBox(
-                                    width: 34,
-                                    height: 34,
-                                    child: CustomPaint(
-                                      painter: _ThornBubblePainter(
-                                        color:
-                                            Theme.of(context).iconTheme.color ??
-                                            Colors.black,
-                                        progress: _clockTickController.value,
-                                      ),
+                            icon: StreamBuilder<int>(
+                              stream: currentUser == null
+                                  ? const Stream<int>.empty()
+                                  : _databaseService.getUnreadDmCount(
+                                      currentUser.uid,
                                     ),
-                                  ),
+                              builder: (context, unreadSnapshot) {
+                                final hasUnread = (unreadSnapshot.data ?? 0) > 0;
+                                final iconColor =
+                                    Theme.of(context).iconTheme.color ??
+                                    Colors.black;
+                                return AnimatedBuilder(
+                                  animation: _clockTickController,
+                                  builder: (context, _) {
+                                    return Transform.translate(
+                                      offset: const Offset(3, 0),
+                                      child: SizedBox(
+                                        width: 38,
+                                        height: 38,
+                                        child: CustomPaint(
+                                          painter: _ThornBubblePainter(
+                                            color: iconColor,
+                                            progress: _clockTickController.value,
+                                            hasUnread: hasUnread,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 );
                               },
                             ),
@@ -513,10 +525,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 }
 
 class _ThornBubblePainter extends CustomPainter {
-  const _ThornBubblePainter({required this.color, required this.progress});
+  const _ThornBubblePainter({
+    required this.color,
+    required this.progress,
+    required this.hasUnread,
+  });
 
   final Color color;
   final double progress;
+  final bool hasUnread;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -537,10 +554,12 @@ class _ThornBubblePainter extends CustomPainter {
       ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [
-          color.withValues(alpha: 0.10),
-          color.withValues(alpha: 0.04),
-        ],
+        colors: hasUnread
+            ? const [Color(0xFFD81B3A), Color(0xFFB91531)]
+            : [
+                color.withValues(alpha: 0.10),
+                color.withValues(alpha: 0.04),
+              ],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
 
     // Main chat bubble
@@ -561,7 +580,7 @@ class _ThornBubblePainter extends CustomPainter {
     canvas.drawPath(bubble, outline);
 
     // Red vines around bubble
-    final vineColor = const Color(0xFFD81B3A);
+    final vineColor = hasUnread ? const Color(0xFFD81B3A) : color.withValues(alpha: 0.35);
     final vine = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.15
@@ -605,21 +624,25 @@ class _ThornBubblePainter extends CustomPainter {
     drawLeaf(w * 0.90, h * 0.64, w * 0.03, h * 0.015);
 
     // Inner pulse (red)
-    // Same red used in Explore eye icon.
-    final red = const Color(0xFFD81B3A);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.30, h * 0.34, w * 0.40, h * 0.22),
-        Radius.circular(w * 0.05),
-      ),
-      Paint()..style = PaintingStyle.fill..color = red.withValues(alpha: 0.78 + 0.20 * pulse),
-    );
+    if (hasUnread) {
+      // Same red used in Explore eye icon.
+      final red = const Color(0xFFD81B3A);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * 0.30, h * 0.34, w * 0.40, h * 0.22),
+          Radius.circular(w * 0.05),
+        ),
+        Paint()..style = PaintingStyle.fill..color = red.withValues(alpha: 0.78 + 0.20 * pulse),
+      );
+    }
 
     // Text lines intentionally removed.
   }
 
   @override
   bool shouldRepaint(covariant _ThornBubblePainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.progress != progress;
+    return oldDelegate.color != color ||
+        oldDelegate.progress != progress ||
+        oldDelegate.hasUnread != hasUnread;
   }
 }
