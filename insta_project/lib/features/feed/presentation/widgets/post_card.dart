@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -496,7 +498,7 @@ class _PostCardState extends State<PostCard>
                 icon: IconButton(
                   tooltip: 'Share post',
                   onPressed: _sharePost,
-                  icon: const Icon(Icons.send_outlined),
+                  icon: _buildChainedHandsShareIcon(),
                 ),
                 countStyle: countStyle,
               ),
@@ -634,12 +636,52 @@ class _PostCardState extends State<PostCard>
       animation: _commentFxController,
       builder: (context, _) {
         return SizedBox(
-          width: 27,
-          height: 27,
-          child: CustomPaint(
-            painter: _RazorTonguePainter(
-              progress: _commentFxController.value,
-              strokeColor: color,
+          width: 30,
+          height: 38,
+          child: Transform.translate(
+            offset: const Offset(0, -1.2),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 28,
+                child: Transform.scale(
+                  scale: 1.3,
+                  child: CustomPaint(
+                    painter: _RazorTonguePainter(
+                      progress: _commentFxController.value,
+                      strokeColor: color,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChainedHandsShareIcon() {
+    final color = Theme.of(context).iconTheme.color ?? Colors.black;
+    return AnimatedBuilder(
+      animation: _commentFxController,
+      builder: (context, _) {
+        return SizedBox(
+          width: 30,
+          height: 38,
+          child: Center(
+            child: SizedBox(
+              width: 24,
+              height: 28,
+              child: Transform.scale(
+                scale: 1.3,
+                child: CustomPaint(
+                  painter: _ChainedHandsSharePainter(
+                    progress: _commentFxController.value,
+                    strokeColor: color,
+                  ),
+                ),
+              ),
             ),
           ),
         );
@@ -1679,6 +1721,210 @@ class _RazorTonguePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RazorTonguePainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.strokeColor != strokeColor;
+  }
+}
+
+class _ChainedHandsSharePainter extends CustomPainter {
+  _ChainedHandsSharePainter({
+    required this.progress,
+    required this.strokeColor,
+  });
+
+  final double progress;
+  final Color strokeColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final swing = math.sin(progress * math.pi * 2) * (h * 0.025);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.35
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = strokeColor.withValues(alpha: 0.98);
+
+    Path handPath({
+      required double x,
+      required bool mirrored,
+    }) {
+      final dir = mirrored ? -1.0 : 1.0;
+      return Path()
+        ..moveTo(x, h * 0.66)
+        ..quadraticBezierTo(
+          x + (w * 0.07 * dir),
+          h * 0.47,
+          x + (w * 0.14 * dir),
+          h * 0.57,
+        )
+        ..lineTo(x + (w * 0.19 * dir), h * 0.50)
+        ..quadraticBezierTo(
+          x + (w * 0.29 * dir),
+          h * 0.44,
+          x + (w * 0.30 * dir),
+          h * 0.61,
+        )
+        ..lineTo(x + (w * 0.22 * dir), h * 0.70)
+        ..quadraticBezierTo(
+          x + (w * 0.14 * dir),
+          h * 0.79,
+          x + (w * 0.04 * dir),
+          h * 0.77,
+        )
+        ..quadraticBezierTo(x - (w * 0.02 * dir), h * 0.75, x, h * 0.66)
+        ..close();
+    }
+
+    final leftHand = handPath(x: w * 0.21, mirrored: false);
+    final rightHand = handPath(x: w * 0.79, mirrored: true);
+
+    final skinPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFF7D5B8), Color(0xFFDEAA84), Color(0xFFA35D35)],
+      ).createShader(Rect.fromLTWH(w * 0.03, h * 0.45, w * 0.94, h * 0.36));
+    final palmShadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = const Color(0xFF6D3F26).withValues(alpha: 0.58);
+    final fingerCrease = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.85
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF7B4528).withValues(alpha: 0.62);
+
+    canvas.drawPath(leftHand, skinPaint);
+    canvas.drawPath(rightHand, skinPaint);
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.27, h * 0.63)
+        ..quadraticBezierTo(w * 0.31, h * 0.58, w * 0.36, h * 0.62),
+      palmShadow,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.73, h * 0.63)
+        ..quadraticBezierTo(w * 0.69, h * 0.58, w * 0.64, h * 0.62),
+      palmShadow,
+    );
+    for (final y in [0.56, 0.60, 0.64]) {
+      canvas.drawLine(
+        Offset(w * 0.31, h * y),
+        Offset(w * 0.39, h * (y + 0.015)),
+        fingerCrease,
+      );
+      canvas.drawLine(
+        Offset(w * 0.69, h * y),
+        Offset(w * 0.61, h * (y + 0.015)),
+        fingerCrease,
+      );
+    }
+    canvas.drawPath(leftHand, stroke);
+    canvas.drawPath(rightHand, stroke);
+
+    final cuffPaint = Paint()
+      ..style = PaintingStyle.fill
+      ..color = const Color(0xFF1D1F24);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.02, h * 0.64, w * 0.16, h * 0.155),
+        Radius.circular(w * 0.035),
+      ),
+      cuffPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.82, h * 0.64, w * 0.16, h * 0.155),
+        Radius.circular(w * 0.035),
+      ),
+      cuffPaint,
+    );
+    final cuffStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = const Color(0xFF6F7784);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.02, h * 0.64, w * 0.16, h * 0.155),
+        Radius.circular(w * 0.035),
+      ),
+      cuffStroke,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.82, h * 0.64, w * 0.16, h * 0.155),
+        Radius.circular(w * 0.035),
+      ),
+      cuffStroke,
+    );
+    for (final x in [0.045, 0.085, 0.125, 0.865, 0.905, 0.945]) {
+      canvas.drawCircle(
+        Offset(w * x, h * 0.715),
+        w * 0.009,
+        Paint()..color = const Color(0xFF9FA8B7),
+      );
+      canvas.drawCircle(
+        Offset(w * x, h * 0.715),
+        w * 0.009,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.6
+          ..color = const Color(0xFF2D3440),
+      );
+    }
+
+    final chainStroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFFB7BDC8);
+    final chainShadow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..color = const Color(0xFF2D3440).withValues(alpha: 0.55);
+
+    final leftWrist = Offset(w * 0.175, h * 0.745);
+    final rightWrist = Offset(w * 0.825, h * 0.745);
+    canvas.drawCircle(
+      leftWrist,
+      w * 0.019,
+      Paint()..color = const Color(0xFF9DA6B5),
+    );
+    canvas.drawCircle(
+      rightWrist,
+      w * 0.019,
+      Paint()..color = const Color(0xFF9DA6B5),
+    );
+
+    const chainLinks = 8;
+    for (int i = 0; i < chainLinks; i++) {
+      final t = i / (chainLinks - 1);
+      final cx = leftWrist.dx + (rightWrist.dx - leftWrist.dx) * t;
+      final baseCy = leftWrist.dy + (rightWrist.dy - leftWrist.dy) * t;
+      final sag = (0.16 - ((t - 0.5).abs() * 0.32)).clamp(0.0, 0.16);
+      final cy = baseCy + (h * sag) + swing * (1 - ((t - 0.5).abs() * 1.35));
+      final rect = Rect.fromCenter(
+        center: Offset(cx, cy),
+        width: w * 0.075,
+        height: h * 0.06,
+      );
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.rotate(i.isEven ? 0.45 : -0.45);
+      canvas.translate(-cx, -cy);
+      canvas.drawOval(rect, chainStroke);
+      canvas.drawOval(rect, chainShadow);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChainedHandsSharePainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.strokeColor != strokeColor;
   }
