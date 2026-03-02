@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -45,6 +46,7 @@ class _ReelsPageState extends State<ReelsPage>
   List<PostModel> _reels = [];
   bool _loading = false;
   bool _hasMore = true;
+  DocumentSnapshot? _lastReelDocument;
   int _prefetchToken = 0;
   bool _canModerateReels = false;
   late final AnimationController _actionFxController;
@@ -94,9 +96,11 @@ class _ReelsPageState extends State<ReelsPage>
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
     try {
-      final fetchedPosts = await _databaseService.getReelPosts(
+      final page = await _databaseService.getReelPostsPage(
+        lastDocument: _lastReelDocument,
         limit: limitForLoad,
       );
+      final fetchedPosts = page.posts;
       final currentUserId = FirebaseAuth.instance.currentUser?.uid;
       final posts = currentUserId == null
           ? fetchedPosts
@@ -108,6 +112,7 @@ class _ReelsPageState extends State<ReelsPage>
       if (!mounted) return;
       final existingIds = _reels.map((p) => p.postId).toSet();
       var addedCount = 0;
+      var shouldContinueLoading = false;
       setState(() {
         for (final p in posts) {
           if (!existingIds.contains(p.postId)) {
@@ -116,9 +121,16 @@ class _ReelsPageState extends State<ReelsPage>
             addedCount++;
           }
         }
-        _hasMore = posts.length >= limitForLoad && addedCount > 0;
+        _lastReelDocument = page.lastDocument ?? _lastReelDocument;
+        _hasMore = page.hasMore;
+        shouldContinueLoading = addedCount == 0 && _hasMore;
         _loading = false;
       });
+      if (shouldContinueLoading) {
+        unawaited(Future<void>.delayed(const Duration(milliseconds: 10), () {
+          if (mounted) _loadReels();
+        }));
+      }
       if (_currentReelStartedAt == null && _reels.isNotEmpty) {
         final safeIndex = _currentReelIndex.clamp(0, _reels.length - 1);
         _onReelBecameVisible(safeIndex);

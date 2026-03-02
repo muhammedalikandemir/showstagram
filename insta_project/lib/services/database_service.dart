@@ -11,6 +11,30 @@ import '../models/dm_message_model.dart';
 import '../models/dm_thread_model.dart';
 import 'storage_service.dart';
 
+class ReelPostsPage {
+  const ReelPostsPage({
+    required this.posts,
+    required this.lastDocument,
+    required this.hasMore,
+  });
+
+  final List<PostModel> posts;
+  final DocumentSnapshot? lastDocument;
+  final bool hasMore;
+}
+
+class ExplorePostsPage {
+  const ExplorePostsPage({
+    required this.posts,
+    required this.lastDocument,
+    required this.hasMore,
+  });
+
+  final List<PostModel> posts;
+  final DocumentSnapshot? lastDocument;
+  final bool hasMore;
+}
+
 /// Firestore database işlemlerini yöneten servis sınıfı
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -1001,11 +1025,28 @@ class DatabaseService {
     DocumentSnapshot? lastDocument,
     int limit = 30,
   }) async {
+    final page = await getExplorePostsPage(
+      lastDocument: lastDocument,
+      limit: limit,
+    );
+    return page.posts;
+  }
+
+  Future<ExplorePostsPage> getExplorePostsPage({
+    DocumentSnapshot? lastDocument,
+    int limit = 30,
+  }) async {
     try {
+      final effectiveLimit = limit <= 0 ? 30 : limit;
+      // Explore icin daha genis havuz cekip kullaniciya gore sirala.
+      final candidateLimit = lastDocument == null
+          ? math.max(effectiveLimit * 3, 60)
+          : effectiveLimit;
+
       Query query = _firestore
           .collection('posts')
           .orderBy('createdAt', descending: true)
-          .limit(limit);
+          .limit(candidateLimit);
       if (lastDocument != null) {
         query = query.startAfterDocument(lastDocument);
       }
@@ -1014,7 +1055,8 @@ class DatabaseService {
       final blockedIds = currentUserId.isEmpty
           ? <String>{}
           : await _getBlockedUserIdsOnce(currentUserId);
-      return snapshot.docs
+
+      final posts = snapshot.docs
           .map((doc) => PostModel.fromDocument(doc))
           .where(
             (post) =>
@@ -1023,6 +1065,26 @@ class DatabaseService {
                 !blockedIds.contains(post.userId),
           )
           .toList();
+
+      if (currentUserId.isEmpty) {
+        return ExplorePostsPage(
+          posts: posts.take(effectiveLimit).toList(),
+          lastDocument: snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
+          hasMore: snapshot.docs.length >= candidateLimit,
+        );
+      }
+
+      final ranked = await rankPostsForUser(
+        userId: currentUserId,
+        posts: posts,
+        limit: effectiveLimit,
+      );
+
+      return ExplorePostsPage(
+        posts: ranked,
+        lastDocument: snapshot.docs.isNotEmpty ? snapshot.docs.last : null,
+        hasMore: snapshot.docs.length >= candidateLimit,
+      );
     } catch (e) {
       throw Exception('Keşfet postları yüklenemedi: $e');
     }
@@ -1031,6 +1093,18 @@ class DatabaseService {
   /// Reels için video postlarını getir (pagination destekli)
   /// posts koleksiyonunda mediaType+createdAt composite index gerekir
   Future<List<PostModel>> getReelPosts({
+    DocumentSnapshot? lastDocument,
+    int limit = 10,
+  }) async {
+    final page = await getReelPostsPage(
+      lastDocument: lastDocument,
+      limit: limit,
+    );
+    return page.posts;
+  }
+
+  /// Reels için sayfali sonuc (posts + cursor + hasMore)
+  Future<ReelPostsPage> getReelPostsPage({
     DocumentSnapshot? lastDocument,
     int limit = 10,
   }) async {
@@ -1048,7 +1122,7 @@ class DatabaseService {
       final blockedIds = currentUserId.isEmpty
           ? <String>{}
           : await _getBlockedUserIdsOnce(currentUserId);
-      return snapshot.docs
+      final posts = snapshot.docs
           .map((doc) => PostModel.fromDocument(doc))
           .where(
             (post) =>
@@ -1059,6 +1133,13 @@ class DatabaseService {
                     !blockedIds.contains(post.userId)),
           )
           .toList();
+      final hasMore = snapshot.docs.length >= limit;
+      final newCursor = snapshot.docs.isNotEmpty ? snapshot.docs.last : null;
+      return ReelPostsPage(
+        posts: posts,
+        lastDocument: newCursor,
+        hasMore: hasMore,
+      );
     } catch (e) {
       throw Exception('Reels yüklenemedi: $e');
     }
