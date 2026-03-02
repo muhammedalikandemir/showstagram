@@ -121,7 +121,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Yeni şifreler eşleşmiyor'),
-          backgroundColor: const Color(0xFFD81B3A),
+          backgroundColor: Color(0xFFD81B3A),
         ),
       );
       return;
@@ -186,7 +186,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Çıkış Yap',
-                style: TextStyle(color: const Color(0xFFD81B3A))),
+                style: TextStyle(color: Color(0xFFD81B3A))),
           ),
         ],
       ),
@@ -206,7 +206,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
       builder: (ctx) => AlertDialog(
         title: Row(
           children: const [
-            Icon(Icons.warning_amber_rounded, color: const Color(0xFFD81B3A)),
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFD81B3A)),
             SizedBox(width: 8),
             Text('Hesabı Sil'),
           ],
@@ -310,7 +310,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(color: const Color(0xFFD81B3A)),
+              CircularProgressIndicator(color: Color(0xFFD81B3A)),
               SizedBox(height: 16),
               Text('Hesap siliniyor...'),
             ],
@@ -501,9 +501,9 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.logout, color: const Color(0xFFD81B3A)),
+              leading: const Icon(Icons.logout, color: Color(0xFFD81B3A)),
               title: const Text('Çıkış Yap',
-                  style: TextStyle(color: const Color(0xFFD81B3A))),
+                  style: TextStyle(color: Color(0xFFD81B3A))),
               onTap: _confirmSignOut,
             ),
             const Divider(height: 32),
@@ -511,7 +511,7 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
             Row(
               children: [
                 const Icon(Icons.warning_amber_rounded,
-                    color: const Color(0xFFD81B3A), size: 16),
+                    color: Color(0xFFD81B3A), size: 16),
                 const SizedBox(width: 6),
                 Text(
                   'Tehlikeli Alan',
@@ -531,11 +531,11 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
                 color: const Color(0xFFD81B3A).withAlpha(15),
               ),
               child: ListTile(
-                leading: const Icon(Icons.delete_forever, color: const Color(0xFFD81B3A)),
+                leading: const Icon(Icons.delete_forever, color: Color(0xFFD81B3A)),
                 title: const Text(
                   'Hesabı Kalıcı Olarak Sil',
                   style: TextStyle(
-                      color: const Color(0xFFD81B3A), fontWeight: FontWeight.w600),
+                      color: Color(0xFFD81B3A), fontWeight: FontWeight.w600),
                 ),
                 subtitle: const Text(
                   'Tüm verileriniz kalıcı olarak silinir.',

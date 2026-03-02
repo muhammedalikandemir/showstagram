@@ -38,7 +38,7 @@ class AuthGate extends StatelessWidget {
                   const Icon(
                     Icons.error_outline,
                     size: 80,
-                    color: const Color(0xFFD81B3A),
+                    color: Color(0xFFD81B3A),
                   ),
                   const SizedBox(height: 16),
                   Text(

@@ -1263,7 +1263,7 @@ class _PostCardState extends State<PostCard>
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Açıklama en fazla 50 karakter olabilir'),
-          backgroundColor: const Color(0xFFD81B3A),
+          backgroundColor: Color(0xFFD81B3A),
         ),
       );
       return;

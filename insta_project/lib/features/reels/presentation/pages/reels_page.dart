@@ -730,7 +730,7 @@ class _ReelsPageState extends State<ReelsPage>
                                     sourcePostId: reel.postId,
                                     style: const TextStyle(color: Colors.white),
                                     mentionStyle: const TextStyle(
-                                      color: const Color(0xFFD81B3A),
+                                      color: Color(0xFFD81B3A),
                                       fontWeight: FontWeight.w700,
                                     ),
                                     hashtagStyle: const TextStyle(

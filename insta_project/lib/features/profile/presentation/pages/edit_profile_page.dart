@@ -107,7 +107,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Bu kullanıcı adı zaten kullanılıyor'),
-            backgroundColor: const Color(0xFFD81B3A),
+            backgroundColor: Color(0xFFD81B3A),
           ),
         );
         return;

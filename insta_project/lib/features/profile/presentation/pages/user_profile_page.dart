@@ -612,8 +612,9 @@ class _UserProfilePageState extends State<UserProfilePage>
                                                           await _confirmUnfollow();
                                                       if (!confirm) return;
                                                     }
-                                                    if (!context.mounted)
+                                                    if (!context.mounted) {
                                                       return;
+                                                    }
                                                     await _toggleFollow(
                                                       currentUserId:
                                                           currentUserId,

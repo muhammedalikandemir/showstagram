@@ -131,7 +131,7 @@ class _ProfilePageState extends State<ProfilePage>
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.logout, color: const Color(0xFFD81B3A)),
+                  leading: const Icon(Icons.logout, color: Color(0xFFD81B3A)),
                   title: Text(
                     context.tr('sign_out'),
                     style: TextStyle(color: const Color(0xFFD81B3A)),

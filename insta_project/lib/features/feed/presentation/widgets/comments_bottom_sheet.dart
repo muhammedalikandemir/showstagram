@@ -535,10 +535,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: const Color(0xFFD81B3A)),
+              leading: const Icon(Icons.delete_outline, color: Color(0xFFD81B3A)),
               title: const Text(
                 'Yorumu Sil',
-                style: TextStyle(color: const Color(0xFFD81B3A)),
+                style: TextStyle(color: Color(0xFFD81B3A)),
               ),
               onTap: () => Navigator.of(context).pop('delete'),
             ),

@@ -129,7 +129,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
           content: Text(
             'Bu video formatı desteklenmiyor. Lütfen MP4/M4V/WEBM seçin.',
           ),
-          backgroundColor: const Color(0xFFD81B3A),
+          backgroundColor: Color(0xFFD81B3A),
         ),
       );
       return;
@@ -305,7 +305,7 @@ class _CreatePostPageState extends State<CreatePostPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Lütfen önce bir medya seç'),
-          backgroundColor: const Color(0xFFD81B3A),
+          backgroundColor: Color(0xFFD81B3A),
         ),
       );
       return;
