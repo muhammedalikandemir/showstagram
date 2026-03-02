@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:insta_project/l10n/app_strings.dart';
@@ -34,6 +37,7 @@ class _SearchPageState extends State<SearchPage> {
   List<PostModel> _explorePosts = [];
   bool _exploreLoading = false;
   bool _exploreHasMore = true;
+  DocumentSnapshot? _exploreLastDocument;
 
   @override
   void initState() {
@@ -57,19 +61,35 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _loadExplorePosts({bool refresh = false}) async {
     if (_exploreLoading) return;
     if (!_exploreHasMore && !refresh) return;
+    if (refresh) {
+      _exploreLastDocument = null;
+      _exploreHasMore = true;
+    }
     setState(() => _exploreLoading = true);
     try {
-      final posts = await _databaseService.getExplorePosts(limit: 30);
+      final page = await _databaseService.getExplorePostsPage(
+        lastDocument: _exploreLastDocument,
+        limit: 30,
+      );
+      final posts = page.posts;
       if (!mounted) return;
+      var shouldContinueLoading = false;
       setState(() {
         if (refresh) _explorePosts = [];
         final existingIds = _explorePosts.map((p) => p.postId).toSet();
         for (final p in posts) {
           if (!existingIds.contains(p.postId)) _explorePosts.add(p);
         }
-        _exploreHasMore = posts.length >= 30;
+        _exploreLastDocument = page.lastDocument ?? _exploreLastDocument;
+        _exploreHasMore = page.hasMore;
+        shouldContinueLoading = posts.isEmpty && _exploreHasMore;
         _exploreLoading = false;
       });
+      if (shouldContinueLoading) {
+        unawaited(Future<void>.delayed(const Duration(milliseconds: 10), () {
+          if (mounted) _loadExplorePosts();
+        }));
+      }
     } catch (_) {
       if (mounted) setState(() => _exploreLoading = false);
     }
