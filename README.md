@@ -15,7 +15,6 @@
 </div>
 
 ---
-
 ## 📸 Ekran Görüntüleri
 
 <div align="center">
@@ -37,7 +36,11 @@
 <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/feed.jpg" width="250" alt="Keşfet" />
 
 ---
+## Reels
 
+<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/reels.gif" width="250" alt="Reels"/>
+
+---
 ### Profil, Profil Düzenleme & Ayarlar
 
 | Profil | Profil Düzenleme | Ayarlar |
