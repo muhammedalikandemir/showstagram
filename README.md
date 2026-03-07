@@ -217,19 +217,7 @@ lib/
 
 ---
 
-## 🌍 Çoklu Dil Desteği
-
-Uygulama **Türkçe** ve **İngilizce** dillerini desteklemektedir. Dil tercihi uygulama içinden değiştirilebilir.
-
 ---
-
-## 🎨 Tema Desteği
-
-| Tema | Açıklama |
-|---|---|
-| ☀️ Light | Açık tema |
-| 🌙 Dark | Koyu tema |
-| ♿ High Contrast | Yüksek kontrast (erişilebilirlik) |
 
 ---
 
@@ -275,10 +263,6 @@ firebase deploy --only firestore:rules,storage
 
 ---
 
-## 📄 Lisans
-
-Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
-
 ---
 
 <div align="center">
@@ -286,9 +270,13 @@ Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
 **Muhammed Ali Kandemir ve Bilal İzzettin** tarafından ortak geliştirilmiştir.
 
 İletişim ardesleri:
+
 kandemirmuhammedali0@gmail.com
+
 bilalizzettin05@gmail.com
 
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/KULLANICI_ADIN)
+[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/muhammedalikandemir)
+
+[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/b23i)
 
 </div>
