@@ -273,16 +273,6 @@ firebase deploy --only firestore:rules,storage
 
 ---
 
-## 🤝 Katkı
-
-Katkıda bulunmak isterseniz:
-
-1. Bu repoyu fork'layın
-2. Yeni bir branch oluşturun (`git checkout -b feature/yeni-ozellik`)
-3. Değişikliklerinizi commit edin (`git commit -m 'feat: yeni özellik eklendi'`)
-4. Branch'inizi push edin (`git push origin feature/yeni-ozellik`)
-5. Pull Request açın
-
 ---
 
 ## 📄 Lisans
