@@ -20,21 +20,21 @@
 
 <div align="center">
 
-### Kayıt Ekranı
+### Kayıt Ekranı ve Giriş Yapma Ekranı
 
-<img src="insta_project/assets/screenshots/signup.*" width="250" alt="Kayıt" />
+<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/signup.jpg" width="250" alt="Kayıt" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/login.jpg" width="250" alt="Kayıt" />
 
 ---
 
 ### Ana Akış (Feed)
 
-<img src="insta_project/assets/screenshots/feed.*" width="250" alt="Ana Sayfa" />
+<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/feed.jpg" width="250" alt="Ana Sayfa" />
 
 ---
 
 ### Keşfet & Arama
 
-<img src="insta_project/assets/screenshots/search.png" width="250" alt="Keşfet" />
+<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/feed.jpg" width="250" alt="Keşfet" />
 
 ---
 
@@ -42,7 +42,7 @@
 
 | Profil | Profil Düzenleme | Ayarlar |
 |:---:|:---:|:---:|
-| <img src="insta_project/assets/screenshots/profile.png" width="220" alt="Profil" /> | <img src="insta_project/assets/screenshots/edit_profile.png" width="220" alt="Profil Düzenleme" /> | <img src="insta_project/assets/screenshots/settings.png" width="220" alt="Ayarlar" /> |
+| <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/login.jpg" width="220" alt="Profil" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/profile_edit.jpg" width="220" alt="Profil Düzenleme" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/options.jpg" width="220" alt="Ayarlar" /> |
 
 ---
 
@@ -50,7 +50,7 @@
 
 | DM Gelen Kutusu | Bildirimler |
 |:---:|:---:|
-| <img src="insta_project/assets/screenshots/dm_inbox.png" width="220" alt="Mesajlar" /> | <img src="insta_project/assets/screenshots/activity.png" width="220" alt="Bildirimler" /> |
+| <img src="ihttps://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/dm.jpg" width="220" alt="Mesajlar" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/notification.jpg" width="220" alt="Bildirimler" /> |
 
 </div>
 
