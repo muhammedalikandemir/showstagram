@@ -275,8 +275,8 @@ kandemirmuhammedali0@gmail.com
 
 bilalizzettin05@gmail.com
 
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/muhammedalikandemir)
+[![Muhammed'in Githubı](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/muhammedalikandemir)
 
-[![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/b23i)
+[![Bilal'in Githubı](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/b23i)
 
 </div>
