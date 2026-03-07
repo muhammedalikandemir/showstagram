@@ -22,13 +22,13 @@
 
 ### Kayıt Ekranı
 
-<img src="insta_project/assets/screenshots/signup.png" width="250" alt="Kayıt" />
+<img src="insta_project/assets/screenshots/signup.*" width="250" alt="Kayıt" />
 
 ---
 
 ### Ana Akış (Feed)
 
-<img src="insta_project/assets/screenshots/feed.png" width="250" alt="Ana Sayfa" />
+<img src="insta_project/assets/screenshots/feed.*" width="250" alt="Ana Sayfa" />
 
 ---
 
@@ -290,7 +290,11 @@ Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.
 
 <div align="center">
 
-**Bilal İzzettin** tarafından geliştirilmiştir.
+**Muhammed Ali Kandemir ve Bilal İzzettin** tarafından ortak geliştirilmiştir.
+
+İletişim ardesleri:
+kandemirmuhammedali0@gmail.com
+bilalizzettin05@gmail.com
 
 [![GitHub](https://img.shields.io/badge/GitHub-100000?style=for-the-badge&logo=github&logoColor=white)](https://github.com/KULLANICI_ADIN)
 
