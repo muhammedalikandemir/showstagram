@@ -50,7 +50,7 @@
 
 | DM Gelen Kutusu | Bildirimler |
 |:---:|:---:|
-| <img src="ihttps://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/dm.jpg" width="220" alt="Mesajlar" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/notification.jpg" width="220" alt="Bildirimler" /> |
+| <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/dm.jpg" width="220" alt="Mesajlar" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/notification.jpg" width="220" alt="Bildirimler" /> |
 
 </div>
 
