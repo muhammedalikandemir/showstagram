@@ -15,30 +15,6 @@
 </div>
 
 ---
-## 📸 Ekran Görüntüleri
-
-<div align="center">
-
-### Kayıt Ekranı ve Giriş Yapma Ekranı
-
-<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/signup.jpg" width="250" alt="Kayıt" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/login.jpg" width="250" alt="Kayıt" />
-
----
-
-### Ana Akış (Feed)
-
-<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/feed.jpg" width="250" alt="Ana Sayfa" />
-
----
-
-### Keşfet & Arama
-
-<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/feed.jpg" width="250" alt="Keşfet" />
-
----
-## Reels
-
-<img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/reels.gif" width="250" alt="Reels"/>
 
 ---
 ### Profil, Profil Düzenleme & Ayarlar
