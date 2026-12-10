@@ -17,23 +17,6 @@
 ---
 
 ---
-### Profil, Profil Düzenleme & Ayarlar
-
-| Profil | Profil Düzenleme | Ayarlar |
-|:---:|:---:|:---:|
-| <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/login.jpg" width="220" alt="Profil" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/profile_edit.jpg" width="220" alt="Profil Düzenleme" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/options.jpg" width="220" alt="Ayarlar" /> |
-
----
-
-### Mesajlar & Bildirimler
-
-| DM Gelen Kutusu | Bildirimler |
-|:---:|:---:|
-| <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/dm.jpg" width="220" alt="Mesajlar" /> | <img src="https://github.com/B23i/YZL321-mobil-app-project/blob/main/insta_project/assets/screenshots/notification.jpg" width="220" alt="Bildirimler" /> |
-
-</div>
-
----
 
 ## 🚀 Özellikler
 
